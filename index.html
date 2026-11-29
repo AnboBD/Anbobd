@@ -1201,7 +1201,7 @@ body.cmpbar-on .toast:not(.show){transform:translate(-50%,250px)}
     <div>
       <a class="logo" href="/" style="font-size:1.5rem"><span class="an">An</span><span class="bo">bo</span><span class="bd"><span class="lb">B</span><span class="ld">D</span></span></a>
       <p data-i18n="footTag">বাংলাদেশের 3D স্টাইল অনলাইন মার্কেটপ্লেস — সব ধরনের পণ্য, সেরা দামে, আপনার দরজায়।</p>
-      <p data-i18n="footAddr">📍 বনানী, ঢাকা 1213, বাংলাদেশ<br>📞 হটলাইন: <b style="display:inline;color:var(--ink)">09638-555555</b> (সকাল 9টা – রাত 11টা)<br>✉️ support@anbobd.com</p>
+      <p data-i18n="footAddr">📍 বনানী, ঢাকা 1213, বাংলাদেশ<br>📞 হটলাইন: <b style="display:inline;color:var(--ink)">+8809611869138</b> (সকাল 9টা – রাত 11টা)<br>✉️ support@anbobd.com</p>
       <div class="payrow"><span data-i18n="heroPayBkash">bKash (ম্যানুয়াল)</span><span data-i18n="heroPayNagad">Nagad (ম্যানুয়াল)</span><span data-i18n="heroPayRocket">Rocket (ম্যানুয়াল)</span><span>COD</span></div>
       <div class="socialrow"><a href="https://www.facebook.com/anbobdofficial" target="_blank" rel="noopener">Facebook</a><a href="https://www.youtube.com/channel/UCTye1ql6_6xRAYbptsYbPOQ" target="_blank" rel="noopener">YouTube</a></div>
     </div>
@@ -1670,6 +1670,35 @@ function soldFmt(n){ return n>=1000 ? (n/1000).toFixed(1).replace(".0","")+"k" :
 function stars(r){ var f=Math.round(r), s=""; for(var i=0;i<5;i++) s += i<f?"★":"☆"; return s+" <span>("+Number(r||0).toFixed(1)+")</span>"; }
 function etaDate(days){ var d=new Date(); d.setDate(d.getDate()+days); try{ return d.toLocaleDateString(ANBO_LANG==="en"?"en-US":"bn-BD",{weekday:"long", day:"numeric", month:"long"}); }catch(e){ return d.toDateString(); } }
 function etaText(zone){ return zone==="dhaka" ? t("etaDhaka", {d:etaDate(1)}) : t("etaOutside", {d1:etaDate(2), d2:etaDate(3)}); }
+/* Dropshipping delivery label (2026-11-29, step 1): products.delivery_label —
+   seller-entered free text, shown as-is, never translated. NULL = the
+   existing default promise (Dhaka 24h / outside Dhaka 48–72h). */
+function deliveryLabelOf(p){ if(!p) return null; var s = (p.deliveryLabel!=null ? p.deliveryLabel : p.delivery_label); if(s==null) return null; s = String(s).trim(); return s ? s : null; }
+/* Slowest-label rule (cart/checkout summary, all items labelled): parse a day
+   count from the free text when possible — "2–3 দিন" → 3 days, "24h" → 1 day,
+   "48–72 ঘণ্টা" → 3 days, "1 সপ্তাহ" → 7 days; a bare number reads as days.
+   Ties, or labels that do not parse, fall back to the first distinct label. */
+function anboLabelDays(label){
+  var s = String(label||""), m = s.match(/\d+(?:[.,]\d+)?/g);
+  if(!m) return null;
+  var vals = m.map(function(x){ return Number(String(x).replace(",", ".")); });
+  var mx = Math.max.apply(null, vals);
+  if(/সপ্তাহ|week/i.test(s)) return Math.ceil(mx*7);
+  if(/ঘণ্টা|ঘন্টা|hour/i.test(s) || /\dh/i.test(s)) return Math.max(1, Math.ceil(mx/24));
+  return Math.ceil(mx);
+}
+function anboSlowestLabel(labels){
+  var best = null, bestDays = -1;
+  labels.forEach(function(l){ var d = anboLabelDays(l); if(d==null){ if(best==null) best = l; return; } if(d>bestDays){ bestDays = d; best = l; } });
+  return best;
+}
+/* Cart delivery state: distinct labels in cart order. allLabelled = every
+   cart item has a label (empty cart → false); mixed = some labelled, some not. */
+function anboCartDelivery(){
+  var labels = [], seen = {}, all = true, any = false;
+  Object.keys(cart).forEach(function(k){ var p = cartProd(k); if(!p) return; var l = deliveryLabelOf(p); if(l){ any = true; if(!seen[l]){ seen[l] = 1; labels.push(l); } } else all = false; });
+  return { labels: labels, allLabelled: any && all, mixed: any && !all, slowest: labels.length ? anboSlowestLabel(labels) : null };
+}
 /* P0-6: the place_order RPC returns estimated_delivery as an ISO date
    ("2026-11-27"); format it exactly like etaDate() so success screen,
    tracking and My Orders keep showing the same Bengali/English date.
@@ -1824,7 +1853,7 @@ faqDelTail:"অর্ডারের পর AnboBD Admin যাচাই কর�
 freeDelNat:"{th} বা তার বেশি অর্ডারে সারা দেশে ডেলিভারি সম্পূর্ণ FREE",
 freeDelDhaka:"ঢাকার ভিতরে {th} বা তার বেশি অর্ডারে ডেলিভারি সম্পূর্ণ FREE (ঢাকার বাইরে ডেলিভারি চার্জ {fee} প্রযোজ্য)",
 footTag:"বাংলাদেশের 3D স্টাইল অনলাইন মার্কেটপ্লেস — সব ধরনের পণ্য, সেরা দামে, আপনার দরজায়।",
-footAddr:"📍 বনানী, ঢাকা 1213, বাংলাদেশ<br>📞 হটলাইন: <b style=\"display:inline;color:var(--ink)\">09638-555555</b> (সকাল 9টা – রাত 11টা)<br>✉️ support@anbobd.com",
+footAddr:"📍 বনানী, ঢাকা 1213, বাংলাদেশ<br>📞 হটলাইন: <b style=\"display:inline;color:var(--ink)\">+8809611869138</b> (সকাল 9টা – রাত 11টা)<br>✉️ support@anbobd.com",
 cartRemove:"মুছুন", cartSaveLater:"💾 পরে কিনব (Save for Later)", cartBackToCart:"🛒 কার্টে ফেরত নিন", wishRemove:"সরিয়ে ফেলুন",
 cartEmpty:"কার্ট খালি আছে।<br>পছন্দের পণ্য যোগ করে কেনাকাটা শুরু করুন!",
 wishEmpty:"উইশলিস্ট খালি আছে।<br>পণ্যের ❤️ বোতামে ক্লিক করে পছন্দের পণ্য জমা রাখুন!",
@@ -1835,6 +1864,7 @@ shipOvrNote:"🏪 {shop} — দোকানের নিজস্ব ডেল�
 etaDhaka:"ঢাকায় পাবেন: {d} (আগামীকাল)", etaOutside:"পাবেন: {d1} – {d2} এর মধ্যে",
 etaModal:"🚚 আজ অর্ডার করলে — {t} • ঢাকার বাইরে {d} এর মধ্যে",
 etaCo:"📅 {t} — অর্ডারের সময় এই তারিখই প্রযোজ্য থাকবে",
+etaLabel:"🚚 ডেলিভারি: {label}", etaLabelCo:"📅 ডেলিভারি: {label} — অর্ডারের সময় এই সময়ই প্রযোজ্য থাকবে", etaMixedLabels:"🚚 আলাদা ডেলিভারি: {labels}", itemDelLbl:"🚚 {label}",
 etaEst:"আনুমানিক ডেলিভারি: {d}",
 vouchCollect:"🎟️ ভাউচারটি নিন", vouchGot:"✓ সংগৃহীত — প্রয়োগ করতে ক্লিক করুন",
 vouchMinSpend:"সর্বনিম্ন অর্ডার {amt}", vouchMaxDisc:"সর্বোচ্চ ছাড় {amt}", vouchExpiry:"মেয়াদ: {d} পর্যন্ত",
@@ -1924,7 +1954,7 @@ placeOrderWait:"⏳ {s} সেকেন্ড পর আবার চেষ্�
 coGuestWait:"⏳ একটু অপেক্ষা করুন — এইমাত্র একটি অর্ডার দেওয়া হয়েছে, ৩০ সেকেন্ড পর আবার অর্ডার করতে পারবেন।",
 orderSyncOk:"✅ <b>অর্ডারটি অনলাইনে সেভ হয়েছে</b> — Admin-এর প্যানেলে পৌঁছে গেছে। Admin কনফার্ম করলেই Seller-এর কাছে যাবে।",
 orderSyncFailA:"⚠️ <b>অর্ডারটি এখনো অনলাইনে সেভ হয়নি</b> — এটি এই ডিভাইসে সংরক্ষিত আছে এবং পেজ আবার খুললেই স্বয়ংক্রিয়ভাবে আবার পাঠানো হবে। অর্ডার নম্বরটি রেখে দিন: ",
-orderSyncFailB:"। বেশি দেরি হলে এই নম্বরসহ হটলাইনে (09638-555555) জানান।",
+orderSyncFailB:"। বেশি দেরি হলে এই নম্বরসহ হটলাইনে (+8809611869138) জানান।",
 orderSyncFailWhy:"<br>কারণ: ",
 orderSyncFailNoConn:"অনলাইন সংযোগ বন্ধ (configured: ",
 orderSyncFailLib:", supabase lib: ",
@@ -1984,20 +2014,20 @@ myReviewGive:"⭐ রিভিউ দিন",
 revReplyBy:"দোকানদারের উত্তর",
 myOrdersEmpty:"এখনো কোনো অর্ডার নেই — কেনাকাটা করে অর্ডার করলেই তা এখানে দেখা যাবে।",
 myOrdersLoading:"… লোড হচ্ছে",
-retOff:"↩️ রিটার্ন আবেদন এখন বন্ধ আছে (Admin Settings) — সাহায্যের জন্য হটলাইনে কল করুন: 09638-555555",
+retOff:"↩️ রিটার্ন আবেদন এখন বন্ধ আছে (Admin Settings) — সাহায্যের জন্য হটলাইনে কল করুন: +8809611869138",
 retChecking:"⏳ ডেলিভারির তথ্য যাচাই করা হচ্ছে…",
-retNoConn:"অনলাইন সংযোগ নেই — রিটার্ন আবেদনের জন্য হটলাইনে কল করুন: 09638-555555",
-retNotSaved:"এই অর্ডারটি এখনো অনলাইনে সেভ হয়নি — রিটার্ন আবেদনের জন্য হটলাইনে কল করুন: 09638-555555",
-retExists:"ℹ️ এই অর্ডারের জন্য ইতিমধ্যে একটি রিটার্ন আবেদন আছে — Admin review করছে। নতুন আবেদন দরকার হলে হটলাইনে কল করুন: 09638-555555",
-retExpired:"ডেলিভারির {n} দিন পার হয়ে গেছে ({d} দিন আগে ডেলিভারি হয়েছিল) — অনলাইনে আর রিটার্ন আবেদন করা যাবে না। সাহায্যের জন্য হটলাইনে কল করুন: 09638-555555",
-retFail:"⚠️ আবেদনটি পাঠানো যায়নি — {m} প্রয়োজনে হটলাইনে কল করুন: 09638-555555",
-retFailTry:"⚠️ আবেদনটি পাঠানো যায়নি — আবার চেষ্টা করুন, প্রয়োজনে হটলাইনে কল করুন: 09638-555555",
+retNoConn:"অনলাইন সংযোগ নেই — রিটার্ন আবেদনের জন্য হটলাইনে কল করুন: +8809611869138",
+retNotSaved:"এই অর্ডারটি এখনো অনলাইনে সেভ হয়নি — রিটার্ন আবেদনের জন্য হটলাইনে কল করুন: +8809611869138",
+retExists:"ℹ️ এই অর্ডারের জন্য ইতিমধ্যে একটি রিটার্ন আবেদন আছে — Admin review করছে। নতুন আবেদন দরকার হলে হটলাইনে কল করুন: +8809611869138",
+retExpired:"ডেলিভারির {n} দিন পার হয়ে গেছে ({d} দিন আগে ডেলিভারি হয়েছিল) — অনলাইনে আর রিটার্ন আবেদন করা যাবে না। সাহায্যের জন্য হটলাইনে কল করুন: +8809611869138",
+retFail:"⚠️ আবেদনটি পাঠানো যায়নি — {m} প্রয়োজনে হটলাইনে কল করুন: +8809611869138",
+retFailTry:"⚠️ আবেদনটি পাঠানো যায়নি — আবার চেষ্টা করুন, প্রয়োজনে হটলাইনে কল করুন: +8809611869138",
 retOk:"✅ Return আবেদন পাঠানো হয়েছে — Admin review করে জানাবে। অর্ডার নম্বর: ",
-dispNoConn:"অনলাইন সংযোগ নেই — Dispute-এর জন্য হটলাইনে কল করুন: 09638-555555",
+dispNoConn:"অনলাইন সংযোগ নেই — Dispute-এর জন্য হটলাইনে কল করুন: +8809611869138",
 dispExists:"ℹ️ এই অর্ডারের জন্য ইতিমধ্যে একটি Dispute আছে — Admin review করছে।",
 dispOk:"✅ Dispute জমা দেওয়া হয়েছে — Admin যাচাই করে জানাবে। অর্ডার নম্বর: ",
-dispNotOn:"⚖️ Dispute এখনো চালু হয়নি — Admin-এর সঙ্গে যোগাযোগ করুন (হটলাইন 09638-555555)",
-dispFail:"⚠️ Dispute পাঠানো যায়নি — {m} প্রয়োজনে হটলাইনে কল করুন: 09638-555555",
+dispNotOn:"⚖️ Dispute এখনো চালু হয়নি — Admin-এর সঙ্গে যোগাযোগ করুন (হটলাইন +8809611869138)",
+dispFail:"⚠️ Dispute পাঠানো যায়নি — {m} প্রয়োজনে হটলাইনে কল করুন: +8809611869138",
 modalRevEmpty:"এখনো কোনো রিভিউ নেই — এই পণ্যের জন্য এখনো কোনো আসল রিভিউ জমা হয়নি।",
 trPayTxtOk:"✅ Admin পেমেন্ট যাচাই করে অর্ডারটি কনফার্ম করেছে.",
 trPayTxtRej:"❌ পেমেন্ট যাচাই হয়নি।",
@@ -2010,7 +2040,7 @@ retStartBtn:"↩️ Return আবেদন করুন",
 dispIntro:"ডেলিভারির পর পণ্য বা অর্ডার নিয়ে সমস্যা থাকলে (ভুল পণ্য, ক্ষতিগ্রস্ত পণ্য, বর্ণনার সঙ্গে না মিললে) এখানে Dispute জানান — Admin যাচাই করে সমাধান জানাবে।",
 dispStartBtn:"⚖️ Dispute জানান",
 dispFiled:"✅ এই অর্ডারের জন্য ইতিমধ্যে একটি Dispute জমা দেওয়া হয়েছে — Admin review করছে।",
-trCancelled:"❌ এই অর্ডারটি Cancelled (বাতিল) হয়েছে। সাহায্যের জন্য হটলাইনে কল করুন: 09638-555555",
+trCancelled:"❌ এই অর্ডারটি Cancelled (বাতিল) হয়েছে। সাহায্যের জন্য হটলাইনে কল করুন: +8809611869138",
 retReasonLbl:"রিটার্নের কারণ *",
 retOptDefect:"ত্রুটিপূর্ণ পণ্য",
 retOptWrong:"ভুল পণ্য এসেছে",
@@ -2034,7 +2064,7 @@ auErrNotConfirmed:"সাইন আপ সম্পূর্ণ হয়নি 
 auErrConfirmDone:"✅ অ্যাকাউন্ট তৈরি হয়েছে — ইমেইলে পাঠানো কনফার্মেশন লিংকটি খুলে অ্যাকাউন্ট যাচাই করুন, তারপর সাইন ইন করুন।",
 newsOk:"✅ ধন্যবাদ! আপনার ইমেইলটি <b>এই ডিভাইসে সংরক্ষিত</b> হয়েছে — অনলাইন নিউজলেটার চালু হলেই সবার আগে অফারের খবর পাবেন।",
 flashSoldPct:"🔥 {n}% বিক্রি হয়ে গেছে!",
-invShopLine:"অনলাইন শপিং — ঢাকা, বাংলাদেশ<br>হটলাইন: 09638-555555 • support@anbobd.com",
+invShopLine:"অনলাইন শপিং — ঢাকা, বাংলাদেশ<br>হটলাইন: +8809611869138 • support@anbobd.com",
 invTitle:"ইনভয়েস",
 invOrderLbl:"অর্ডার: ",
 invDateLbl:"তারিখ: ",
@@ -2268,7 +2298,7 @@ msgAddrDefFail:"❌ ডিফল্ট ঠিকানা বদলানো য
 msgAddrDefSet:"✅ ডিফল্ট ঠিকানা সেট হয়েছে",
 msgSaveLater:"💾 পরে কেনার জন্য সরিয়ে রাখা হয়েছে (Save for Later)",
 msgBackToCart:"🛒 কার্টে ফেরত নেওয়া হয়েছে",
-msgDispNoInfo:"⚠️ অর্ডারটির সম্পূর্ণ তথ্য পাওয়া যায়নি — Dispute এখন করা যাচ্ছে না, হটলাইনে (09638-555555) যোগাযোগ করুন।",
+msgDispNoInfo:"⚠️ অর্ডারটির সম্পূর্ণ তথ্য পাওয়া যায়নি — Dispute এখন করা যাচ্ছে না, হটলাইনে (+8809611869138) যোগাযোগ করুন।",
 qtyDec:"কমান",
 qtyInc:"বাড়ান",
 slideView:"ছবি {n} দেখুন",
@@ -2386,7 +2416,7 @@ faqDelTail:"After you order, AnboBD Admin verifies and confirms it, then sends i
 freeDelNat:"Delivery is completely FREE nationwide on orders of {th} or more",
 freeDelDhaka:"Delivery is completely FREE inside Dhaka on orders of {th} or more (outside Dhaka the delivery charge of {fee} applies)",
 footTag:"Bangladesh's 3D-style online marketplace — every kind of product, at the best price, at your door.",
-footAddr:"📍 Banani, Dhaka 1213, Bangladesh<br>📞 Hotline: <b style=\"display:inline;color:var(--ink)\">09638-555555</b> (9 AM – 11 PM)<br>✉️ support@anbobd.com",
+footAddr:"📍 Banani, Dhaka 1213, Bangladesh<br>📞 Hotline: <b style=\"display:inline;color:var(--ink)\">+8809611869138</b> (9 AM – 11 PM)<br>✉️ support@anbobd.com",
 cartRemove:"Remove", cartSaveLater:"💾 Save for later", cartBackToCart:"🛒 Move back to cart", wishRemove:"Remove",
 cartEmpty:"Your cart is empty.<br>Add products you like and start shopping!",
 wishEmpty:"Your wishlist is empty.<br>Tap the ❤️ button on a product to save your favourites!",
@@ -2397,6 +2427,7 @@ shipOvrNote:"🏪 {shop} — the shop's own delivery charge applies",
 etaDhaka:"Delivery in Dhaka: {d} (tomorrow)", etaOutside:"Delivery: between {d1} and {d2}",
 etaModal:"🚚 Order today — {t} • outside Dhaka within {d}",
 etaCo:"📅 {t} — this date applies at order time",
+etaLabel:"🚚 Delivery: {label}", etaLabelCo:"📅 Delivery: {label} — this timing applies at order time", etaMixedLabels:"🚚 Separate delivery: {labels}", itemDelLbl:"🚚 {label}",
 etaEst:"Estimated delivery: {d}",
 vouchCollect:"🎟️ Collect voucher", vouchGot:"✓ Collected — click to apply",
 vouchMinSpend:"Minimum order {amt}", vouchMaxDisc:"Maximum discount {amt}", vouchExpiry:"Valid until: {d}",
@@ -2486,7 +2517,7 @@ placeOrderWait:"⏳ Try again in {s}s",
 coGuestWait:"⏳ Please wait a moment — you just placed an order; you can order again in 30 seconds.",
 orderSyncOk:"✅ <b>Your order has been saved online</b> — it has reached the Admin panel. Once Admin confirms, it goes to the seller.",
 orderSyncFailA:"⚠️ <b>Your order hasn't been saved online yet</b> — it's stored on this device and will be sent automatically when you reopen the page. Please keep your order number: ",
-orderSyncFailB:". If it takes too long, call the hotline (09638-555555) with this number.",
+orderSyncFailB:". If it takes too long, call the hotline (+8809611869138) with this number.",
 orderSyncFailWhy:"<br>Reason: ",
 orderSyncFailNoConn:"No online connection (configured: ",
 orderSyncFailLib:", supabase lib: ",
@@ -2546,20 +2577,20 @@ myReviewGive:"⭐ Write a review",
 revReplyBy:"Seller's reply",
 myOrdersEmpty:"No orders yet — once you shop, your orders will appear here.",
 myOrdersLoading:"… Loading",
-retOff:"↩️ Return requests are currently closed (Admin Settings) — please call the hotline for help: 09638-555555",
+retOff:"↩️ Return requests are currently closed (Admin Settings) — please call the hotline for help: +8809611869138",
 retChecking:"⏳ Checking the delivery details…",
-retNoConn:"No online connection — please call the hotline for a return request: 09638-555555",
-retNotSaved:"This order hasn't been saved online yet — please call the hotline for a return request: 09638-555555",
-retExists:"ℹ️ A return request already exists for this order — Admin is reviewing it. If you need a new one, please call the hotline: 09638-555555",
-retExpired:"The {n}-day return window has passed (delivered {d} days ago) — you can't apply for a return online anymore. Please call the hotline for help: 09638-555555",
-retFail:"⚠️ The request could not be sent — {m} If needed, please call the hotline: 09638-555555",
-retFailTry:"⚠️ The request could not be sent — please try again, or call the hotline if needed: 09638-555555",
+retNoConn:"No online connection — please call the hotline for a return request: +8809611869138",
+retNotSaved:"This order hasn't been saved online yet — please call the hotline for a return request: +8809611869138",
+retExists:"ℹ️ A return request already exists for this order — Admin is reviewing it. If you need a new one, please call the hotline: +8809611869138",
+retExpired:"The {n}-day return window has passed (delivered {d} days ago) — you can't apply for a return online anymore. Please call the hotline for help: +8809611869138",
+retFail:"⚠️ The request could not be sent — {m} If needed, please call the hotline: +8809611869138",
+retFailTry:"⚠️ The request could not be sent — please try again, or call the hotline if needed: +8809611869138",
 retOk:"✅ Your return request has been sent — Admin will review it and let you know. Order number: ",
-dispNoConn:"No online connection — please call the hotline for a dispute: 09638-555555",
+dispNoConn:"No online connection — please call the hotline for a dispute: +8809611869138",
 dispExists:"ℹ️ A dispute already exists for this order — Admin is reviewing it.",
 dispOk:"✅ Your dispute has been submitted — Admin will verify it and let you know. Order number: ",
-dispNotOn:"⚖️ Disputes are not enabled yet — please contact Admin (hotline 09638-555555)",
-dispFail:"⚠️ The dispute could not be sent — {m} If needed, please call the hotline: 09638-555555",
+dispNotOn:"⚖️ Disputes are not enabled yet — please contact Admin (hotline +8809611869138)",
+dispFail:"⚠️ The dispute could not be sent — {m} If needed, please call the hotline: +8809611869138",
 modalRevEmpty:"No reviews yet — no genuine review has been submitted for this product yet.",
 trPayTxtOk:"✅ Admin verified the payment and confirmed the order.",
 trPayTxtRej:"❌ The payment could not be verified.",
@@ -2572,7 +2603,7 @@ retStartBtn:"↩️ Apply for a return",
 dispIntro:"If there's a problem with the product or order after delivery (wrong product, damaged product, or something that doesn't match the description/photo), raise a Dispute here — Admin will verify it and let you know the resolution.",
 dispStartBtn:"⚖️ Raise a Dispute",
 dispFiled:"✅ A Dispute has already been submitted for this order — Admin is reviewing it.",
-trCancelled:"❌ This order has been Cancelled. Please call the hotline for help: 09638-555555",
+trCancelled:"❌ This order has been Cancelled. Please call the hotline for help: +8809611869138",
 retReasonLbl:"Reason for return *",
 retOptDefect:"Defective product",
 retOptWrong:"Wrong product arrived",
@@ -2596,7 +2627,7 @@ auErrNotConfirmed:"Sign-up isn't complete yet — please verify the confirmation
 auErrConfirmDone:"✅ Your account has been created — open the confirmation link sent to your email to verify your account, then sign in.",
 newsOk:"✅ Thank you! Your email has been <b>saved on this device</b> — once the online newsletter launches, you'll be the first to hear about offers.",
 flashSoldPct:"🔥 {n}% sold!",
-invShopLine:"Online shopping — Dhaka, Bangladesh<br>Hotline: 09638-555555 • support@anbobd.com",
+invShopLine:"Online shopping — Dhaka, Bangladesh<br>Hotline: +8809611869138 • support@anbobd.com",
 invTitle:"Invoice",
 invOrderLbl:"Order: ",
 invDateLbl:"Date: ",
@@ -2830,7 +2861,7 @@ msgAddrDefFail:"❌ Default address couldn't be changed — database write faile
 msgAddrDefSet:"✅ Default address set",
 msgSaveLater:"💾 Moved to Save for Later",
 msgBackToCart:"🛒 Moved back to cart",
-msgDispNoInfo:"⚠️ The full order details weren't found — you can't file a dispute right now, please call the hotline (09638-555555).",
+msgDispNoInfo:"⚠️ The full order details weren't found — you can't file a dispute right now, please call the hotline (+8809611869138).",
 qtyDec:"Decrease",
 qtyInc:"Increase",
 slideView:"View image {n}",
@@ -3421,11 +3452,17 @@ function renderCart(){
   var freeBlockedOutside = freeDeliveryMode()==="dhaka" && anboCheckoutZone()!=="dhaka";
   /* P3: shop-er nijer delivery charge/threshold thakle seta honestly janano. */
   var ovrNote = (tt.shipOverride && (tt.shipOverride.fee!=null || tt.shipOverride.threshold!=null)) ? "<br><span style='font-size:.85rem;color:var(--muted)'>"+t("shipOvrNote", {shop:tt.shipOverride.shopName})+"</span>" : "";
+  /* Dropshipping label (2026-11-29): all items labelled → slowest label
+     instead of the zone ETA; mixed cart → zone ETA + a separate line
+     listing the distinct item labels. */
+  var _cd = anboCartDelivery();
+  var _cdEta = _cd.allLabelled ? escHtml(_cd.slowest) : etaText(anboCheckoutZone());
+  var _cdMixed = _cd.mixed ? "<br><span class='deldate'>"+t("etaMixedLabels", {labels:_cd.labels.join(", ")})+"</span>" : "";
   document.getElementById("shipBox").innerHTML = freeShipNow
-    ? t("shipFreeNow")+"<br><span class='deldate'>"+etaText(anboCheckoutZone())+"</span>" + ovrNote
+    ? t("shipFreeNow")+"<br><span class='deldate'>"+_cdEta+"</span>" + _cdMixed + ovrNote
     : freeBlockedOutside
-    ? t("shipBlockedOutside", {th:fmt(anboFreeThreshold()||2000), fee:fmt((tt.shipOverride && tt.shipOverride.fee!=null) ? tt.shipOverride.fee : (ANBOBD_STORE.settings.outsideFee||120))})+"<br><span class='deldate'>"+etaText(anboCheckoutZone())+"</span>"
-    : t("shipMoreToFree", {amt:fmt(anboFreeThreshold() - tt.sub)})+"<div class='bar'><i style='width:"+pct+"%'></i></div><span class='deldate'>"+etaText(anboCheckoutZone())+"</span>" + ovrNote;
+    ? t("shipBlockedOutside", {th:fmt(anboFreeThreshold()||2000), fee:fmt((tt.shipOverride && tt.shipOverride.fee!=null) ? tt.shipOverride.fee : (ANBOBD_STORE.settings.outsideFee||120))})+"<br><span class='deldate'>"+_cdEta+"</span>" + _cdMixed
+    : t("shipMoreToFree", {amt:fmt(anboFreeThreshold() - tt.sub)})+"<div class='bar'><i style='width:"+pct+"%'></i></div><span class='deldate'>"+_cdEta+"</span>" + _cdMixed + ovrNote;
   syncFreeDeliveryText();
   var box = document.getElementById("cartItems");
   if(tt.count===0){ box.innerHTML = '<div class="cartempty"><div class="big">🛒</div>'+t("cartEmpty")+'</div>'; }
@@ -3433,7 +3470,7 @@ function renderCart(){
     var p = cartProd(k);
     if(!p) return ""; /* Buy Now drawer fix 2026-11-21: catalog na ele P(k) undefined — escHtml(p.name) throw kore AUTH IIFE-ke mere felto, ?checkout=1 handler install-i hoto na. Catalog ele porer render-e item fire asbe. */
     var vLabel = cartKeyVariant(k), uPrice = cartUnitPrice(k);
-    return '<div class="citem"><img src="'+safeImgFor(p)+'"'+imgFallbackAttr(p)+' alt="'+escHtml(p.name)+'"><div><div class="nm">'+escHtml(p.name)+(vLabel?' <span style="color:var(--muted);font-size:.82rem">('+escHtml(vLabel)+')</span>':'')+'</div><div class="pr">'+fmt(uPrice)+' × '+cart[k]+' = '+fmt(uPrice*cart[k])+'</div><div>'+stockLine({stockQty:cartVariantStock(k)})+'</div><button class="rm" data-rm="'+escHtml(k)+'">'+t("cartRemove")+'</button> <button class="rm" style="color:var(--teal)" data-save="'+escHtml(k)+'">'+t("cartSaveLater")+'</button></div>' +
+    return '<div class="citem"><img src="'+safeImgFor(p)+'"'+imgFallbackAttr(p)+' alt="'+escHtml(p.name)+'"><div><div class="nm">'+escHtml(p.name)+(vLabel?' <span style="color:var(--muted);font-size:.82rem">('+escHtml(vLabel)+')</span>':'')+'</div><div class="pr">'+fmt(uPrice)+' × '+cart[k]+' = '+fmt(uPrice*cart[k])+'</div>'+(deliveryLabelOf(p)?'<div class="deldate" style="font-size:.82rem">'+t("itemDelLbl", {label:deliveryLabelOf(p)})+'</div>':'')+'<div>'+stockLine({stockQty:cartVariantStock(k)})+'</div><button class="rm" data-rm="'+escHtml(k)+'">'+t("cartRemove")+'</button> <button class="rm" style="color:var(--teal)" data-save="'+escHtml(k)+'">'+t("cartSaveLater")+'</button></div>' +
     '<div class="qty"><button data-dec="'+escHtml(k)+'" aria-label="'+t("qtyDec")+'">−</button><b>'+cart[k]+'</b><button data-inc="'+escHtml(k)+'" aria-label="'+t("qtyInc")+'">+</button></div></div>';
   }).join("");
   /* Save for Later */
@@ -3673,7 +3710,8 @@ function openModal(id){
   mOldEl.textContent = fmt(effOldPrice(p)); mOldEl.style.display = effOldPrice(p)>effPrice(p) ? "" : "none";
   mOffEl.textContent = t("modalOff", {n:offPct(p)}); mOffEl.style.display = offPct(p)>0 ? "" : "none";
   document.getElementById("mStock").innerHTML = stockLine(p);
-  document.getElementById("mDelivery").textContent = t("etaModal", {t:etaText("dhaka"), d:etaDate(3)});
+  var _mDl = deliveryLabelOf(p);
+  document.getElementById("mDelivery").textContent = _mDl ? t("etaLabel", {label:_mDl}) : t("etaModal", {t:etaText("dhaka"), d:etaDate(3)});
   var s = SL(p.sellerId) || { name:"AnboBD Seller", area:distOf(), rating:0 };
   var scp = (ANBOBD_STORE.shopCoupons||[]).filter(function(x){return x.sellerId===p.sellerId && x.active;})[0];
   var scMono = '<span class="scmono" aria-hidden="true">'+escHtml((String(s.name||"A").trim().charAt(0) || "A").toUpperCase())+'</span>';
@@ -3730,10 +3768,13 @@ function fillCheckoutSummary(){
      na hole prothom render-e district khali thake ar fee radio theke ase. */
   syncCheckoutAddress();
   var tt = totals();
-  var lines = Object.keys(cart).map(function(k){ var p=cartProd(k); if(!p) return ""; var v=cartKeyVariant(k); return "• "+escHtml(p.name)+(v?" ("+escHtml(v)+")":"")+" × "+cart[k]+" — "+fmt(cartUnitPrice(k)*cart[k]); }).join("<br>");
+  var lines = Object.keys(cart).map(function(k){ var p=cartProd(k); if(!p) return ""; var v=cartKeyVariant(k); return "• "+escHtml(p.name)+(v?" ("+escHtml(v)+")":"")+" × "+cart[k]+" — "+fmt(cartUnitPrice(k)*cart[k])+(deliveryLabelOf(p)?" — "+t("itemDelLbl", {label:deliveryLabelOf(p)}):""); }).join("<br>");
   var slotSel = ""; try{ var se = document.querySelector('input[name="slot"]:checked'); if(se && se.value !== "anytime") slotSel = "<br>"+t("coSumSlot")+"<b>"+escHtml(anboSlotLabel(se.value))+"</b>"; }catch(e){}
   document.getElementById("coSummary").innerHTML = "<b>"+t("coSumTitle")+"</b><br>"+lines+"<br>"+t("coSumSubtotal")+fmt(tt.sub)+(tt.discount>0?"<br>"+t("coSumDisc")+fmt(tt.discount):"")+(tt.loyaltyDisc>0?"<br>"+t("coSumLoyalty")+fmt(tt.loyaltyDisc):"")+"<br>"+t("coSumShip")+(tt.ship===0?"FREE":fmt(tt.ship))+(tt.shipOverride?" ("+escHtml(tt.shipOverride.shopName)+t("coSumShipOvr")+")":"")+slotSel+"<br><b>"+t("coSumTotal")+fmt(tt.total)+"</b>";
-  document.getElementById("coEta").textContent = t("etaCo", {t:etaText(anboCheckoutZone())});
+  /* Dropshipping label (2026-11-29): same rule as the cart summary — all
+     labelled → slowest label; mixed → zone ETA + distinct labels line. */
+  var _coCd = anboCartDelivery();
+  document.getElementById("coEta").innerHTML = _coCd.allLabelled ? t("etaLabelCo", {label:_coCd.slowest}) : t("etaCo", {t:etaText(anboCheckoutZone())}) + (_coCd.mixed ? "<br>"+t("etaMixedLabels", {labels:_coCd.labels.join(", ")}) : "");
   document.getElementById("coTotal").textContent = fmt(tt.total);
   /* Decision 7 — loyalty redeem checkbox (signed-in customers only, balance
      enough hole; coupon er sathe eksathe cholbe na). */
@@ -3947,7 +3988,7 @@ function anboBuyAgain(orderId){
 function anboInvoiceHtml(o){
   var rows = (o.items||[]).map(function(it){
     var sh = it.sellerId ? SL(it.sellerId) : null;
-    return '<tr><td style="padding:8px 4px;border-bottom:1px solid var(--line)">'+escHtml(it.name)+(it.variant ? ' <span style="color:var(--muted);font-size:.85rem">('+escHtml(it.variant)+')</span>' : '')+(sh ? '<br><span style="color:var(--muted);font-size:.8rem">🏪 '+escHtml(sh.name)+'</span>' : '')+'</td><td style="text-align:center;padding:8px 4px;border-bottom:1px solid var(--line)">'+it.qty+'</td><td style="text-align:right;padding:8px 4px;border-bottom:1px solid var(--line)">'+fmt(it.lineTotal)+'</td></tr>';
+    return '<tr><td style="padding:8px 4px;border-bottom:1px solid var(--line)">'+escHtml(it.name)+(it.variant ? ' <span style="color:var(--muted);font-size:.85rem">('+escHtml(it.variant)+')</span>' : '')+(it.deliveryLabel ? '<br><span style="color:var(--muted);font-size:.8rem">'+t("itemDelLbl", {label:it.deliveryLabel})+'</span>' : '')+(sh ? '<br><span style="color:var(--muted);font-size:.8rem">🏪 '+escHtml(sh.name)+'</span>' : '')+'</td><td style="text-align:center;padding:8px 4px;border-bottom:1px solid var(--line)">'+it.qty+'</td><td style="text-align:right;padding:8px 4px;border-bottom:1px solid var(--line)">'+fmt(it.lineTotal)+'</td></tr>';
   }).join("");
   var a = o.amounts || {};
   return '<div style="font-family:inherit">' +
@@ -4305,7 +4346,7 @@ async function checkoutSubmit(e){
   do { orderId = "#ANBO" + Math.floor(100000 + Math.random()*900000); _tries++; } while (_tries < 10 && ANBOBD_STORE.orders.some(function(o){ return o.id === orderId; }));
   var order = {
     id: orderId,
-    items: Object.keys(cart).map(function(k){ var p=cartProd(k); var it = { productId:p.id, sku:p.sku, name:p.name, qty:cart[k], unitPrice:cartUnitPrice(k), lineTotal:cartUnitPrice(k)*cart[k], sellerId:p.sellerId }; var v=cartKeyVariant(k); if(v) it.variant = v; return it; }),
+    items: Object.keys(cart).map(function(k){ var p=cartProd(k); var it = { productId:p.id, sku:p.sku, name:p.name, qty:cart[k], unitPrice:cartUnitPrice(k), lineTotal:cartUnitPrice(k)*cart[k], sellerId:p.sellerId, deliveryLabel: deliveryLabelOf(p) }; var v=cartKeyVariant(k); if(v) it.variant = v; return it; }),
     customer: { name:name, phone:phone, address:addr, district:dist, note:note },
     payment: { method:pay, status: pay==="ক্যাশ অন ডেলিভারি" ? "Pay on delivery" : (isManual ? "pending" : "Pending"), transactionId: isManual ? trxId : null, senderNumber: isManual ? paySender : null },
     amounts: { subtotal:tt.sub, discount:tt.discount, deliveryFee:tt.ship, total:tt.total },
@@ -4409,7 +4450,7 @@ function finishCheckoutUI(name, phone, addr, dist, pay, isManual, trxId, paySend
   order.items.forEach(function(it){ var p=P(it.productId); if(p){ p.stockQty = Math.max(0, p.stockQty - it.qty); window.__anboReservedStock[order.id].push({ id: it.productId, qty: it.qty }); } });
   lastOrder = order;
   document.getElementById("orderSummary").innerHTML =
-    t("okOrderNo")+"<b>"+order.id+"</b><br>"+t("okName")+escHtml(name)+" • "+escHtml(phone)+"<br>"+t("okAddr")+escHtml(addr)+", "+escHtml(dist)+"<br>"+t("okSlot")+"<b>"+escHtml(anboSlotLabel(order.deliverySlot||"anytime"))+"</b><br>"+t("okItems")+order.items.map(function(i){return escHtml(i.name)+(i.variant?" ("+escHtml(i.variant)+")":"")+" × "+i.qty;}).join(", ")+"<br>"+t("okPay")+"<b>"+anboPayMethodLabel(pay)+"</b>"+(isManual ? t("okTrx")+"<b>"+escHtml(trxId)+"</b>"+t("okSender")+escHtml(paySender)+")"+t("okPayWait") : "")+t("okShip")+(tt.ship===0?"FREE":fmt(tt.ship))+(tt.shipOverride?" ("+escHtml(tt.shipOverride.shopName)+t("okShipOvr"):"")+t("okTotal")+"<b>"+fmt(tt.total)+"</b>"+(tt.discount>0?t("okDiscWith", {amt:fmt(tt.discount)}):"")+t("okEst")+"<b>"+order.estimatedDelivery+"</b>";
+    t("okOrderNo")+"<b>"+order.id+"</b><br>"+t("okName")+escHtml(name)+" • "+escHtml(phone)+"<br>"+t("okAddr")+escHtml(addr)+", "+escHtml(dist)+"<br>"+t("okSlot")+"<b>"+escHtml(anboSlotLabel(order.deliverySlot||"anytime"))+"</b><br>"+t("okItems")+order.items.map(function(i){return escHtml(i.name)+(i.variant?" ("+escHtml(i.variant)+")":"")+" × "+i.qty+(i.deliveryLabel?" — "+t("itemDelLbl", {label:i.deliveryLabel}):"");}).join(", ")+"<br>"+t("okPay")+"<b>"+anboPayMethodLabel(pay)+"</b>"+(isManual ? t("okTrx")+"<b>"+escHtml(trxId)+"</b>"+t("okSender")+escHtml(paySender)+")"+t("okPayWait") : "")+t("okShip")+(tt.ship===0?"FREE":fmt(tt.ship))+(tt.shipOverride?" ("+escHtml(tt.shipOverride.shopName)+t("okShipOvr"):"")+t("okTotal")+"<b>"+fmt(tt.total)+"</b>"+(tt.discount>0?t("okDiscWith", {amt:fmt(tt.discount)}):"")+t("okEst")+"<b>"+order.estimatedDelivery+"</b>";
   document.getElementById("etaTxt").textContent = t("etaEst", {d:order.estimatedDelivery});
   cart = {}; promoCode = null; loyaltyRedeem = false; document.getElementById("promoInput").value = "";
   document.getElementById("checkoutForm").classList.remove("open");
@@ -4496,7 +4537,7 @@ function renderTracking(order){
      (L5720) motoi format: • name × qty — lineTotal. */
   var _trItems = (order.items || []).filter(function(it){ return it && !it.meta && it.name; });
   if(_trItems.length){
-    html += '<div class="oitems" style="margin-top:10px">' + _trItems.map(function(it){ var _q = Number(it.qty)||1; var _lt = Number(it.lineTotal)||0; if(!_lt) _lt = _q * (Number(it.unitPrice)||0); return "• " + escHtml(it.name) + (it.variant ? " (" + escHtml(it.variant) + ")" : "") + " × " + _q + " — " + fmt(_lt); }).join("<br>") + '</div>';
+    html += '<div class="oitems" style="margin-top:10px">' + _trItems.map(function(it){ var _q = Number(it.qty)||1; var _lt = Number(it.lineTotal)||0; if(!_lt) _lt = _q * (Number(it.unitPrice)||0); return "• " + escHtml(it.name) + (it.variant ? " (" + escHtml(it.variant) + ")" : "") + " × " + _q + " — " + fmt(_lt) + (it.deliveryLabel ? " — " + t("itemDelLbl", {label:it.deliveryLabel}) : ""); }).join("<br>") + '</div>';
   }
   if(order.payment && order.payment.transactionId){
     /* Payment label keys off payment_status (anboPayStatus), NOT the order
@@ -5146,7 +5187,7 @@ function anboMapProductRow(r){
     createdAt: r.created_at ? (typeof r.created_at==="number" ? r.created_at : (Date.parse(r.created_at)||0)) : 0,
     variants: Array.isArray(r.variants) ? r.variants : [],
     saleStart: r.sale_start||r.saleStart||null, saleEnd: r.sale_end||r.saleEnd||null,
-    megaDeal:!!(r.mega_deal||r.megaDeal) };
+    megaDeal:!!(r.mega_deal||r.megaDeal), deliveryLabel:(r.delivery_label!=null && String(r.delivery_label).trim()!=="" ? String(r.delivery_label) : (r.deliveryLabel||null)) };
 }
 function anboMapCouponRow(r){
   if(!r || !r.code) return null;
@@ -6389,7 +6430,7 @@ if(window.ANBOBD_DB && ANBOBD_DB.configured()){ ANBOBD_DB.fetchPlatformSettings(
       var fm = FLOW_META[o.status] || { label:o.status, cls:"st-wait" };
       var filed = window.__anboDisputesFiled && (window.__anboDisputesFiled[o.id] || (o.supabaseId && window.__anboDisputesFiled[o.supabaseId]));
       return '<div class="ocard"><div class="ohead"><span class="oid">' + o.id + '</span><span class="st ' + fm.cls + '">' + flowLabel(o.status) + '</span><span style="margin-left:auto;font-weight:800">' + fmt(o.amounts.total) + '</span></div>' +
-        '<div class="oitems">' + o.items.map(function(it){ return "• " + esc(it.name) + (it.variant ? " (" + esc(it.variant) + ")" : "") + " × " + it.qty + " — " + fmt(it.lineTotal); }).join("<br>") + '</div>' +
+        '<div class="oitems">' + o.items.map(function(it){ return "• " + esc(it.name) + (it.variant ? " (" + esc(it.variant) + ")" : "") + " × " + it.qty + " — " + fmt(it.lineTotal) + (it.deliveryLabel ? " — " + t("itemDelLbl", {label:it.deliveryLabel}) : ""); }).join("<br>") + '</div>' +
         '<div class="ocust">📅 ' + t("etaEst", {d:o.estimatedDelivery}) + (o.deliverySlot && o.deliverySlot !== "anytime" ? t("trSlotLbl") + esc(anboSlotLabel(o.deliverySlot)) : '') + ' • ' + anboPayMethodLabel(o.payment.method) + (o.payment.transactionId ? '<br>📱 Transaction ID: <b>' + esc(o.payment.transactionId) + '</b> — ' + anboPayLabel(o) : '') + '</div>' +
         '<div class="oacts"><button class="btn-sec" data-track-order="' + o.id + '">' + t("myTrack") + '</button>' + ' <button class="btn-sec" data-invoice-order="' + o.id + '">' + t("myInvoice") + '</button>' + (o.status === "AwaitingAdmin" ? ' <button class="btn-sec" data-cancel-order="' + o.id + '">' + t("myCancel") + '</button>' : '') + (o.status === "Delivered" ? ' <button class="btn-sec" data-buyagain-order="' + o.id + '">' + t("myBuyAgain") + '</button>' + ' <button class="btn-sec" data-return-order="' + o.id + '">' + t("myReturn") + '</button>' + ' <button class="btn-sec" data-dispute-order="' + o.id + '"' + (filed ? ' disabled' : '') + '>' + (filed ? t("myDisputeFiled") : t("myDispute")) + '</button>' + reviewBtnsFor(o, u) : '') + '</div></div>';
     }).join("") : (window.__anboMyOrdersLoaded ? '<p style="color:var(--muted);margin:0;line-height:1.6">'+t("myOrdersEmpty")+'</p>' : '<p style="color:var(--muted);margin:0;line-height:1.6">'+t("myOrdersLoading")+'</p>');
