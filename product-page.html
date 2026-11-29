@@ -10,8 +10,16 @@
 <meta property="og:title" content="AnboBD — পণ্যের বিস্তারিত" />
 <meta property="og:description" content="আসল দাম, আসল স্টক, 7 দিনের সহজ রিটার্ন। ক্যাশ অন ডেলিভারিতে পণ্য হাতে পেয়ে টাকা পরিশোধ করুন।" />
 <meta property="og:image" content="https://anbobd-azure.vercel.app/assets/hero-3d.webp" />
+<meta id="pdOgUrl" property="og:url" content="https://anbobd-azure.vercel.app/product" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="AnboBD — পণ্যের বিস্তারিত" />
+<meta name="twitter:description" content="আসল দাম, আসল স্টক, 7 দিনের সহজ রিটার্ন। ক্যাশ অন ডেলিভারিতে পণ্য হাতে পেয়ে টাকা পরিশোধ করুন।" />
+<meta name="twitter:image" content="https://anbobd-azure.vercel.app/assets/hero-3d.webp" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<link id="pdCanonical" rel="canonical" href="https://anbobd-azure.vercel.app/" />
+<!-- SEO-H1 (2026-11-30): canonical product URL form is /product?id= — the
+     static href is the /product base; JS rewrites it per product with ?id=.
+     og:url tracks the same value (JS updates it in renderProduct). -->
+<link id="pdCanonical" rel="canonical" href="https://anbobd-azure.vercel.app/product" />
 <!-- P2 (2026-11-23): per-product SEO — JSON-LD Product (JS-e product diye bhorbe).
      Static hosting-e crawler OG tag server-render kora jay na — og:title/description
      generic-i thake; JSON-LD + canonical diye ja sombhob tai kora holo. -->
@@ -199,42 +207,49 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding:34px 0 110px;col
 <body>
 <a class="skip" href="#pdMain" data-i18n="skipLink">পণ্যের বিবরণে যান</a>
 <div class="topstrip"><span data-i18n="topDelDhaka">🚚 ঢাকায় ডেলিভারি</span> <b>৳60</b> • <span data-i18n="topDelCountry">সারা দেশে</span> <b>৳120</b> &nbsp;•&nbsp; <span id="topFreeDel" data-i18n="topFreeDhaka">ঢাকায় ৳2,000+ অর্ডারে <b>FREE ডেলিভারি</b></span> &nbsp;•&nbsp; <span data-i18n="topPromo">প্রোমো কোড <b>ANBO10</b> = 10% ছাড়</span></div>
-<div class="supanotice" id="supabaseNotice" style="display:none">⚠️ অ্যাকাউন্ট ও অর্ডার এখন শুধু এই ব্রাউজারে সংরক্ষিত হচ্ছে — অনলাইন অ্যাকাউন্ট চালু হলে এখানেই জানিয়ে দেওয়া হবে।</div>
+<div class="supanotice" id="supabaseNotice" style="display:none" data-i18n="supaNotice">⚠️ অ্যাকাউন্ট ও অর্ডার এখন শুধু এই ব্রাউজারে সংরক্ষিত হচ্ছে — অনলাইন অ্যাকাউন্ট চালু হলে এখানেই জানিয়ে দেওয়া হবে।</div>
 
 <header class="site">
   <div class="wrap">
     <div class="nav">
-      <a class="logo" href="/" aria-label="AnboBD হোম"><span class="an">An</span><span class="bo">bo</span><span class="bd">BD</span></a>
+      <a class="logo" href="/" aria-label="AnboBD হোম" data-i18n-aria="logoAria"><span class="an">An</span><span class="bo">bo</span><span class="bd">BD</span></a>
       <form class="searchbar" id="pdSearchForm" role="search">
-        <input id="pdSearchInput" type="search" placeholder="পণ্য খুঁজুন…" data-i18n-ph="searchPh" aria-label="পণ্য খুঁজুন" autocomplete="off" />
+        <input id="pdSearchInput" type="search" placeholder="পণ্য খুঁজুন…" data-i18n-ph="searchPh" aria-label="পণ্য খুঁজুন" data-i18n-aria="searchPh" autocomplete="off" />
         <button type="submit" data-i18n="searchBtn">খুঁজুন</button>
       </form>
       <div class="navbtns">
         <button type="button" class="iconbtn langbtn" id="pdLangBtn" aria-label="ভাষা বদলান / Switch language">EN</button>
-        <a class="iconbtn" id="pdAccountBtn" href="/index.html?auth=signin" aria-label="লগইন / সাইন আপ">👤</a>
+        <a class="iconbtn" id="pdAccountBtn" href="/index.html?auth=signin" aria-label="লগইন / সাইন আপ" data-i18n-aria="acctOut">👤</a>
         <!-- P3 (2026-11-23): header parity — homepage-er moto Track + Wishlist. -->
-        <a class="iconbtn" href="/index.html#track" aria-label="অর্ডার ট্র্যাক করুন">📦</a>
-        <a class="iconbtn" href="/index.html?wish=1" aria-label="উইশলিস্ট খুলুন">❤️<span class="cartcount lime" id="pdWishCountH">0</span></a>
-        <a class="iconbtn" href="/index.html?checkout=1" aria-label="কার্ট খুলুন">🛒<span class="cartcount" id="pdCartCount">0</span></a>
+        <a class="iconbtn" href="/index.html#track" aria-label="অর্ডার ট্র্যাক করুন" data-i18n-aria="trackAria">📦</a>
+        <a class="iconbtn" href="/index.html?wish=1" aria-label="উইশলিস্ট খুলুন" data-i18n-aria="wishAria">❤️<span class="cartcount lime" id="pdWishCountH">0</span></a>
+        <a class="iconbtn" href="/index.html?checkout=1" aria-label="কার্ট খুলুন" data-i18n-aria="cartAria">🛒<span class="cartcount" id="pdCartCount">0</span></a>
       </div>
     </div>
     <!-- P3 (2026-11-23): category nav — homepage-er moto; click-e ?cat= niye
          homepage-e oi category filter hobe. -->
-    <nav class="catnav" id="pdCatNav" aria-label="ক্যাটাগরি">
+    <nav class="catnav" id="pdCatNav" aria-label="ক্যাটাগরি" data-i18n-aria="catNavAria">
       <a href="/?cat=all" data-i18n="catAll">সব পণ্য</a>
       <a href="/?cat=electronics" data-i18n="catElectronics">ইলেকট্রনিক্স</a>
+      <a href="/?cat=mobile" data-i18n="catMobile">মোবাইল ও অ্যাকসেসরিজ</a>
       <a href="/?cat=fashion" data-i18n="catFashion">ফ্যাশন</a>
       <a href="/?cat=shoesbags" data-i18n="catShoesbags">জুতা ও ব্যাগ</a>
       <a href="/?cat=home" data-i18n="catHome">হোম ও কিচেন</a>
       <a href="/?cat=beauty" data-i18n="catBeauty">বিউটি</a>
       <a href="/?cat=grocery" data-i18n="catGrocery">গ্রোসারি</a>
       <a href="/?cat=sports" data-i18n="catSports">স্পোর্টস</a>
+      <a href="/?cat=kids" data-i18n="catKids">শিশু ও বেবি</a>
+      <a href="/?cat=health" data-i18n="catHealth">হেলথ ও কেয়ার</a>
+      <a href="/?cat=jewellery" data-i18n="catJewellery">জুয়েলারি ও ঘড়ি</a>
+      <a href="/?cat=automotive" data-i18n="catAutomotive">অটোমোটিভ</a>
+      <a href="/?cat=books" data-i18n="catBooks">বই ও স্টেশনারি</a>
+      <a href="/?cat=toys" data-i18n="catToys">খেলনা ও গেমস</a>
     </nav>
   </div>
 </header>
 
 <main class="wrap" id="pdMain">
-  <nav class="crumb" id="pdCrumb" aria-label="ব্রেডক্রাম্ব"><a href="/" data-i18n="crumbHome">হোম</a> / <span data-i18n="crumbDetail">পণ্যের বিস্তারিত</span></nav>
+  <nav class="crumb" id="pdCrumb" aria-label="ব্রেডক্রাম্ব" data-i18n-aria="crumbAria"><a href="/" data-i18n="crumbHome">হোম</a> / <span data-i18n="crumbDetail">পণ্যের বিস্তারিত</span></nav>
 
   <div class="statebox" id="pdLoading"><b data-i18n="loadingT">পণ্য লোড হচ্ছে…</b><p data-i18n="loadingS">অনলাইন ক্যাটালগ থেকে আসল পণ্যের তথ্য আনা হচ্ছে।</p></div>
 
@@ -251,8 +266,8 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding:34px 0 110px;col
         <span class="pd-rotate-hint" data-i18n="pdRotateHint">🔄 টেনে ঘুরিয়ে দেখুন</span>
         <span class="badge" id="pdBadge" style="display:none"></span>
         <span class="soldtag" id="pdSoldTag"></span>
-        <button type="button" class="garrow prev" id="pdPrev" aria-label="আগের ছবি" style="display:none">‹</button>
-        <button type="button" class="garrow next" id="pdNext" aria-label="পরের ছবি" style="display:none">›</button>
+        <button type="button" class="garrow prev" id="pdPrev" aria-label="আগের ছবি" data-i18n-aria="prevImgAria" style="display:none">‹</button>
+        <button type="button" class="garrow next" id="pdNext" aria-label="পরের ছবি" data-i18n-aria="nextImgAria" style="display:none">›</button>
         <span class="gcount" id="pdCount" style="display:none"></span>
       </div>
       <div class="gthumbs" id="pdThumbs" style="display:none"></div>
@@ -273,7 +288,7 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding:34px 0 110px;col
 
       <div class="qtyrow">
         <span style="font-weight:700" data-i18n="qtyLbl">পরিমাণ:</span>
-        <span class="qty"><button type="button" id="pdQtyMinus" aria-label="একটি কমান">−</button><b id="pdQty">1</b><button type="button" id="pdQtyPlus" aria-label="একটি বাড়ান">+</button></span>
+        <span class="qty"><button type="button" id="pdQtyMinus" aria-label="একটি কমান" data-i18n-aria="qtyMinusAria">−</button><b id="pdQty">1</b><button type="button" id="pdQtyPlus" aria-label="একটি বাড়ান" data-i18n-aria="qtyPlusAria">+</button></span>
         <span style="color:var(--muted);font-size:.85rem" id="pdStockNote"></span>
       </div>
       <div class="ctarow">
@@ -366,11 +381,11 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding:34px 0 110px;col
   <a href="/index.html?checkout=1"><span class="bi">🛒</span><span data-i18n="navCart">কার্ট</span><span class="bdg" id="pdCartCountM">0</span></a>
   <a href="/index.html?auth=account"><span class="bi">👤</span><span data-i18n="navAccount">অ্যাকাউন্ট</span></a>
 </nav></div>
-<button class="totop" id="pdToTop" aria-label="উপরে যান">↑</button>
+<button class="totop" id="pdToTop" aria-label="উপরে যান" data-i18n-aria="toTopAria">↑</button>
 <div class="toast" id="pdToast"></div>
 <script>
 /* =====================================================================
-   AnboBD — standalone product detail page (/product.html?id=<uuid>)
+   AnboBD — standalone product detail page (/product?id=<uuid>)
    Storefront-er motoi kaj kore, kintu ekta product-er jonno alada page.
    • Product + shop + reviews — Supabase theke anon read (approved
      product-i ashe; anon SELECT policy storefront-er motoi).
@@ -394,17 +409,20 @@ window.ANBOBD_SUPABASE = ANBOBD_SUPABASE;
 
 /* ---------- helpers (storefront-er motoi) ---------- */
 function fmt(n){ return "৳" + Math.round(n).toLocaleString("en-IN"); }
-function escHtml(x){ return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function escHtml(x){ return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 function anboIsUuid(v){ return typeof v==="string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v); }
 var CAT_FALLBACK = {electronics:"/assets/headphones.jpg", fashion:"/assets/saree.jpg", shoesbags:"/assets/sneakers.webp", home:"/assets/airfryer.jpg", beauty:"/assets/cream.webp", grocery:"/assets/grocery.jpg", sports:"/assets/hero-3d.webp", flash:"/assets/speaker.jpg"};
-var CAT_LABELS = {electronics:"ইলেকট্রনিক্স", fashion:"ফ্যাশন", shoesbags:"জুতা ও ব্যাগ", home:"হোম ও কিচেন", beauty:"বিউটি", grocery:"গ্রোসারি", sports:"স্পোর্টস", flash:"ফ্ল্যাশ সেল"};
+/* COMP-H1 (2026-11-30): all 14 categories — nav, CAT_LABELS and
+   CAT_LABELS_EN agree; unknown categories fall back to the raw slug,
+   never to "electronics". */
+var CAT_LABELS = {electronics:"ইলেকট্রনিক্স", mobile:"মোবাইল ও অ্যাকসেসরিজ", fashion:"ফ্যাশন", shoesbags:"জুতা ও ব্যাগ", home:"হোম ও কিচেন", beauty:"বিউটি", grocery:"গ্রোসারি", sports:"স্পোর্টস", kids:"শিশু ও বেবি", health:"হেলথ ও কেয়ার", jewellery:"জুয়েলারি ও ঘড়ি", automotive:"অটোমোটিভ", books:"বই ও স্টেশনারি", toys:"খেলনা ও গেমস", flash:"ফ্ল্যাশ সেল"};
 function safeImg(u){ u = String(u==null?"":u); return /^(assets\/|https?:\/\/)/.test(u) ? escHtml(u) : "/assets/hero-3d.webp"; }
 function anboCatSlug(v){
   var s = String(v==null?"":v).toLowerCase().trim();
-  if(!s) return "electronics";
-  var map = { "electronics":"electronics", "fashion":"fashion", "shoesbags":"shoesbags", "shoes & bags":"shoesbags", "shoes":"shoesbags", "bags":"shoesbags", "home":"home", "home & kitchen":"home", "home & living":"home", "home and kitchen":"home", "beauty":"beauty", "grocery":"grocery", "groceries":"grocery", "sports":"sports", "flash":"flash" };
+  if(!s) return "";
+  var map = { "electronics":"electronics", "mobile":"mobile", "mobile & accessories":"mobile", "fashion":"fashion", "shoesbags":"shoesbags", "shoes & bags":"shoesbags", "shoes":"shoesbags", "bags":"shoesbags", "home":"home", "home & kitchen":"home", "home & living":"home", "home and kitchen":"home", "beauty":"beauty", "grocery":"grocery", "groceries":"grocery", "sports":"sports", "kids":"kids", "kids & babies":"kids", "health":"health", "health & care":"health", "jewellery":"jewellery", "jewellery & watches":"jewellery", "jewelry":"jewellery", "jewelry & watches":"jewellery", "automotive":"automotive", "books":"books", "books & stationery":"books", "toys":"toys", "toys & games":"toys", "flash":"flash" };
   if(map[s]) return map[s];
-  return CAT_LABELS[s] ? s : "electronics";
+  return s;
 }
 function offPct(p){ var e = pdEffPrice(p), o = pdEffOldPrice(p); return (o>e) ? Math.round((1 - e/o)*100) : 0; }
 /* P2 (2026-11-23) — sale scheduling (READ side): sale_start/end thakle shudhu
@@ -479,7 +497,7 @@ searchPh:"পণ্য খুঁজুন…", searchBtn:"খুঁজুন",
 topDelDhaka:"🚚 ঢাকায় ডেলিভারি", topDelCountry:"সারা দেশে",
 topFreeDhaka:"ঢাকায় ৳2,000+ অর্ডারে <b>FREE ডেলিভারি</b>", topFreeNat:"৳2,000+ অর্ডারে সারা দেশে <b>FREE ডেলিভারি</b>",
 topPromo:"প্রোমো কোড <b>ANBO10</b> = 10% ছাড়",
-catAll:"সব পণ্য", catElectronics:"ইলেকট্রনিক্স", catFashion:"ফ্যাশন", catShoesbags:"জুতা ও ব্যাগ", catHome:"হোম ও কিচেন", catBeauty:"বিউটি", catGrocery:"গ্রোসারি", catSports:"স্পোর্টস",
+catAll:"সব পণ্য", catElectronics:"ইলেকট্রনিক্স", catMobile:"মোবাইল ও অ্যাকসেসরিজ", catFashion:"ফ্যাশন", catShoesbags:"জুতা ও ব্যাগ", catHome:"হোম ও কিচেন", catBeauty:"বিউটি", catGrocery:"গ্রোসারি", catSports:"স্পোর্টস", catKids:"শিশু ও বেবি", catHealth:"হেলথ ও কেয়ার", catJewellery:"জুয়েলারি ও ঘড়ি", catAutomotive:"অটোমোটিভ", catBooks:"বই ও স্টেশনারি", catToys:"খেলনা ও গেমস",
 crumbHome:"হোম", crumbDetail:"পণ্যের বিস্তারিত",
 skipLink:"পণ্যের বিবরণে যান",
 loadingT:"পণ্য লোড হচ্ছে…", loadingS:"অনলাইন ক্যাটালগ থেকে আসল পণ্যের তথ্য আনা হচ্ছে।",
@@ -519,7 +537,7 @@ sellerSearchHint:"এই দোকানের আরও পণ্য দেখ�
 descNone:"এই পণ্যের বিবরণ দেওয়া হয়নি।",
 varOpt:"অপশন {n}",
 qaLoading:"প্রশ্ন লোড হচ্ছে…", qaNone:"এখনো কোনো প্রশ্ন নেই — প্রথম প্রশ্নটি আপনিই করুন!",
-qaAskLbl:"আপনার প্রশ্ন লিখুন", qaPh:"যেমন: এই মধু কি খাঁটি? ডেলিভারি কতদিনে আসবে?",
+qaAskLbl:"আপনার প্রশ্ন লিখুন", qaPh:"যেমন: ডেলিভারি কতদিনে আসবে? পণ্যটি কি আসল?",
 qaSubmit:"প্রশ্ন পাঠান →", qaNote:"প্রশ্নটি দোকানদার/Admin দেখে উত্তর দেবে — উত্তর এলে এখানেই দেখা যাবে।",
 qaLogin:"প্রশ্ন করতে <a href=\"/index.html?auth=signin\" style=\"color:var(--teal);font-weight:700\">লগইন</a> করুন।",
 qaErrEmpty:"⚠️ প্রশ্নটি লিখুন।", qaErrNoConn:"⚠️ অনলাইন সংযোগ নেই।",
@@ -539,7 +557,27 @@ reportNote:"বিস্তারিত (ঐচ্ছিক)", reportNotePh:"স
 reportSubmit:"রিপোর্ট পাঠান →", reportCancel:"বাতিল",
 reportHint:"রিপোর্টটি Admin review করবে — পণ্যটি যাচাই করে ব্যবস্থা নেওয়া হবে।",
 reportLogin:"পণ্য রিপোর্ট করতে <a href=\"/index.html?auth=signin\" style=\"color:var(--teal);font-weight:700\">লগইন</a> করুন।",
-reportFail:"⚠️ রিপোর্ট পাঠানো যায়নি — "
+reportFail:"⚠️ রিপোর্ট পাঠানো যায়নি — ",
+supaNotice:"⚠️ অ্যাকাউন্ট ও অর্ডার এখন শুধু এই ব্রাউজারে সংরক্ষিত হচ্ছে — অনলাইন অ্যাকাউন্ট চালু হলে এখানেই জানিয়ে দেওয়া হবে।",
+notLiveTitle:"AnboBD — পণ্যটি লাইভ নেই",
+toastOutOfStock:"😔 দুঃখিত, এই পণ্যের স্টক শেষ!",
+toastAddedCart:"✅ <b>{name}</b> কার্টে যোগ হয়েছে!",
+toastWishRemoved:"🤍 উইশলিস্ট থেকে সরানো হয়েছে",
+toastWishAdded:"❤️ <b>{name}</b> উইশলিস্টে যোগ হয়েছে!",
+toastLinkCopied:"🔗 পণ্যের লিংক কপি হয়েছে — যেখানে খুশি শেয়ার করুন!",
+toastLinkCopyFail:"⚠️ লিংক কপি করা যায়নি — লিংকটি হাতে কপি করুন: {link}",
+toastCompareRemoved:"⚖️ তুলনা থেকে সরানো হয়েছে",
+toastCompareFull:"⚠️ একসাথে সর্বোচ্চ ৩টি পণ্য তুলনা করা যায় — আগের একটি সরিয়ে নিন।",
+toastCompareAdded:"⚖️ তুলনায় যোগ হয়েছে ({n}/৩) — <a href=\"/#compare\" style=\"color:var(--teal);font-weight:700\">তুলনা দেখুন</a>",
+toastReportSent:"✅ রিপোর্ট পাঠানো হয়েছে — Admin যাচাই করবে। ধন্যবাদ!",
+toastQaSent:"✅ প্রশ্ন পাঠানো হয়েছে — উত্তর এলে এখানে দেখা যাবে!",
+logoAria:"AnboBD হোম", trackAria:"অর্ডার ট্র্যাক করুন", wishAria:"উইশলিস্ট খুলুন", cartAria:"কার্ট খুলুন",
+catNavAria:"ক্যাটাগরি", crumbAria:"ব্রেডক্রাম্ব", prevImgAria:"আগের ছবি", nextImgAria:"পরের ছবি",
+qtyMinusAria:"একটি কমান", qtyPlusAria:"একটি বাড়ান", toTopAria:"উপরে যান",
+acctIn:"আমার অ্যাকাউন্ট", acctOut:"লগইন / সাইন আপ",
+imgView:"ছবি {n} দেখুন", imgAltName:"পণ্যের ছবি", imgAltNum:" — ছবি {n}",
+sizeLbl:"সাইজ", sizePickFirst:"⚠️ আগে সাইজ বেছে নিন — জুতার সাইজ ছাড়া কার্টে যোগ করা যাবে না।",
+delCustomNote:"এই পণ্যের ডেলিভারি সময় বিক্রেতার দেওয়া তথ্য অনুযায়ী হবে — উপরের সময়ের মধ্যেই পৌঁছে যাবে।"
 },
 en:{
 payBkash:"bKash (Manual)", payNagad:"Nagad (Manual)", payRocket:"Rocket (Manual)",
@@ -547,7 +585,7 @@ searchPh:"Search products…", searchBtn:"Search",
 topDelDhaka:"🚚 Delivery in Dhaka", topDelCountry:"Across the country",
 topFreeDhaka:"৳2,000+ orders in Dhaka get FREE delivery", topFreeNat:"৳2,000+ orders get FREE delivery nationwide",
 topPromo:"Promo code ANBO10 = 10% off",
-catAll:"All products", catElectronics:"Electronics", catFashion:"Fashion", catShoesbags:"Shoes & Bags", catHome:"Home & Kitchen", catBeauty:"Beauty", catGrocery:"Grocery", catSports:"Sports",
+catAll:"All products", catElectronics:"Electronics", catMobile:"Mobile & Accessories", catFashion:"Fashion", catShoesbags:"Shoes & Bags", catHome:"Home & Kitchen", catBeauty:"Beauty", catGrocery:"Grocery", catSports:"Sports", catKids:"Kids & Babies", catHealth:"Health & Care", catJewellery:"Jewellery & Watches", catAutomotive:"Automotive", catBooks:"Books & Stationery", catToys:"Toys & Games",
 crumbHome:"Home", crumbDetail:"Product details",
 skipLink:"Skip to product details",
 loadingT:"Loading product…", loadingS:"Fetching the real product info from the online catalogue.",
@@ -587,7 +625,7 @@ sellerSearchHint:"Search the shop name on the homepage to see more from this sho
 descNone:"No description given for this product.",
 varOpt:"Option {n}",
 qaLoading:"Loading questions…", qaNone:"No questions yet — be the first to ask!",
-qaAskLbl:"Write your question", qaPh:"e.g. Is this honey pure? How soon is delivery?",
+qaAskLbl:"Write your question", qaPh:"e.g. How soon is delivery? Is the product genuine?",
 qaSubmit:"Send question →", qaNote:"The shopkeeper/Admin will see your question and answer — the answer will appear here.",
 qaLogin:"Please <a href=\"/index.html?auth=signin\" style=\"color:var(--teal);font-weight:700\">log in</a> to ask a question.",
 qaErrEmpty:"⚠️ Please write your question.", qaErrNoConn:"⚠️ No online connection.",
@@ -607,7 +645,27 @@ reportNote:"Details (optional)", reportNotePh:"Write briefly…",
 reportSubmit:"Send report →", reportCancel:"Cancel",
 reportHint:"Admin will review the report and take action after checking the product.",
 reportLogin:"Please <a href=\"/index.html?auth=signin\" style=\"color:var(--teal);font-weight:700\">log in</a> to report a product.",
-reportFail:"⚠️ Could not send the report — "
+reportFail:"⚠️ Could not send the report — ",
+supaNotice:"⚠️ Your account and orders are currently saved only in this browser — we'll let you know here when online accounts are live.",
+notLiveTitle:"AnboBD — Product not live",
+toastOutOfStock:"😔 Sorry, this product is out of stock!",
+toastAddedCart:"✅ <b>{name}</b> added to cart!",
+toastWishRemoved:"🤍 Removed from wishlist",
+toastWishAdded:"❤️ <b>{name}</b> added to wishlist!",
+toastLinkCopied:"🔗 Product link copied — share it anywhere!",
+toastLinkCopyFail:"⚠️ Couldn't copy the link — please copy it by hand: {link}",
+toastCompareRemoved:"⚖️ Removed from comparison",
+toastCompareFull:"⚠️ You can compare at most 3 products at once — remove one first.",
+toastCompareAdded:"⚖️ Added to comparison ({n}/{max}) — <a href=\"/#compare\" style=\"color:var(--teal);font-weight:700\">View comparison</a>",
+toastReportSent:"✅ Report sent — Admin will check it. Thank you!",
+toastQaSent:"✅ Question sent — the answer will appear here!",
+logoAria:"AnboBD home", trackAria:"Track your order", wishAria:"Open wishlist", cartAria:"Open cart",
+catNavAria:"Categories", crumbAria:"Breadcrumb", prevImgAria:"Previous image", nextImgAria:"Next image",
+qtyMinusAria:"Decrease by one", qtyPlusAria:"Increase by one", toTopAria:"Go to top",
+acctIn:"My account", acctOut:"Log in / Sign up",
+imgView:"View image {n}", imgAltName:"Product image", imgAltNum:" — image {n}",
+sizeLbl:"Size", sizePickFirst:"⚠️ Please pick a size first — shoes can't be added to the cart without a size.",
+delCustomNote:"Delivery time for this product follows the seller's stated window above."
 }
 };
 function pdT(k, vars){
@@ -619,7 +677,7 @@ function pdT(k, vars){
   if(vars) for(var key in vars) s = String(s).split("{"+key+"}").join(escHtml(vars[key]));
   return s;
 }
-var CAT_LABELS_EN = {electronics:"Electronics", fashion:"Fashion", shoesbags:"Shoes & Bags", home:"Home & Kitchen", beauty:"Beauty", grocery:"Grocery", sports:"Sports", flash:"Flash Sale"};
+var CAT_LABELS_EN = {electronics:"Electronics", mobile:"Mobile & Accessories", fashion:"Fashion", shoesbags:"Shoes & Bags", home:"Home & Kitchen", beauty:"Beauty", grocery:"Grocery", sports:"Sports", kids:"Kids & Babies", health:"Health & Care", jewellery:"Jewellery & Watches", automotive:"Automotive", books:"Books & Stationery", toys:"Toys & Games", flash:"Flash Sale"};
 function pdCatLabel(id){ if(PD_LANG==="en" && CAT_LABELS_EN[id]) return CAT_LABELS_EN[id]; return CAT_LABELS[id] || id; }
 var PD_DESC_EN = {
   "9edffb43-ce92-4f04-9682-7c6d2acca431":"Pure natural honey, 1 kg jar — golden, thick and aromatic, collected from flower nectar.",
@@ -635,6 +693,11 @@ function pdApplyLang(){
   var btn = document.getElementById("pdLangBtn"); if(btn) btn.textContent = PD_LANG === "en" ? "বাং" : "EN";
   document.querySelectorAll("[data-i18n]").forEach(function(el){ el.innerHTML = pdT(el.getAttribute("data-i18n")); });
   document.querySelectorAll("[data-i18n-ph]").forEach(function(el){ el.setAttribute("placeholder", pdT(el.getAttribute("data-i18n-ph"))); });
+  /* COMP-M1 (2026-11-30): aria-labels follow the language too. */
+  document.querySelectorAll("[data-i18n-aria]").forEach(function(el){ el.setAttribute("aria-label", pdT(el.getAttribute("data-i18n-aria"))); });
+  /* Header account button: signed-in = My account, else Log in / Sign up. */
+  var ab = document.getElementById("pdAccountBtn");
+  if(ab) ab.setAttribute("aria-label", pdT(cartStateKey() !== "guest" ? "acctIn" : "acctOut"));
   if(typeof PD !== "undefined" && PD.product) renderProduct();
 }
 /* ---------- free delivery mode (storefront-er moto localStorage-first) ---------- */
@@ -764,7 +827,7 @@ function showNotLive(){
   document.getElementById("pdDescBox").style.display = "none";
   document.getElementById("pdFbtBox").style.display = "none";
   document.getElementById("pdNotLive").style.display = "block";
-  document.title = "AnboBD — পণ্যটি লাইভ নেই";
+  document.title = pdT("notLiveTitle");
 }
 function showContent(){
   document.getElementById("pdLoading").style.display = "none";
@@ -856,25 +919,33 @@ function renderProduct(){
   /* P2: per-product SEO — canonical + JSON-LD Product (price BDT, stock theke availability, seller name). */
   var can = document.getElementById("pdCanonical");
   if(can) can.href = location.origin + "/product?id=" + encodeURIComponent(p.id);
+  var ogu = document.getElementById("pdOgUrl");
+  if(ogu) ogu.setAttribute("content", location.origin + "/product?id=" + encodeURIComponent(p.id));
   var ld = document.getElementById("pdJsonLd");
   if(ld){
     try{
       ld.textContent = JSON.stringify({
         "@context":"https://schema.org", "@type":"Product",
-        name:p.name, description:(p.desc||"").slice(0,300) || p.name,
+        name:p.name, description:(p.desc||"") || p.name,
         sku:p.sku, image:(PD.images && PD.images.length ? PD.images.slice(0,4) : (p.img ? [p.img] : [])),
         brand:{ "@type":"Brand", name:shop.name },
         offers:{ "@type":"Offer", url:location.origin + "/product?id=" + encodeURIComponent(p.id), priceCurrency:"BDT", price:pdEffPrice(p), availability:(p.stockQty>0 ? "https://schema.org/InStock" : "https://schema.org/OutOfStock"), seller:{ "@type":"Organization", name:shop.name } }
       });
     }catch(e){}
   }
-  /* P2: variations — selector render (na thakle kichu dekhabe na). */
+  /* P2: variations — selector render (na thakle kichu dekhabe na).
+     Shoe size (2026-11-30): jutar product-e kono size variant na thakle
+     standard size (EU 40–45 / UK 6–11) synthesize kora hoy — cart line-e
+     size label jay (id||label key). */
+  pdEnsureShoeSizes(p);
   renderVariants();
   /* Honest sold count shudhu — kokhono sold-% badge na. */
   document.getElementById("pdSoldTag").textContent = pdT("sold", {n:soldFmt(p.soldCount)});
   var meta = [];
   meta.push("<span>COD</span>"); /* Batch C: 💵 glyph (P0-2) — homepage-er moto plain COD. */
-  if(p.price>=2000) meta.push("<span>" + pdT("metaFree") + "</span>");
+  /* FLY WEAVE (2026-11-30): custom delivery label thakle standard promise-er
+     kono ongsho (free-delivery chip soho) dekhano hoy na — box-i defer kore. */
+  if(p.price>=2000 && !pdDeliveryLabel(p)) meta.push("<span>" + pdT("metaFree") + "</span>");
   if(packLabel(p)) meta.push("<span>📦 " + escHtml(packLabel(p)) + "</span>");
   document.getElementById("pdMeta").innerHTML = meta.join("");
   document.getElementById("pdStock").innerHTML = stockLine(p);
@@ -887,15 +958,20 @@ function renderProduct(){
   document.getElementById("pdAdd").disabled = dis;
   document.getElementById("pdBuy").disabled = dis;
   document.getElementById("pdQtyPlus").disabled = dis;
-  /* Delivery box */
+  /* Delivery box — custom delivery_label thakle box-ti OITATEI defer kore:
+     shudhu custom window + note; default "Dhaka 24h" promise ba free-delivery
+     line ar dekhay na (FLY WEAVE 10–15 din vs 24h contradiction fix,
+     2026-11-30). Custom label na thakle ager moto default promise. */
   var mode = freeDeliveryMode();
   var freeLine = freeDeliveryText();
   var qualifies = p.price>=2000;
-  document.getElementById("pdDelivery").innerHTML =
-    pdT("delDhaka") +
-    pdT("delOutside") +
-    "• <b>" + escHtml(freeLine) + "</b>" +
-    (qualifies ? pdT("delFreeQual") + (mode==="nationwide" ? pdT("delFreeNatSuf") : pdT("delFreeDhakaSuf")) : "");
+  var _pdDlBox = pdDeliveryLabel(p);
+  document.getElementById("pdDelivery").innerHTML = _pdDlBox
+    ? pdT("etaLabel", {label:_pdDlBox}) + "<br><span style=\"color:var(--muted);font-weight:400\">" + pdT("delCustomNote") + "</span>"
+    : pdT("delDhaka") +
+      pdT("delOutside") +
+      "• <b>" + escHtml(freeLine) + "</b>" +
+      (qualifies ? pdT("delFreeQual") + (mode==="nationwide" ? pdT("delFreeNatSuf") : pdT("delFreeDhakaSuf")) : "");
   document.getElementById("topFreeDel").innerHTML = mode==="nationwide" ? pdT("topFreeNat") : pdT("topFreeDhaka");
   /* Seller card — logo na thakle monogram fallback. */
   var mono = escHtml((String(shop.name||"A").trim().charAt(0) || "A").toUpperCase());
@@ -950,7 +1026,7 @@ async function loadRelated(){
     var items = allLive.filter(function(p){ return String(p.id)!==String(PD.id) && p.categoryId===PD.product.categoryId; }).slice(0, 8);
     if(!items.length){ listEl.innerHTML = '<p style="color:var(--muted);margin:0">' + pdT("relNoneSoon") + '</p>'; return; }
     listEl.innerHTML = '<div class="relgrid">' + items.map(function(p){
-      return '<a class="relcard" href="/product.html?id='+encodeURIComponent(p.id)+'"><img loading="lazy" src="'+safeImg(p.img)+'" alt="'+escHtml(p.name)+'"><div class="relname">'+escHtml(p.name)+'</div><div class="relprice">'+fmt(p.price)+(p.oldPrice>p.price?' <s style="color:var(--muted);font-weight:400">'+fmt(p.oldPrice)+'</s>':'')+'</div></a>';
+      return '<a class="relcard" href="/product?id='+encodeURIComponent(p.id)+'"><img loading="lazy" src="'+safeImg(p.img)+'" alt="'+escHtml(p.name)+'"><div class="relname">'+escHtml(p.name)+'</div><div class="relprice">'+fmt(p.price)+(p.oldPrice>p.price?' <s style="color:var(--muted);font-weight:400">'+fmt(p.oldPrice)+'</s>':'')+'</div></a>';
     }).join("") + '</div>';
   }catch(e){ listEl.innerHTML = '<p style="color:var(--muted);margin:0">' + pdT("relFail") + '</p>'; }
 }
@@ -983,13 +1059,13 @@ async function loadBundle(){
 }
 function addBundleToCart(id){
   var item = PD.bundleItems && PD.bundleItems[String(id)]; if(!item) return;
-  if(item.stockQty<=0){ toast("😔 দুঃখিত, এই পণ্যের স্টক শেষ!"); return; }
+  if(item.stockQty<=0){ toast(pdT("toastOutOfStock")); return; }
   var st = readState();
   var key = String(item.id);
   st.cart[key] = Math.min(((+st.cart[key]||0)+1), item.stockQty);
   writeState(st);
   syncCartCount();
-  toast("✅ <b>"+escHtml(item.name)+"</b> কার্টে যোগ হয়েছে!");
+  toast(pdT("toastAddedCart", {name:item.name}));
 }
 
 /* ---------- slider ---------- */
@@ -998,7 +1074,7 @@ function setSlide(i){
   PD.slide = ((i % PD.images.length) + PD.images.length) % PD.images.length;
   var img = document.getElementById("pdImg");
   img.src = PD.images[PD.slide];
-  img.alt = (PD.product ? PD.product.name : "পণ্যের ছবি") + " — ছবি " + (PD.slide+1);
+  img.alt = (PD.product ? PD.product.name : pdT("imgAltName")) + pdT("imgAltNum", {n:PD.slide+1});
   var multi = PD.images.length > 1;
   document.getElementById("pdPrev").style.display = multi ? "grid" : "none";
   document.getElementById("pdNext").style.display = multi ? "grid" : "none";
@@ -1008,7 +1084,7 @@ function setSlide(i){
   th.style.display = multi ? "flex" : "none";
   if(multi){
     th.innerHTML = PD.images.map(function(u, ix){
-      return '<button type="button" class="gthumb'+(ix===PD.slide?" on":"")+'" data-slide="'+ix+'" aria-label="ছবি '+(ix+1)+' দেখুন"><img loading="lazy" src="'+safeImg(u)+'" alt=""></button>';
+      return '<button type="button" class="gthumb'+(ix===PD.slide?" on":"")+'" data-slide="'+ix+'" aria-label="'+escHtml(pdT("imgView", {n:ix+1}))+'"><img loading="lazy" src="'+safeImg(u)+'" alt=""></button>';
     }).join("");
   }
   var badge = document.getElementById("pdBadge");
@@ -1021,11 +1097,13 @@ function setSlide(i){
 function addToCart(qty){
   var p = PD.product; if(!p) return false;
   qty = qty||1;
+  /* Shoe size (2026-11-30): jutar product-e size na bechle cart-e jog hoy na. */
+  if(pdIsShoeProduct(p) && !pdSizeSelected(p)){ toast(pdT("sizePickFirst")); return false; }
   /* P2: variant thakle cart key "id||label" (na thakle shudhu id — purono
      cart venge na); cap = variant-er stock, na thakle product-er stock. */
   var label = PD.variant || null;
   var cap = label ? pdVariantStock(p, label) : p.stockQty;
-  if(cap<=0){ toast("😔 দুঃখিত, এই পণ্যের স্টক শেষ!"); return false; }
+  if(cap<=0){ toast(pdT("toastOutOfStock")); return false; }
   var st = readState();
   var key = String(p.id) + (label ? "||" + label : "");
   st.cart[key] = Math.min(((+st.cart[key]||0)+qty), cap);
@@ -1039,6 +1117,48 @@ function syncWishBtn(){
   var b = document.getElementById("pdWish");
   b.textContent = on ? pdT("wishOn") : pdT("wishAdd");
   b.classList.toggle("on", on);
+}
+
+/* ============ Shoe size selector (2026-11-30) — FLY WEAVE / Sneakers ============
+   Jutar product-e kono size data (variants) na thakle standard size use hoy:
+   EU 40–45 / UK 6–11. Size-chart image (gallery-r 2nd chhobi) thakei —
+   selector thakay seta sorate hoy na. Size na bechle cart-e jog hoy na;
+   bechle size label cart key-te jay ("id||label" — storefront-er eki niyom). */
+var PD_SIZE_EU = [40, 41, 42, 43, 44, 45];
+var PD_SIZE_UK = {40:6, 41:7, 42:8, 43:9, 44:10, 45:11};
+function pdIsShoeProduct(p){
+  if(!p || p.categoryId !== "shoesbags") return false;
+  return /shoe|sneaker|juta|জুতা/i.test(String(p.name || ""));
+}
+function pdSizeGroupOf(p){
+  if(!p || !Array.isArray(p.variants)) return null;
+  var found = null;
+  p.variants.forEach(function(g){
+    if(!found && g && /size|সাইজ/i.test(String(g.name || ""))) found = g;
+  });
+  return found;
+}
+function pdSizeOptions(p){
+  var g = pdSizeGroupOf(p);
+  if(g && Array.isArray(g.options)) return g.options.map(function(o){ return String(o.label || ""); }).filter(Boolean);
+  return PD_SIZE_EU.map(function(eu){ return "EU " + eu + " / UK " + PD_SIZE_UK[eu]; });
+}
+function pdSizeSelected(p){
+  var label = PD.variant;
+  if(!label) return false;
+  return pdSizeOptions(p).indexOf(String(label)) >= 0;
+}
+function pdEnsureShoeSizes(p){
+  if(!p || !pdIsShoeProduct(p)) return;
+  /* Agey synthesize kora group thakle soriye notun kore banano hoy — bhasha
+     bodlale group-er naam-o bodle jay (renderProduct protibar chole). Asol
+     size group thakle kichu kora hoy na. */
+  var vars = Array.isArray(p.variants) ? p.variants.filter(function(g){ return !g || !g._pdSizeSynth; }) : [];
+  if(pdSizeGroupOf({ variants: vars })) { p.variants = vars; return; }
+  vars.push({ name: pdT("sizeLbl"), options: PD_SIZE_EU.map(function(eu){
+    return { label: "EU " + eu + " / UK " + PD_SIZE_UK[eu], price_delta: 0, stock: p.stockQty };
+  }), _pdSizeSynth: true });
+  p.variants = vars;
 }
 
 /* ============ P2 (2026-11-23): variations — selector + price/stock update ============ */
@@ -1107,7 +1227,7 @@ async function loadQa(){
         var r = await sb.from("product_qa").insert({ product_id: PD.id, customer_id: u.id, customer_name: u.name, question: q });
         if(r.error) throw r.error;
         document.getElementById("pdQaQ").value = "";
-        toast("✅ প্রশ্ন পাঠানো হয়েছে — উত্তর এলে এখানে দেখা যাবে!");
+        toast(pdT("toastQaSent"));
         loadQa();
       }catch(err){
         var msg = (err && err.message) || "";
@@ -1213,7 +1333,7 @@ document.getElementById("pdQtyPlus").addEventListener("click", function(){
 });
 document.getElementById("pdAdd").addEventListener("click", function(){
   if(!PD.product) return;
-  if(addToCart(PD.qty)) toast("✅ <b>"+escHtml(PD.product.name)+"</b> কার্টে যোগ হয়েছে!");
+  if(addToCart(PD.qty)) toast(pdT("toastAddedCart", {name:PD.product.name}));
 });
 document.getElementById("pdBuy").addEventListener("click", function(){
   if(!PD.product) return;
@@ -1224,17 +1344,17 @@ document.getElementById("pdBuy").addEventListener("click", function(){
 document.getElementById("pdWish").addEventListener("click", function(){
   var p = PD.product; if(!p) return;
   var st = readState(), k = String(p.id);
-  if(st.wishlist[k]){ delete st.wishlist[k]; toast("🤍 উইশলিস্ট থেকে সরানো হয়েছে"); }
-  else { st.wishlist[k] = true; toast("❤️ <b>"+escHtml(p.name)+"</b> উইশলিস্টে যোগ হয়েছে!"); }
+  if(st.wishlist[k]){ delete st.wishlist[k]; toast(pdT("toastWishRemoved")); }
+  else { st.wishlist[k] = true; toast(pdT("toastWishAdded", {name:p.name})); }
   writeState(st);
   syncWishBtn();
   syncWishCount();
 });
 document.getElementById("pdShare").addEventListener("click", function(){
   if(!PD.id) return;
-  var link = location.origin + "/product.html?id=" + encodeURIComponent(PD.id);
-  function copied(){ toast("🔗 পণ্যের লিংক কপি হয়েছে — যেখানে খুশি শেয়ার করুন!"); }
-  function failed(){ toast("⚠️ লিংক কপি করা যায়নি — লিংকটি হাতে কপি করুন: " + link); }
+  var link = location.origin + "/product?id=" + encodeURIComponent(PD.id);
+  function copied(){ toast(pdT("toastLinkCopied")); }
+  function failed(){ toast(pdT("toastLinkCopyFail", {link:link})); }
   function fallbackCopy(){
     try{
       var ta = document.createElement("textarea");
@@ -1253,11 +1373,11 @@ document.getElementById("pdCompare").addEventListener("click", function(){
   var p = PD.product; if(!p) return;
   var ids = pdCompareIds();
   var ix = ids.indexOf(String(p.id));
-  if(ix >= 0){ ids.splice(ix, 1); toast("⚖️ তুলনা থেকে সরানো হয়েছে"); }
+  if(ix >= 0){ ids.splice(ix, 1); toast(pdT("toastCompareRemoved")); }
   else {
-    if(ids.length >= 3){ toast("⚠️ একসাথে সর্বোচ্চ ৩টি পণ্য তুলনা করা যায় — আগের একটি সরিয়ে নিন।"); return; }
+    if(ids.length >= 3){ toast(pdT("toastCompareFull")); return; }
     ids.push(String(p.id));
-    toast("⚖️ তুলনায় যোগ হয়েছে (" + ids.length + "/৩) — <a href=\"/#compare\" style=\"color:var(--teal);font-weight:700\">তুলনা দেখুন</a>");
+    toast(pdT("toastCompareAdded", {n:ids.length, max:3}));
   }
   pdSaveCompare(ids);
   syncCompareBtn();
@@ -1290,7 +1410,7 @@ document.getElementById("pdReport").addEventListener("click", function(){
       var r = await sb.from("support_tickets").insert({ subject: "REPORT | " + p.name + " | " + p.id, message: msg, status: "open" });
       if(r.error) throw r.error;
       box.innerHTML = "";
-      toast("✅ রিপোর্ট পাঠানো হয়েছে — Admin যাচাই করবে। ধন্যবাদ!");
+      toast(pdT("toastReportSent"));
     }catch(err){
       errEl.style.display = ""; errEl.textContent = pdT("reportFail") + ((err && err.message) || "database error");
     }
@@ -1315,7 +1435,7 @@ syncWishCount();
   var b = document.getElementById("pdAccountBtn"); if(!b) return;
   var signedIn = cartStateKey() !== "guest";
   b.href = signedIn ? "/index.html?auth=account" : "/index.html?auth=signin";
-  b.setAttribute("aria-label", signedIn ? "আমার অ্যাকাউন্ট" : "লগইন / সাইন আপ");
+  b.setAttribute("aria-label", pdT(signedIn ? "acctIn" : "acctOut"));
 })();
 if(!pdConfigured()){ document.getElementById("supabaseNotice").style.display = "block"; }
 /* Batch C (2026-11-25): language toggle — homepage-er #langBtn-er motoi,
