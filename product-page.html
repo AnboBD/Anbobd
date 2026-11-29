@@ -439,7 +439,12 @@ function etaDate(days){ var d=new Date(); d.setDate(d.getDate()+days); try{ retu
 function etaText(zone){ return zone==="dhaka" ? pdT("etaDhaka", {d:etaDate(1)}) : pdT("etaOutside", {d1:etaDate(2), d2:etaDate(3)}); }
 /* Dropshipping delivery label (2026-11-29, step 1): seller-entered free text,
    shown as-is, never translated. NULL = the default promise. */
-function pdDeliveryLabel(p){ if(!p) return null; var s = (p.deliveryLabel!=null ? p.deliveryLabel : p.delivery_label); if(s==null) return null; s = String(s).trim(); return s ? s : null; }
+function pdDeliveryLabel(p){ if(!p) return null; var s = (p.deliveryLabel!=null ? p.deliveryLabel : p.delivery_label); if(s==null) return null; s = String(s).trim(); return s ? cleanDelLabel(s) : null; }
+/* Delivery-label display (2026-11-29): sellers used to type free text, so a
+   saved value may start with "ডেলিভারি" — strip it before the render adds
+   its own "ডেলিভারি:" prefix, or the page shows the word twice. Bare
+   values ("48-120") pass through unchanged — the display cannot invent a unit. */
+function cleanDelLabel(s){ if(s==null) return null; s = String(s).trim(); s = s.replace(/^(ডেলিভারি|Delivery)\s*[:\-–—]?\s*/i, ""); s = s.trim(); return s ? s : null; }
 function stockLine(p){
   if(p.stockQty<=0) return '<span class="lowstock">'+pdT("stockOut")+'</span>';
   if(p.stockQty<=5) return '<span class="lowstock">'+pdT("stockLow", {n:p.stockQty})+'</span>';
