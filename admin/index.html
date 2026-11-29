@@ -1424,14 +1424,14 @@ function ensureSubOrders(o, targetStatus, loud){ /* loud=true only from the draw
       }
       var c = commissionFor(rs.shopId, rs.shop, rs.subtotal || 0);
       rs._pendingCommission = c;
-      var q = sb.from("sub_orders").update({ status: targetStatus, commission_rate: c.rate, commission_amount: c.amount, seller_earning: c.earning });
+      var q = sb.from("sub_orders").update({ status: targetStatus, commission_rate: c.rate, commission_amount: c.amount, seller_earning: c.earning, discount: c.discount });
       q = rs.subId ? q.eq("id", rs.subId) : q.eq("order_id", orderId).eq("shop_id", rs.shopId);
       /* Commission root-cause fix (2026-11-26): select the commission columns
          back so the success handler can refresh the local object from the
          VERIFIED stored row instead of trusting in-session values. A
          successful job returns the updated row (has id); a failed job
          returns an error object (no id). */
-      return q.select("id,commission_rate,commission_amount,seller_earning").then(function(r){
+      return q.select("id,commission_rate,commission_amount,seller_earning,discount").then(function(r){
         if (r && r.error) return r.error;
         if (!r || !r.data || !r.data.length) return noRowErr();
         return r.data[0];
@@ -1454,11 +1454,13 @@ function ensureSubOrders(o, targetStatus, loud){ /* loud=true only from the draw
           if (row.commission_rate != null) rs.commissionRate = row.commission_rate;
           if (row.commission_amount != null) rs.commissionAmount = +row.commission_amount;
           if (row.seller_earning != null) rs.sellerEarning = +row.seller_earning;
+          if (row.discount != null) rs.discount = +row.discount;
         }
         if (rs._pendingCommission){
           if (rs.commissionRate == null) rs.commissionRate = rs._pendingCommission.rate;
           if (rs.commissionAmount == null) rs.commissionAmount = rs._pendingCommission.amount;
           if (rs.sellerEarning == null) rs.sellerEarning = rs._pendingCommission.earning;
+          if (rs.discount == null) rs.discount = rs._pendingCommission.discount;
         }
         delete rs._pendingCommission;
       });
@@ -1473,13 +1475,14 @@ function ensureSubOrders(o, targetStatus, loud){ /* loud=true only from the draw
        from the sellers array; omit seller_id entirely when unknown. */
     var rows = groups.map(function(g){
       var c = commissionFor(g.shopId, g.shop, g.subtotal || 0);
-      var row = { id: anboNewUuid(), order_id: orderId, shop_id: g.shopId, subtotal: g.subtotal, status: targetStatus, commission_rate: c.rate, commission_amount: c.amount, seller_earning: c.earning };
+      /* POST-SQL FIX (2026-11-30): sub_orders.discount now exists in SQL — store the computed shop-coupon discount instead of recomputing it later. */
+      var row = { id: anboNewUuid(), order_id: orderId, shop_id: g.shopId, subtotal: g.subtotal, status: targetStatus, commission_rate: c.rate, commission_amount: c.amount, seller_earning: c.earning, discount: c.discount };
       var sv = null;
       sellers.forEach(function(ss){ if (String(ss.id) === String(g.shopId) || String(ss.supabaseId || "") === String(g.shopId)) sv = ss; });
       if (sv && sv.ownerId) row.seller_id = sv.ownerId;
       return row;
     });
-    sb.from("sub_orders").insert(rows).select("id,order_id,shop_id,seller_id,subtotal,status,commission_rate,commission_amount,seller_earning,tracking_id,courier").then(function(r){
+    sb.from("sub_orders").insert(rows).select("id,order_id,shop_id,seller_id,subtotal,status,commission_rate,commission_amount,seller_earning,discount,tracking_id,courier").then(function(r){
       if (r && r.error){
         sbSaveFailed("sub_orders", r.error);
         toast("⚠ <b>" + esc(o.localId || o.id) + "</b> — sub-order seller er kache pathano jay ni (database insert blocked). Seller ekhono ei order dekhte pay ni — Order Details theke abar 'Seller ke pathao' chap dao. — DB: " + esc((r.error && (r.error.message || r.error.code)) || String(r.error)), 6500);
@@ -1496,7 +1499,7 @@ function ensureSubOrders(o, targetStatus, loud){ /* loud=true only from the draw
     });
   }
   if (o._realSubs && o._realSubs.length){ updateExisting(); return; }
-  sb.from("sub_orders").select("id,order_id,shop_id,seller_id,subtotal,status,commission_rate,commission_amount,seller_earning,tracking_id,courier,delivered_at").eq("order_id", orderId).then(function(r){
+  sb.from("sub_orders").select("id,order_id,shop_id,seller_id,subtotal,status,commission_rate,commission_amount,seller_earning,discount,tracking_id,courier,delivered_at").eq("order_id", orderId).then(function(r){
     if (r && r.error){ sbSaveFailed("sub_orders", r.error); return; }
     var real = (r && r.data) || [];
     if (real.length){ o._realSubs = toRealSubs(real); updateExisting(); }
