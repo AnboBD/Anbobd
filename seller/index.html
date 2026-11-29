@@ -3058,6 +3058,25 @@ async function tryLoginInner(){
   $("addProductBtn").addEventListener("click", function(){ openProductModal(null); });
   $("productsEmptyCta").addEventListener("click", function(){ openProductModal(null); });
 
+  /* Delivery time options (2026-11-29): preset dropdown instead of free text —
+     sellers used to type bare numbers ("48-120", "3-4") with no unit. Stored
+     values never carry the word "ডেলিভারি" (the render adds its own prefix);
+     "custom" keeps a free-text escape hatch. Legacy saved values that match
+     no preset are never lost: they open as custom, prefilled. */
+  var DELIVERY_PRESETS = ["1–2 দিন","2–3 দিন","3–4 দিন","4–5 দিন","5–7 দিন","7–10 দিন","10–15 দিন"];
+  function delLabelIsPreset(v){ return DELIVERY_PRESETS.indexOf(String(v||"").trim()) >= 0; }
+  function delLabelOptions(saved){
+    var s = String(saved||"").trim();
+    var o = '<option value=""' + (s==="" ? " selected" : "") + '>খালি রাখুন — স্বাভাবিক ডেলিভারি দেখাবে</option>';
+    DELIVERY_PRESETS.forEach(function(v){ o += '<option value="'+v+'"' + (s===v ? " selected" : "") + '>'+v+'</option>'; });
+    o += '<option value="custom"' + ((s!=="" && !delLabelIsPreset(s)) ? " selected" : "") + '>নিজের মতো লিখুন</option>';
+    return o;
+  }
+  function delLabelRead(){ var sel = $("mDelLabelSel"); if(!sel) return ""; if(sel.value === "custom"){ var c = $("mDelLabelCustom"); return c ? c.value.trim() : ""; } return sel.value; }
+  function delLabelSyncCustom(){ var sel = $("mDelLabelSel"), c = $("mDelLabelCustom"); if(!sel || !c) return; c.style.display = sel.value === "custom" ? "block" : "none"; }
+  /* Strip a leading "ডেলিভারি" from a saved label before display (see index.html). */
+  function cleanDelLabel(s){ if(s==null) return null; s = String(s).trim(); s = s.replace(/^(ডেলিভারি|Delivery)\s*[:\-–—]?\s*/i, ""); s = s.trim(); return s ? s : null; }
+
   function openProductModal(p){
     var s = me(); if (!s) return;
     var isEdit = !!p; p = p || { name:"", sku:"", cat:"", price:"", oldPrice:"", stock:"", desc:"", packSize:"", unit:"", packaging:"", variants: [], saleStart: "", saleEnd: "", deliveryLabel: "" };
@@ -3065,6 +3084,9 @@ async function tryLoginInner(){
     var catOpts = '<option value="">— Category beche nin —</option>' + sellerCatNames().map(function(c){ return '<option ' + (p.cat===c ? "selected" : "") + '>' + esc(c) + '</option>'; }).join("");
     var unitOpts = ["", "g", "kg", "ml", "L", "pcs"].map(function(u){ return '<option value="' + u + '"' + (String(p.unit || "") === u ? " selected" : "") + '>' + (u === "" ? "— একক বাছুন —" : (u === "pcs" ? "pcs (পিস)" : u)) + '</option>'; }).join("");
     var packOpts = ["", "Jar", "Bottle", "Packet", "Box", "Piece", "Other"].map(function(k){ return '<option value="' + k + '"' + (String(p.packaging || "") === k ? " selected" : "") + '>' + (k === "" ? "— প্যাকেজিং বাছুন —" : k) + '</option>'; }).join("");
+    /* Delivery label: preset dropdown; a legacy saved value opens as custom, prefilled. */
+    var _dlSaved = String(p.deliveryLabel || "").trim();
+    var _dlCustom = _dlSaved !== "" && !delLabelIsPreset(_dlSaved);
     openModal(
       '<h2>' + (isEdit ? "Edit Product" : "Add New Product") + '</h2><div class="msub">' + (isEdit ? "Product er tothyo update korun" : "Submit korle product ta sathe sathe My Products e dekhabe, ar Admin moderation e Pending Approval thakbe — Admin approve na kora porjonto storefront e live hobe na") + '</div>'
       + '<div class="field"><label>Product name</label><input id="mName" aria-label="Product name" value="' + esc(p.name) + '" placeholder="e.g. Wireless Bluetooth Headphone" /></div>'
@@ -3077,8 +3099,8 @@ async function tryLoginInner(){
       + '<div class="field"><label>একক (Unit)</label><select id="mUnit" aria-label="Unit">' + unitOpts + '</select></div>'
       + '<div class="field"><label>প্যাকেজিং (Packaging)</label><select id="mPack" aria-label="Packaging">' + packOpts + '</select></div></div>'
       + '<div class="hint">পরিমাণ + প্যাকেজিং customer product page e dekhabe — e.g. "500 g · Jar".</div>'
-      + '<div class="field"><label>ডেলিভারি সময় (ঐচ্ছিক)</label><input id="mDelLabel" aria-label="Delivery time" value="' + esc(p.deliveryLabel || "") + '" placeholder="e.g. ডেলিভারি 2–3 দিন" /></div>'
-      + '<div class="hint" id="delLabelNote">' + (DB_HAS.deliveryLabel === false ? 'ডেলিভারি সময় এখনো database e chalu hoy ni (products.delivery_label column nei) — save korle delivery label thakbe na.' : 'খালি রাখলে স্বাভাবিক ডেলিভারি দেখাবে (ঢাকা 24 ঘণ্টা / ঢাকার বাইরে 48–72 ঘণ্টা)। এই পণ্যের ডেলিভারি আলাদা হলে এখানে লিখুন — যেমন: ডেলিভারি 2–3 দিন।') + '</div>'
+      + '<div class="field"><label>ডেলিভারি সময় (ঐচ্ছিক)</label><select id="mDelLabelSel" aria-label="Delivery time">' + delLabelOptions(_dlSaved) + '</select><input id="mDelLabelCustom" aria-label="Custom delivery time" value="' + esc(_dlCustom ? _dlSaved : "") + '" placeholder="যেমন: 5–6 দিন" style="margin-top:.5rem;display:' + (_dlCustom ? "block" : "none") + '" /></div>'
+      + '<div class="hint" id="delLabelNote">' + (DB_HAS.deliveryLabel === false ? 'ডেলিভারি সময় এখনো database e chalu hoy ni (products.delivery_label column nei) — save korle delivery label thakbe na.' : 'তালিকা থেকে ডেলিভারি সময় বাছুন — খালি রাখলে স্বাভাবিক ডেলিভারি দেখাবে (ঢাকা 24 ঘণ্টা / ঢাকার বাইরে 48–72 ঘণ্টা)। আলাদা কিছু হলে "নিজের মতো লিখুন" বাছুন।') + '</div>'
       + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem"><div class="field"><label>Sale start (ঐচ্ছিক)</label><input id="mSaleStart" aria-label="Sale start" type="datetime-local" value="' + toDatetimeLocal(p.saleStart) + '" /></div>'
       + '<div class="field"><label>Sale end (ঐচ্ছিক)</label><input id="mSaleEnd" aria-label="Sale end" type="datetime-local" value="' + toDatetimeLocal(p.saleEnd) + '" /></div></div>'
       + '<div class="hint" id="saleNote">' + (DB_HAS.saleStart === false ? 'Sale scheduling ekhono database e chalu hoy ni (products.sale_start / sale_end column nei) — save korle sale window thakbe na.' : 'Sale window er vitore storefront e sale price dekhabe; window er baire gele ager (old) price dekhabe.') + '</div>'
@@ -3089,6 +3111,7 @@ async function tryLoginInner(){
       + '<div style="display:flex;gap:.6rem;justify-content:flex-end"><button class="btn ghost" id="mCancel" type="button">Cancel</button><button class="btn" id="mSave" type="button">' + (isEdit ? "Save Changes" : "Add Product") + '</button></div>',
       function(){
         $("mCancel").addEventListener("click", closeModal);
+        $("mDelLabelSel").addEventListener("change", delLabelSyncCustom);
         /* Product images — age theke save kora URL ar notun bachhai kora file
            ek list e thake; prothom ta primary. Save er somoy notun file gulo
            'product-images' bucket e upload hoy. */
@@ -3148,7 +3171,7 @@ async function tryLoginInner(){
           var packSizeVal = $("mPackSize").value.trim(), packUnitVal = $("mUnit").value, packVal = $("mPack").value;
           if (packSizeVal !== "" && !(+packSizeVal > 0)) { $("mErr").textContent = "পরিমাণ সঠিক সংখ্যায় দিন (e.g. 500)।"; return; }
           var saleStartVal = $("mSaleStart").value, saleEndVal = $("mSaleEnd").value;
-          var delLabelVal = $("mDelLabel").value.trim();
+          var delLabelVal = delLabelRead();
           if (saleStartVal && saleEndVal && new Date(saleEndVal) <= new Date(saleStartVal)) { $("mErr").textContent = "Sale end, sale start er pore hote hobe."; return; }
           var cleanVars = varData.filter(function(v){ return String(v.name || "").trim() && v.options.some(function(o){ return String(o.label || "").trim(); }); }).map(function(v){ return { name: v.name.trim(), options: v.options.filter(function(o){ return String(o.label || "").trim(); }).map(function(o){ return { label: o.label.trim(), price_delta: Number(o.price_delta || 0), stock: Math.max(0, Math.floor(Number(o.stock || 0))) }; }) }; });
           if (!$("mCat").value) { $("mErr").textContent = "Category beche nin — product ta kon category te jabe seta beche nin."; return; }
@@ -3279,7 +3302,7 @@ async function tryLoginInner(){
   function openInvoiceModal(id){
     var s = me(); if (!s) return;
     var o = ownOrders().filter(function(x){ return x.id===id; })[0]; if (!o) return;
-    var items = (o.items||[]).map(function(it){ var p = prodById(it.pid || it.product_id || it.productId); var nm = p ? p.name : (it.name || "Item"); var pr = p ? p.price : Number(it.price || it.unitPrice || 0); var q = it.qty || 1; return '<div class="kv"><span>' + esc(nm) + ' × ' + q + ((it.deliveryLabel || it.delivery_label) ? '<br><span style="color:var(--muted);font-size:.82rem">🚚 ' + esc(it.deliveryLabel || it.delivery_label) + '</span>' : '') + '</span><b>' + fmt(pr * q) + '</b></div>'; }).join("");
+    var items = (o.items||[]).map(function(it){ var p = prodById(it.pid || it.product_id || it.productId); var nm = p ? p.name : (it.name || "Item"); var pr = p ? p.price : Number(it.price || it.unitPrice || 0); var q = it.qty || 1; var _dl = cleanDelLabel(it.deliveryLabel || it.delivery_label); return '<div class="kv"><span>' + esc(nm) + ' × ' + q + (_dl ? '<br><span style="color:var(--muted);font-size:.82rem">🚚 ' + esc(_dl) + '</span>' : '') + '</span><b>' + fmt(pr * q) + '</b></div>'; }).join("");
     openModal('<h2>Invoice — ' + esc(o.localId || o.subId || o.id) + '</h2><div class="msub">' + esc(s.shop) + ' · ' + esc(o.date) + ' · Sudhu apnar shop-er sub-order er hisab</div>'
       + '<div style="border:1.5px solid var(--line);border-radius:12px;padding:1rem">'
       + '<div class="kv"><span>Order number</span><b>' + esc(o.localId || o.subId || o.id) + '</b></div>'
@@ -3465,7 +3488,7 @@ async function tryLoginInner(){
       : steps.map(function(st, i){
           return '<li class="' + (i<=idx ? "done" : "") + '"><span class="tdot">' + (i<=idx ? "✓" : "") + '</span><div><div class="tt">' + st.t + '</div><div class="ts">' + (i<idx ? "Complete" : (i===idx ? st.s + " · Ekhon ei stage e ache" : st.s)) + '</div></div></li>';
         }).join("");
-    var items = (o.items||[]).map(function(it){ var p = prodById(it.pid || it.product_id || it.productId); var nm = p ? p.name : (it.name || "Item"); var pr = p ? p.price : Number(it.price || 0); return '<div class="kv"><span>' + esc(nm) + ' × ' + (it.qty || 1) + ((it.deliveryLabel || it.delivery_label) ? '<br><span style="color:var(--muted);font-size:.82rem">🚚 ' + esc(it.deliveryLabel || it.delivery_label) + '</span>' : '') + '</span><b>' + fmt(pr * (it.qty || 1)) + '</b></div>'; }).join("");
+    var items = (o.items||[]).map(function(it){ var p = prodById(it.pid || it.product_id || it.productId); var nm = p ? p.name : (it.name || "Item"); var pr = p ? p.price : Number(it.price || 0); var _dl = cleanDelLabel(it.deliveryLabel || it.delivery_label); return '<div class="kv"><span>' + esc(nm) + ' × ' + (it.qty || 1) + (_dl ? '<br><span style="color:var(--muted);font-size:.82rem">🚚 ' + esc(_dl) + '</span>' : '') + '</span><b>' + fmt(pr * (it.qty || 1)) + '</b></div>'; }).join("");
     var next = NEXT_STATUS[o.status];
     $("drawerRoot").innerHTML = '<div class="drawer-wrap" id="drawerWrap"><div class="drawer">'
       + '<button class="icon-btn modal-x" id="drawerX" type="button" aria-label="Close">✕</button>'
