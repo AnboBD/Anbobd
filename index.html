@@ -4921,12 +4921,46 @@ async function anboStartReturn(order){
   if(!sb){ wrap.innerHTML = '<p style="color:var(--danger);font-weight:700">'+t("retNoConn")+'</p>'; return; }
   var supId = order.supabaseId || (anboIsUuid(order.id) ? order.id : null);
   if(!supId){ wrap.innerHTML = '<p style="color:var(--danger);font-weight:700">'+t("retNotSaved")+'</p>'; return; }
-  /* Agei abedon ache kina — best effort (returns read RLS te block hole skip). */
+  /* Agei abedon ache kina — MON-H2 (2026-11-30): ekadhik partial return
+     boidho; server per-line cumulative cap enforce kore (returned qty ≤
+     ordered qty, non-rejected return gulo mile). Client shudhu tokhoni
+     atkabe jokhon prottek line-i puropuri return hoye geche (ar kichu
+     ferot dewar baki nei). Rejected return gonay dhora hoy na; MON-H2-er
+     ager return-e return_lines na thakle setake full return dhora hoy
+     (nirapod dik). return_lines column na thakle (SQL ekhono aseni)
+     purono id/status select-e fallback — tokhon jekono return thaklei
+     ager moto atkano hoy. Best effort (returns read RLS te block hole skip). */
   try{
-    var ex = await sb.from("returns").select("id,status").eq("order_id", supId).limit(1);
-    if(!ex.error && ex.data && ex.data.length){
-      wrap.innerHTML = '<p style="color:var(--teal);font-weight:800">'+t("retExists")+'</p>';
-      return;
+    var ex = await sb.from("returns").select("id,status,return_type,return_lines").eq("order_id", supId);
+    if(ex.error && /column|schema cache/i.test(String((ex.error && ex.error.message) || ""))){
+      ex = await sb.from("returns").select("id,status").eq("order_id", supId).limit(1);
+      if(!ex.error && ex.data && ex.data.length){
+        wrap.innerHTML = '<p style="color:var(--teal);font-weight:800">'+t("retExists")+'</p>';
+        return;
+      }
+    } else if(!ex.error && ex.data && ex.data.length){
+      var _retDone = {}, _retLegacyFull = false;
+      ex.data.forEach(function(r){
+        var st = String((r && r.status) || "").toLowerCase();
+        if(st === "rejected" || st === "denied" || st === "cancelled") return;
+        var lines = (r && r.return_lines) || null;
+        if(!lines || !lines.length){ _retLegacyFull = true; return; }
+        lines.forEach(function(ln){
+          var pid = String((ln && (ln.product_id || ln.productId)) || "");
+          var q = parseInt((ln && ln.qty) || "0", 10) || 0;
+          if(pid && q > 0) _retDone[pid] = (_retDone[pid] || 0) + q;
+        });
+      });
+      var _retOrderLines = (order.items || []).filter(function(it){ return it && !it.meta; });
+      var _retAnyLeft = _retOrderLines.some(function(it){
+        if(_retLegacyFull) return false;
+        var done = _retDone[String(it.productId)] || 0;
+        return (Number(it.qty) || 0) - done > 0;
+      });
+      if(!_retAnyLeft){
+        wrap.innerHTML = '<p style="color:var(--teal);font-weight:800">'+t("retExists")+'</p>';
+        return;
+      }
     }
   }catch(e){}
   /* Delivery date + shop ber kora (best effort — RLS fail hole fallback). */
