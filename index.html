@@ -103,7 +103,26 @@ header.site{position:sticky;top:0;z-index:60;background:color-mix(in srgb, var(-
 @keyframes floaty{0%,100%{transform:translateZ(70px) translateY(0)}50%{transform:translateZ(70px) translateY(-9px)}}
 .chip{animation:floaty 5s ease-in-out infinite}
 .chip.c2{animation-delay:1.2s}.chip.c3{animation-delay:2.1s}
-@media (prefers-reduced-motion: reduce){.chip{animation:none}.stage-inner{transition:none}}
+@media (prefers-reduced-motion: reduce){.chip{animation:none}.stage-inner{transition:none}.stage-item{animation:none}}
+/* Interactive 3D hero stage (2026-11-29): real products float at different
+   depths — no slider, no auto-rotation. The fallback image stays until
+   products load; zero products = fallback forever. */
+.stage{touch-action:pan-y}
+.stage-inner{min-height:400px}
+.stage-img{position:absolute;inset:0;display:flex;align-items:center}
+.stage-items{position:absolute;inset:0;display:none;transform-style:preserve-3d}
+.stage-items.on{display:block}
+.stage-item{position:absolute;width:150px;background:#fff;color:#10201c;border-radius:18px;padding:10px 10px 12px;box-shadow:0 24px 48px rgba(0,0,0,.45);text-decoration:none;transform:translateZ(var(--z,50px));animation:heroFloat 5.5s ease-in-out infinite;animation-delay:var(--d,0s)}
+.stage-item:hover,.stage-item:focus-visible{box-shadow:0 30px 60px rgba(0,0,0,.55);outline:2px solid var(--lime);outline-offset:2px}
+.stage-item img{width:100%;height:104px;object-fit:cover;border-radius:12px;display:block;background:#eef3ea}
+.stage-item .si-name{display:block;font-weight:700;font-size:.86rem;line-height:1.3;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#10201c}
+.stage-item .si-price{display:block;font-weight:800;font-size:.98rem;color:#0e7c6f;margin-top:2px}
+.stage-item .si-badge{position:absolute;top:-9px;right:-7px;background:#ff6b4a;color:#fff;font-weight:800;font-size:.78rem;border-radius:999px;padding:3px 9px;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.stage-item .si-badge.mega{background:#a8e10c;color:#243b00}
+.stage-item .si-count{position:absolute;left:-6px;bottom:-11px;background:#10201c;color:#fff;font-weight:700;font-size:.72rem;border-radius:999px;padding:4px 9px;box-shadow:0 8px 16px rgba(0,0,0,.4);white-space:nowrap}
+.stage-item.si-big{width:172px}
+.stage-item.sl0{top:4%;left:2%}.stage-item.sl1{top:0;right:2%}.stage-item.sl2{top:34%;left:31%}.stage-item.sl3{bottom:10%;left:0}.stage-item.sl4{bottom:4%;right:4%}
+@keyframes heroFloat{0%,100%{transform:translateZ(var(--z,50px)) translateY(0)}50%{transform:translateZ(var(--z,50px)) translateY(-9px)}}
 
 /* ---------- Service strip ---------- */
 .services{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:-26px;position:relative;z-index:3}
@@ -425,6 +444,14 @@ section[id]{scroll-margin-top:150px}
   .services{grid-template-columns:repeat(2,1fr)}
   .banners,.testis,.steps{grid-template-columns:1fr}
   .hero-grid{grid-template-columns:1fr;padding-top:30px}
+  .stage-inner{min-height:340px}
+  .stage-item{width:31%;max-width:150px;padding:8px 8px 10px}
+  .stage-item.si-big{width:36%;max-width:172px}
+  .stage-item img{height:76px}
+  .stage-item .si-name{font-size:.78rem}
+  .stage-item .si-price{font-size:.88rem}
+  .stage-item.sl2{top:36%;left:32%}
+  .stage-item.sl4{right:1%}
   .chip.c1{left:2px}.chip.c2{right:2px}
   .foot{grid-template-columns:1fr 1fr}
   .seller,.newsletter{grid-template-columns:1fr}
@@ -943,7 +970,8 @@ body.cmpbar-on .toast:not(.show){transform:translate(-50%,250px)}
     </div>
     <div class="stage" id="stage">
       <div class="stage-inner" id="stageInner">
-        <div class="stage-img"><img src="/assets/hero-3d.webp" alt="3D স্টাইলে ভাসমান শপিং ব্যাগ, মোবাইল, হেডফোন, জুতা ও গিফট বক্স" fetchpriority="high" /></div>
+        <div class="stage-img" id="stageFallback"><img src="/assets/hero-3d.webp" alt="3D স্টাইলে ভাসমান শপিং ব্যাগ, মোবাইল, হেডফোন, জুতা ও গিফট বক্স" fetchpriority="high" /></div>
+        <div class="stage-items" id="stageItems"></div>
         <div class="chip c3" data-i18n="heroChip">🚚 <b style="display:inline">24–72 ঘণ্টায়</b> ডেলিভারি</div>
       </div>
     </div>
@@ -1840,6 +1868,7 @@ topDelDhaka:"ঢাকায় ডেলিভারি", topDelCountry:"সা
 topFreeDhaka:"ঢাকায় {th}+ অর্ডারে <b>FREE ডেলিভারি</b>", topFreeNat:"{th}+ অর্ডারে সারা দেশে <b>FREE ডেলিভারি</b>",
 topPromo:"প্রোমো কোড <b>ANBO10</b> = 10% ছাড়",
 heroChip:"🚚 <b style=\"display:inline\">24–72 ঘণ্টায়</b> ডেলিভারি",
+heroDealEnds1:"⏳ 1 দিন বাকি", heroDealEndsN:"⏳ {d} দিন বাকি", heroDealEndsToday:"⏳ আজই শেষ",
 catCount:"{n}টি পণ্য",
 faqQ1:"ডেলিভারি চার্জ কত আর কতদিনে পাব?", faqQ2:"কীভাবে পেমেন্ট করব?", faqQ3:"পণ্যে সমস্যা থাকলে রিটার্ন/রিপ্লেস কীভাবে হবে?", faqQ4:"আমার অর্ডার কোথায় আছে, কীভাবে জানব?", faqQ5:"পণ্যে ওয়ারেন্টি আছে কি?", faqQ6:"আমি কীভাবে AnboBD-তে বিক্রি করতে পারি?",
 faqA1:"ঢাকার ভিতরে ডেলিভারি চার্জ ৳60 (24 ঘণ্টা), ঢাকার বাইরে ৳120 (48–72 ঘণ্টা)। ঢাকার ভিতরে ৳2,000 বা তার বেশি অর্ডারে ডেলিভারি সম্পূর্ণ FREE (ঢাকার বাইরে ডেলিভারি চার্জ ৳120 প্রযোজ্য)। অর্ডারের পর AnboBD Admin যাচাই করে কনফার্ম করে Seller-এর কাছে পাঠায় — Seller প্যাক করে কুরিয়ারে দিলেই ডেলিভারি প্রক্রিয়া শুরু হয়।",
@@ -2403,6 +2432,7 @@ topDelDhaka:"Delivery in Dhaka", topDelCountry:"Across the country",
 topFreeDhaka:"{th}+ orders in Dhaka get FREE delivery", topFreeNat:"{th}+ orders get FREE delivery nationwide",
 topPromo:"Promo code ANBO10 = 10% off",
 heroChip:"🚚 Delivery in <b style=\"display:inline\">24–72 hours</b>",
+heroDealEnds1:"⏳ 1 day left", heroDealEndsN:"⏳ {d} days left", heroDealEndsToday:"⏳ Ends today",
 catCount:"{n} products",
 faqQ1:"How much is delivery, and how soon will I get it?", faqQ2:"How do I pay?", faqQ3:"How do I return or replace a faulty product?", faqQ4:"How can I see where my order is?", faqQ5:"Do products come with a warranty?", faqQ6:"How can I sell on AnboBD?",
 faqA1:"Delivery is ৳60 inside Dhaka (24 hours) and ৳120 outside Dhaka (48–72 hours). Orders of ৳2,000 or more inside Dhaka get completely FREE delivery (outside Dhaka the ৳120 charge applies). After you order, AnboBD Admin verifies and confirms it, then sends it to the seller — delivery starts once the seller packs it and hands it to the courier.",
@@ -2926,6 +2956,8 @@ function applyLang(){
   document.querySelectorAll("[data-i18n-alt]").forEach(function(el){ el.setAttribute("alt", t(el.getAttribute("data-i18n-alt"))); });
   document.querySelectorAll("[data-i18n-title]").forEach(function(el){ el.setAttribute("title", t(el.getAttribute("data-i18n-title"))); });
   document.title = t("pageTitle");
+  /* Interactive 3D hero stage: countdown chip-er bhasha bodlate stage-o abar render hobe. */
+  if(typeof renderHeroStage === "function") renderHeroStage();
   /* Passtoggle button-er label input-er type onujayi Show/Hide. */
   document.querySelectorAll("[data-passtoggle]").forEach(function(b){ var inp = document.getElementById(b.getAttribute("data-passtoggle")); if(inp) b.textContent = inp.type === "password" ? t("auShow") : t("auHide"); });
   /* Checkout totals/loyalty box — fillCheckoutSummary t()-based, kintu
@@ -5083,6 +5115,69 @@ if(window.matchMedia("(pointer:fine)").matches && !window.matchMedia("(prefers-r
   stage.addEventListener("pointermove", function(e){ var r=stage.getBoundingClientRect(); var x=(e.clientX-r.left)/r.width-0.5, y=(e.clientY-r.top)/r.height-0.5; inner.style.transform="rotateY("+(x*14)+"deg) rotateX("+(-y*12)+"deg)"; });
   stage.addEventListener("pointerleave", function(){ inner.style.transform="rotateY(0deg) rotateX(0deg)"; });
 }
+/* Touch drag on hero stage (2026-11-29): a horizontal drag tilts the stage a
+   little; a tap still opens the product (the click is only swallowed when the
+   pointer actually moved). Vertical page scroll is never blocked
+   (touch-action: pan-y on .stage). */
+var heroDrag = null, heroDragged = false;
+if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+  stage.addEventListener("pointerdown", function(e){ if(e.pointerType === "mouse") return; heroDrag = {x: e.clientX, y: e.clientY}; heroDragged = false; });
+  stage.addEventListener("pointermove", function(e){ if(!heroDrag || e.pointerType === "mouse") return; var dx = e.clientX - heroDrag.x, dy = e.clientY - heroDrag.y; if(Math.abs(dx) + Math.abs(dy) > 10) heroDragged = true; if(heroDragged) inner.style.transform = "rotateY(" + Math.max(-8, Math.min(8, dx * 0.12)) + "deg) rotateX(" + Math.max(-6, Math.min(6, -dy * 0.1)) + "deg)"; });
+  var heroEndDrag = function(){ heroDrag = null; inner.style.transform = "rotateY(0deg) rotateX(0deg)"; setTimeout(function(){ heroDragged = false; }, 60); };
+  stage.addEventListener("pointerup", heroEndDrag);
+  stage.addEventListener("pointercancel", heroEndDrag);
+  var heroStageItemsEl = document.getElementById("stageItems");
+  if(heroStageItemsEl) heroStageItemsEl.addEventListener("click", function(e){ if(heroDragged){ e.preventDefault(); e.stopPropagation(); } }, true);
+}
+/* Interactive 3D hero stage (2026-11-29): the hero's right column shows real
+   products floating at different translateZ depths — no slider, no
+   auto-rotation, no hardcoded product. Deals first (mega / live sale with a
+   real discount), then newest approved. Fewer than 3 products = show what
+   exists; zero products = the fallback hero image stays. Re-renders only
+   when the picked products, language or campaign day changes. */
+var __heroStageSig = "";
+function heroCampaignEnd(){
+  try{ var st = window.__anboPlatformSettings; if(st && st.campaignEnd){ var m = String(st.campaignEnd).match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return new Date(+m[1], +m[2]-1, +m[3], 23, 59, 59, 999); } }catch(e){}
+  return null;
+}
+function renderHeroStage(){
+  var box = document.getElementById("stageItems"), fb = document.getElementById("stageFallback");
+  if(!box || !fb) return;
+  var live = [];
+  try{ live = PRODUCTS.filter(function(p){ return p.status === "active" && catEnabled(p.categoryId); }); }catch(e){ live = []; }
+  function heroIsDeal(p){ return p.megaDeal || (saleActive(p) && offPct(p) > 0); }
+  var deals = live.filter(heroIsDeal);
+  var rest = live.filter(function(p){ return !heroIsDeal(p); });
+  deals.sort(function(a,b){ var d = (b.megaDeal ? 1 : 0) - (a.megaDeal ? 1 : 0); if(d) return d; return (b.createdAt || 0) - (a.createdAt || 0); });
+  rest.sort(function(a,b){ return (b.createdAt || 0) - (a.createdAt || 0); });
+  var picks = deals.concat(rest).slice(0, 5);
+  var end = heroCampaignEnd();
+  var today = new Date(); today.setHours(0, 0, 0, 0);
+  var sig = picks.map(function(p){ return String(p.id); }).join("|") + "#" + ANBO_LANG + "#" + (end ? end.getTime() : 0) + "#" + today.getTime();
+  if(sig === __heroStageSig) return;
+  __heroStageSig = sig;
+  if(!picks.length){ box.classList.remove("on"); box.innerHTML = ""; fb.style.display = ""; return; }
+  var slotIdx = {1:[2], 2:[0,4], 3:[0,2,4], 4:[0,1,3,4], 5:[0,1,2,3,4]}[picks.length];
+  var slots = [{z:45, d:"0s"}, {z:85, d:"0.9s"}, {z:90, d:"1.7s"}, {z:60, d:"0.5s"}, {z:70, d:"1.3s"}];
+  var html = picks.map(function(p, i){
+    var si = slotIdx[i], sl = slots[si];
+    var off = offPct(p);
+    var badge = off > 0 ? '<span class="si-badge">−' + off + '%</span>' : (p.megaDeal ? '<span class="si-badge mega">MEGA</span>' : '');
+    var count = "";
+    if(p.megaDeal && end && end.getTime() > Date.now()){
+      var endDay = new Date(end); endDay.setHours(0, 0, 0, 0);
+      var daysLeft = Math.round((endDay.getTime() - today.getTime()) / 86400000);
+      count = '<span class="si-count">' + (daysLeft <= 0 ? t("heroDealEndsToday") : (daysLeft === 1 ? t("heroDealEnds1") : t("heroDealEndsN", {d: daysLeft}))) + '</span>';
+    }
+    return '<a class="stage-item sl' + si + (si === 2 ? ' si-big' : '') + '" href="/product.html?id=' + encodeURIComponent(p.id) + '" style="--z:' + sl.z + 'px;--d:' + sl.d + '" aria-label="' + escHtml(p.name) + ' — ' + t("cardDetails") + '">' +
+      '<img loading="lazy" decoding="async" src="' + safeImgFor(p) + '"' + imgFallbackAttr(p) + ' alt="">' + badge + count +
+      '<span class="si-name">' + escHtml(p.name) + '</span>' +
+      '<span class="si-price">' + fmt(effPrice(p)) + '</span></a>';
+  }).join("");
+  box.innerHTML = html;
+  box.classList.add("on");
+  fb.style.display = "none";
+}
 /* init + admin rerender hook */
 function syncHeroText(){
   /* P2 (2026-11-21): hero headline + lead Admin Settings theke (localStorage-first, freeDeliveryMode er moto; DB settings key hero_title/hero_sub). Khali thakle built-in lekha thake. */
@@ -5094,7 +5189,7 @@ function syncHeroText(){
   if(t && typeof st.heroTitle === "string" && st.heroTitle.trim()) t.textContent = st.heroTitle.trim();
   if(l && typeof st.heroLead === "string" && st.heroLead.trim()) l.textContent = st.heroLead.trim();
 }
-window.__anboRender = function(){ syncFreeDeliveryText(); syncHeroText(); syncCatNav(); syncTopPromo(); renderCats(); renderBanners(); renderVouchers(); renderFlash(); renderProducts(); renderUnder(); renderNewArrivals(); renderBestSellers(); renderTopRated(); renderCart(); renderRecent(); renderNotifs(); /* Buy Now drawer fix 2 (2026-11-21): catalog ele recent row-o abar render hobe — na hole guard-er jonno prothom load-e row khali theke jeto. */ if(window.renderShopCoupons) window.renderShopCoupons(); if(window.renderMega) window.renderMega(); var pcs = document.getElementById("prodCountStat"); if(pcs) pcs.textContent = (typeof catalogLoading !== "undefined" && catalogLoading) ? "…" : (PRODUCTS.filter(function(p){ return p.status==="active" && catEnabled(p.categoryId); }).length + "+"); if(window.renderFeatured) renderFeatured(); };
+window.__anboRender = function(){ syncFreeDeliveryText(); syncHeroText(); syncCatNav(); syncTopPromo(); renderCats(); renderBanners(); renderVouchers(); renderFlash(); renderProducts(); renderHeroStage(); renderUnder(); renderNewArrivals(); renderBestSellers(); renderTopRated(); renderCart(); renderRecent(); renderNotifs(); /* Buy Now drawer fix 2 (2026-11-21): catalog ele recent row-o abar render hobe — na hole guard-er jonno prothom load-e row khali theke jeto. */ if(window.renderShopCoupons) window.renderShopCoupons(); if(window.renderMega) window.renderMega(); var pcs = document.getElementById("prodCountStat"); if(pcs) pcs.textContent = (typeof catalogLoading !== "undefined" && catalogLoading) ? "…" : (PRODUCTS.filter(function(p){ return p.status==="active" && catEnabled(p.categoryId); }).length + "+"); if(window.renderFeatured) renderFeatured(); };
 window.__anboRender();
 applyLang(); /* P2: language switcher — prothom load-e saved choice apply. */
 </script>
@@ -5842,6 +5937,7 @@ function applyPlatformSettings(){
   if(window.renderUnder) renderUnder();
   if(window.renderProducts) renderProducts();
   if(window.renderMega) renderMega();
+  if(window.renderHeroStage) renderHeroStage(); /* Interactive 3D hero stage: campaign end (settings) asle countdown chip update hobe. */
   if(window.renderCart) renderCart();
   if(window.applyLang) applyLang(); /* P2: settings load-er por hero override check kore language apply. */
   if(window.applyHomepageSettings) applyHomepageSettings(); /* P3: announcement / banner / section order / featured. */
