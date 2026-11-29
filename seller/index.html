@@ -1201,7 +1201,7 @@
   /* P2 (2026-11-23): notun column/table er uposthiti — load er somoy probe
      kore bosano hoy; false mane column/table ekhono database e nei, tokhon
      UI te sotyi kotha ("ekhono chalu hoy ni") dekhano hoy, vul save noy. */
-  var DB_HAS = { variants: null, saleStart: null, saleEnd: null, couponPerCustomer: null, staffActivity: null };
+  var DB_HAS = { variants: null, saleStart: null, saleEnd: null, deliveryLabel: null, couponPerCustomer: null, staffActivity: null };
   /* P3 (2026-11-23): platform courier list — Admin er settings table er
      courier_*_enabled key theke ase (Admin Courier & Delivery page er
      sathe eki key). Key na thakle Admin er default dhora hoy
@@ -1447,7 +1447,7 @@ function anboImageFileError(f){
   function mapProductRow(r){
     var st = String(r.status || "pending").toLowerCase();
     var imgs = (Array.isArray(r.images) && r.images.length) ? r.images.filter(function(u){ return !!u; }).slice() : (r.image_url ? [r.image_url] : []);
-    return { id: r.id, shop_id: r.shop_id, sellerId: r.shop_id, name: r.name || r.title || "", sku: r.sku || "", cat: r.category || r.cat || "", category: r.category || r.cat || "", desc: r.description || r.desc || "", price: Number(r.price || 0), oldPrice: r.old_price != null ? Number(r.old_price) : (r.oldPrice || null), stock: Number(r.stock || 0), sold: Number(r.sold || 0), status: st === "paused" ? "Paused" : "Active", approval: (st === "pending") ? "Pending Approval" : (st === "rejected" ? "Rejected" : "Approved"), images: imgs, imageUrl: imgs.length ? imgs[0] : (r.image_url || ""), packSize: (r.pack_size != null && r.pack_size !== "" ? Number(r.pack_size) : (r.packSize != null ? Number(r.packSize) : null)), unit: r.unit || r.pack_unit || "", packaging: r.packaging || "", variants: Array.isArray(r.variants) ? r.variants : [], saleStart: r.sale_start || "", saleEnd: r.sale_end || "" };
+    return { id: r.id, shop_id: r.shop_id, sellerId: r.shop_id, name: r.name || r.title || "", sku: r.sku || "", cat: r.category || r.cat || "", category: r.category || r.cat || "", desc: r.description || r.desc || "", price: Number(r.price || 0), oldPrice: r.old_price != null ? Number(r.old_price) : (r.oldPrice || null), stock: Number(r.stock || 0), sold: Number(r.sold || 0), status: st === "paused" ? "Paused" : "Active", approval: (st === "pending") ? "Pending Approval" : (st === "rejected" ? "Rejected" : "Approved"), images: imgs, imageUrl: imgs.length ? imgs[0] : (r.image_url || ""), packSize: (r.pack_size != null && r.pack_size !== "" ? Number(r.pack_size) : (r.packSize != null ? Number(r.packSize) : null)), unit: r.unit || r.pack_unit || "", packaging: r.packaging || "", variants: Array.isArray(r.variants) ? r.variants : [], saleStart: r.sale_start || "", saleEnd: r.sale_end || "", deliveryLabel: (r.delivery_label || r.deliveryLabel || "") };
   }
   /* Pack label: "500 g · Jar" — shudhu ja set kora ache tai dekhay; khali thakle "" (kichu dekhabe na). */
   function packLabel(p){ if(!p) return ""; var parts=[]; if(p.packSize != null && p.packSize !== "" && +p.packSize > 0){ parts.push(String(p.packSize) + (p.unit ? " " + p.unit : "")); } else if(p.unit){ parts.push(p.unit); } if(p.packaging){ parts.push(p.packaging); } return parts.join(" · "); }
@@ -1605,6 +1605,8 @@ function anboImageFileError(f){
        Row na thakleo query success hole column ache bole dhora hoy. */
     try { var pv1 = await supabase.from('products').select('id,variants').eq('shop_id', shopId).limit(1); DB_HAS.variants = !pv1.error; } catch(e){ DB_HAS.variants = false; }
     try { var pv2 = await supabase.from('products').select('id,sale_start,sale_end').eq('shop_id', shopId).limit(1); DB_HAS.saleStart = !pv2.error; DB_HAS.saleEnd = !pv2.error; } catch(e){ DB_HAS.saleStart = false; DB_HAS.saleEnd = false; }
+    /* Dropshipping label (2026-11-29): delivery_label probe — same pattern as variants / sale window above. */
+    try { var pv3 = await supabase.from('products').select('id,delivery_label').eq('shop_id', shopId).limit(1); DB_HAS.deliveryLabel = !pv3.error; } catch(e){ DB_HAS.deliveryLabel = false; }
     try { var pc1 = await supabase.from('coupons').select('id,per_customer_limit').eq('shop_id', shopId).limit(1); DB_HAS.couponPerCustomer = !pc1.error; } catch(e){ DB_HAS.couponPerCustomer = false; }
     try {
       var sa = await supabase.from('staff_activity').select('*').eq('shop_id', shopId).order('created_at', { ascending: false }).limit(50);
@@ -2964,9 +2966,9 @@ async function tryLoginInner(){
     else r = await supabase.from('products').insert(payload).select().single();
     if (r.error && r.error.code === "42703") {
       var stripped = {};
-      for (var k in payload) if (k !== "variants" && k !== "sale_start" && k !== "sale_end") stripped[k] = payload[k];
+      for (var k in payload) if (k !== "variants" && k !== "sale_start" && k !== "sale_end" && k !== "delivery_label") stripped[k] = payload[k];
       if (Object.keys(stripped).length !== Object.keys(payload).length) {
-        DB_HAS.variants = false; DB_HAS.saleStart = false; DB_HAS.saleEnd = false;
+        DB_HAS.variants = false; DB_HAS.saleStart = false; DB_HAS.saleEnd = false; DB_HAS.deliveryLabel = false;
         if (isEdit) r = await supabase.from('products').update(stripped).eq('id', id).eq('shop_id', shopId).select("id");
         else r = await supabase.from('products').insert(stripped).select().single();
         if (!r.error) r.degraded = true;
@@ -2982,7 +2984,7 @@ async function tryLoginInner(){
 
   function openProductModal(p){
     var s = me(); if (!s) return;
-    var isEdit = !!p; p = p || { name:"", sku:"", cat:"", price:"", oldPrice:"", stock:"", desc:"", packSize:"", unit:"", packaging:"", variants: [], saleStart: "", saleEnd: "" };
+    var isEdit = !!p; p = p || { name:"", sku:"", cat:"", price:"", oldPrice:"", stock:"", desc:"", packSize:"", unit:"", packaging:"", variants: [], saleStart: "", saleEnd: "", deliveryLabel: "" };
     /* P1-16: category beche nitei hobe — kono silent Electronics default nei. Edit e saved category preselect thake. */
     var catOpts = '<option value="">— Category beche nin —</option>' + Object.keys(COMMISSION).map(function(c){ return '<option ' + (p.cat===c ? "selected" : "") + '>' + c + '</option>'; }).join("");
     var unitOpts = ["", "g", "kg", "ml", "L", "pcs"].map(function(u){ return '<option value="' + u + '"' + (String(p.unit || "") === u ? " selected" : "") + '>' + (u === "" ? "— একক বাছুন —" : (u === "pcs" ? "pcs (পিস)" : u)) + '</option>'; }).join("");
@@ -2999,6 +3001,8 @@ async function tryLoginInner(){
       + '<div class="field"><label>একক (Unit)</label><select id="mUnit" aria-label="Unit">' + unitOpts + '</select></div>'
       + '<div class="field"><label>প্যাকেজিং (Packaging)</label><select id="mPack" aria-label="Packaging">' + packOpts + '</select></div></div>'
       + '<div class="hint">পরিমাণ + প্যাকেজিং customer product page e dekhabe — e.g. "500 g · Jar".</div>'
+      + '<div class="field"><label>ডেলিভারি সময় (ঐচ্ছিক)</label><input id="mDelLabel" aria-label="Delivery time" value="' + esc(p.deliveryLabel || "") + '" placeholder="e.g. ডেলিভারি 2–3 দিন" /></div>'
+      + '<div class="hint" id="delLabelNote">' + (DB_HAS.deliveryLabel === false ? 'ডেলিভারি সময় এখনো database e chalu hoy ni (products.delivery_label column nei) — save korle delivery label thakbe na.' : 'খালি রাখলে স্বাভাবিক ডেলিভারি দেখাবে (ঢাকা 24 ঘণ্টা / ঢাকার বাইরে 48–72 ঘণ্টা)। এই পণ্যের ডেলিভারি আলাদা হলে এখানে লিখুন — যেমন: ডেলিভারি 2–3 দিন।') + '</div>'
       + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem"><div class="field"><label>Sale start (ঐচ্ছিক)</label><input id="mSaleStart" aria-label="Sale start" type="datetime-local" value="' + toDatetimeLocal(p.saleStart) + '" /></div>'
       + '<div class="field"><label>Sale end (ঐচ্ছিক)</label><input id="mSaleEnd" aria-label="Sale end" type="datetime-local" value="' + toDatetimeLocal(p.saleEnd) + '" /></div></div>'
       + '<div class="hint" id="saleNote">' + (DB_HAS.saleStart === false ? 'Sale scheduling ekhono database e chalu hoy ni (products.sale_start / sale_end column nei) — save korle sale window thakbe na.' : 'Sale window er vitore storefront e sale price dekhabe; window er baire gele ager (old) price dekhabe.') + '</div>'
@@ -3068,6 +3072,7 @@ async function tryLoginInner(){
           var packSizeVal = $("mPackSize").value.trim(), packUnitVal = $("mUnit").value, packVal = $("mPack").value;
           if (packSizeVal !== "" && !(+packSizeVal > 0)) { $("mErr").textContent = "পরিমাণ সঠিক সংখ্যায় দিন (e.g. 500)।"; return; }
           var saleStartVal = $("mSaleStart").value, saleEndVal = $("mSaleEnd").value;
+          var delLabelVal = $("mDelLabel").value.trim();
           if (saleStartVal && saleEndVal && new Date(saleEndVal) <= new Date(saleStartVal)) { $("mErr").textContent = "Sale end, sale start er pore hote hobe."; return; }
           var cleanVars = varData.filter(function(v){ return String(v.name || "").trim() && v.options.some(function(o){ return String(o.label || "").trim(); }); }).map(function(v){ return { name: v.name.trim(), options: v.options.filter(function(o){ return String(o.label || "").trim(); }).map(function(o){ return { label: o.label.trim(), price_delta: Number(o.price_delta || 0), stock: Math.max(0, Math.floor(Number(o.stock || 0))) }; }) }; });
           if (!$("mCat").value) { $("mErr").textContent = "Category beche nin — product ta kon category te jabe seta beche nin."; return; }
@@ -3107,22 +3112,23 @@ async function tryLoginInner(){
             var newPackSize = packSizeVal === "" ? null : +packSizeVal;
             var newImageUrl = finalImages.length ? finalImages[0] : "";
             var newSaleStart = saleStartVal ? new Date(saleStartVal).toISOString() : "", newSaleEnd = saleEndVal ? new Date(saleEndVal).toISOString() : "";
+            var newDelLabel = delLabelVal || null;
             var newApproval = (p.approval === "Rejected") ? "Pending Approval" : p.approval;
-            if (supabaseConnected && supabase) { try { var upPayload = { name: name, sku: newSku, category: newCat, price: price, old_price: newOldPrice, stock: stock, description: desc, images: finalImages, image_url: newImageUrl ? newImageUrl : null, pack_size: newPackSize, unit: packUnitVal, packaging: packVal, status: newApproval === "Pending Approval" ? "pending" : (p.status === "Paused" ? "paused" : "approved") }; if (DB_HAS.variants !== false) upPayload.variants = cleanVars; if (DB_HAS.saleStart !== false) { upPayload.sale_start = newSaleStart ? newSaleStart : null; upPayload.sale_end = newSaleEnd ? newSaleEnd : null; } var up = await productSaveWithFallback(upPayload, true, p.id, s.shopId); if (up.error) { $("mErr").textContent = up.error.message; return; } if (!up.data || !up.data.length) { $("mErr").textContent = "Product update hoy ni — database e kono row update hoy ni."; return; } if (up.degraded) toast("Sale / variations column ekhono database e nei — baki sob save hoyeche."); } catch(e){ $("mErr").textContent = "Update e somossa hoyeche."; return; } }
+            if (supabaseConnected && supabase) { try { var upPayload = { name: name, sku: newSku, category: newCat, price: price, old_price: newOldPrice, stock: stock, description: desc, images: finalImages, image_url: newImageUrl ? newImageUrl : null, pack_size: newPackSize, unit: packUnitVal, packaging: packVal, status: newApproval === "Pending Approval" ? "pending" : (p.status === "Paused" ? "paused" : "approved") }; if (DB_HAS.variants !== false) upPayload.variants = cleanVars; if (DB_HAS.saleStart !== false) { upPayload.sale_start = newSaleStart ? newSaleStart : null; upPayload.sale_end = newSaleEnd ? newSaleEnd : null; } if (DB_HAS.deliveryLabel !== false) upPayload.delivery_label = newDelLabel; var up = await productSaveWithFallback(upPayload, true, p.id, s.shopId); if (up.error) { $("mErr").textContent = up.error.message; return; } if (!up.data || !up.data.length) { $("mErr").textContent = "Product update hoy ni — database e kono row update hoy ni."; return; } if (up.degraded) toast("Sale / variations column ekhono database e nei — baki sob save hoyeche."); } catch(e){ $("mErr").textContent = "Update e somossa hoyeche."; return; } }
             /* Pack size/unit/packaging: products table er pack_size/unit/packaging column e save hoy (column jog hoyeche 2026-11-23). */
             p.name = name; p.cat = newCat; p.category = newCat; p.sku = newSku; p.price = price;
             p.oldPrice = newOldPrice; p.stock = stock; p.desc = desc;
             p.packSize = newPackSize; p.unit = packUnitVal; p.packaging = packVal;
             p.images = finalImages; p.imageUrl = newImageUrl;
-            p.variants = cleanVars; p.saleStart = newSaleStart; p.saleEnd = newSaleEnd;
+            p.variants = cleanVars; p.saleStart = newSaleStart; p.saleEnd = newSaleEnd; p.deliveryLabel = newDelLabel || "";
             p.approval = newApproval;
             toast("Product update hoyeche");
             logStaffActivity("Product edit", p.name + " — ৳" + p.price + ", stock " + p.stock);
           } else {
             var sku = $("mSku").value.trim() || ("SKU-" + String(Date.now()).slice(-6) + "-" + Math.random().toString(36).slice(2, 6).toUpperCase()); /* P2-18: random suffix — two manual creates in the same millisecond must not share a SKU. */
-            var newProd = { id: Date.now(), sellerId: s.shopId || s.id, shop_id: s.shopId || s.id, approval:"Pending Approval", name:name, sku:sku, cat:$("mCat").value, price:price, oldPrice:+$("mOld").value || null, stock:stock, desc:desc, sold:0, status:"pending", /* P2-19: offline create mirrors the online DB status */ packSize: packSizeVal === "" ? null : +packSizeVal, unit: packUnitVal, packaging: packVal, images: finalImages, imageUrl: finalImages.length ? finalImages[0] : "", variants: cleanVars, saleStart: saleStartVal ? new Date(saleStartVal).toISOString() : "", saleEnd: saleEndVal ? new Date(saleEndVal).toISOString() : "" };
+            var newProd = { id: Date.now(), sellerId: s.shopId || s.id, shop_id: s.shopId || s.id, approval:"Pending Approval", name:name, sku:sku, cat:$("mCat").value, price:price, oldPrice:+$("mOld").value || null, stock:stock, desc:desc, sold:0, status:"pending", /* P2-19: offline create mirrors the online DB status */ packSize: packSizeVal === "" ? null : +packSizeVal, unit: packUnitVal, packaging: packVal, images: finalImages, imageUrl: finalImages.length ? finalImages[0] : "", variants: cleanVars, saleStart: saleStartVal ? new Date(saleStartVal).toISOString() : "", saleEnd: saleEndVal ? new Date(saleEndVal).toISOString() : "", deliveryLabel: delLabelVal };
             if (supabaseConnected && supabase) {
-              try { var insPayload = { shop_id: s.shopId, name: name, sku: sku, category: $("mCat").value, price: price, old_price: +$("mOld").value || null, stock: stock, description: desc, images: finalImages, image_url: finalImages.length ? finalImages[0] : null, pack_size: packSizeVal === "" ? null : +packSizeVal, unit: packUnitVal, packaging: packVal, status: "pending" }; if (DB_HAS.variants !== false) insPayload.variants = cleanVars; if (DB_HAS.saleStart !== false) { insPayload.sale_start = saleStartVal ? new Date(saleStartVal).toISOString() : null; insPayload.sale_end = saleEndVal ? new Date(saleEndVal).toISOString() : null; } var ins = await productSaveWithFallback(insPayload, false, null, s.shopId); if (ins.error) { $("mErr").textContent = ins.error.message; return; } if (!ins.data) { $("mErr").textContent = "Product save hoy ni — database e kono row toiri hoy ni."; return; } newProd = mapProductRow(ins.data); if (ins.degraded) toast("Sale / variations column ekhono database e nei — baki sob save hoyeche."); } catch(e){ $("mErr").textContent = "Product save hoy ni — abar chesta korun."; return; }
+              try { var insPayload = { shop_id: s.shopId, name: name, sku: sku, category: $("mCat").value, price: price, old_price: +$("mOld").value || null, stock: stock, description: desc, images: finalImages, image_url: finalImages.length ? finalImages[0] : null, pack_size: packSizeVal === "" ? null : +packSizeVal, unit: packUnitVal, packaging: packVal, status: "pending" }; if (DB_HAS.variants !== false) insPayload.variants = cleanVars; if (DB_HAS.saleStart !== false) { insPayload.sale_start = saleStartVal ? new Date(saleStartVal).toISOString() : null; insPayload.sale_end = saleEndVal ? new Date(saleEndVal).toISOString() : null; } if (DB_HAS.deliveryLabel !== false) insPayload.delivery_label = delLabelVal || null; var ins = await productSaveWithFallback(insPayload, false, null, s.shopId); if (ins.error) { $("mErr").textContent = ins.error.message; return; } if (!ins.data) { $("mErr").textContent = "Product save hoy ni — database e kono row toiri hoy ni."; return; } newProd = mapProductRow(ins.data); if (ins.degraded) toast("Sale / variations column ekhono database e nei — baki sob save hoyeche."); } catch(e){ $("mErr").textContent = "Product save hoy ni — abar chesta korun."; return; }
             }
             s.products.unshift(newProd);
             toast("Product add hoyeche — My Products e dekhun. Admin moderation approve korle live hobe: " + name);
@@ -3197,7 +3203,7 @@ async function tryLoginInner(){
   function openInvoiceModal(id){
     var s = me(); if (!s) return;
     var o = ownOrders().filter(function(x){ return x.id===id; })[0]; if (!o) return;
-    var items = (o.items||[]).map(function(it){ var p = prodById(it.pid || it.product_id || it.productId); var nm = p ? p.name : (it.name || "Item"); var pr = p ? p.price : Number(it.price || it.unitPrice || 0); var q = it.qty || 1; return '<div class="kv"><span>' + esc(nm) + ' × ' + q + '</span><b>' + fmt(pr * q) + '</b></div>'; }).join("");
+    var items = (o.items||[]).map(function(it){ var p = prodById(it.pid || it.product_id || it.productId); var nm = p ? p.name : (it.name || "Item"); var pr = p ? p.price : Number(it.price || it.unitPrice || 0); var q = it.qty || 1; return '<div class="kv"><span>' + esc(nm) + ' × ' + q + ((it.deliveryLabel || it.delivery_label) ? '<br><span style="color:var(--muted);font-size:.82rem">🚚 ' + esc(it.deliveryLabel || it.delivery_label) + '</span>' : '') + '</span><b>' + fmt(pr * q) + '</b></div>'; }).join("");
     openModal('<h2>Invoice — ' + esc(o.localId || o.subId || o.id) + '</h2><div class="msub">' + esc(s.shop) + ' · ' + esc(o.date) + ' · Sudhu apnar shop-er sub-order er hisab</div>'
       + '<div style="border:1.5px solid var(--line);border-radius:12px;padding:1rem">'
       + '<div class="kv"><span>Order number</span><b>' + esc(o.localId || o.subId || o.id) + '</b></div>'
@@ -3383,7 +3389,7 @@ async function tryLoginInner(){
       : steps.map(function(st, i){
           return '<li class="' + (i<=idx ? "done" : "") + '"><span class="tdot">' + (i<=idx ? "✓" : "") + '</span><div><div class="tt">' + st.t + '</div><div class="ts">' + (i<idx ? "Complete" : (i===idx ? st.s + " · Ekhon ei stage e ache" : st.s)) + '</div></div></li>';
         }).join("");
-    var items = (o.items||[]).map(function(it){ var p = prodById(it.pid || it.product_id || it.productId); var nm = p ? p.name : (it.name || "Item"); var pr = p ? p.price : Number(it.price || 0); return '<div class="kv"><span>' + esc(nm) + ' × ' + (it.qty || 1) + '</span><b>' + fmt(pr * (it.qty || 1)) + '</b></div>'; }).join("");
+    var items = (o.items||[]).map(function(it){ var p = prodById(it.pid || it.product_id || it.productId); var nm = p ? p.name : (it.name || "Item"); var pr = p ? p.price : Number(it.price || 0); return '<div class="kv"><span>' + esc(nm) + ' × ' + (it.qty || 1) + ((it.deliveryLabel || it.delivery_label) ? '<br><span style="color:var(--muted);font-size:.82rem">🚚 ' + esc(it.deliveryLabel || it.delivery_label) + '</span>' : '') + '</span><b>' + fmt(pr * (it.qty || 1)) + '</b></div>'; }).join("");
     var next = NEXT_STATUS[o.status];
     $("drawerRoot").innerHTML = '<div class="drawer-wrap" id="drawerWrap"><div class="drawer">'
       + '<button class="icon-btn modal-x" id="drawerX" type="button" aria-label="Close">✕</button>'
