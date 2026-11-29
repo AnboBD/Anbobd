@@ -1782,8 +1782,9 @@ var SETTINGS_SYNC_DEFS = [
   { key:"mega_campaign_3_end",           get:function(){ return MEGA_CAMPAIGNS[2].end || ""; },       set:function(v){ if(typeof v==="string") MEGA_CAMPAIGNS[2].end = v; } },
   { key:"mega_campaign_3_min_discount",  get:function(){ return MEGA_CAMPAIGNS[2].minDiscount; },    set:function(v){ if(!isNaN(+v)) MEGA_CAMPAIGNS[2].minDiscount = +v; } },
   /* P3 (2026-11-23): homepage management — the storefront P3 build reads
-     exactly these six keys. Arrays are stored as JSON strings by the sync
-     (JSON.stringify in runSettingsSync) and parsed back by sbSettingsVal. */
+     exactly these six keys. Values are stored as-is by the sync (native
+     JSON in the settings table) and parsed back by sbSettingsVal, which
+     also still handles legacy rows stored as JSON strings. */
   { key:"homepage_announcement_text",    get:function(){ return settings.homepageAnnouncementText || ""; }, set:function(v){ if(typeof v==="string") settings.homepageAnnouncementText = v; } },
   { key:"homepage_announcement_enabled", get:function(){ return !!settings.homepageAnnouncementEnabled; }, set:function(v){ settings.homepageAnnouncementEnabled = !!v; } },
   { key:"homepage_banner_image",         get:function(){ return settings.homepageBannerImage || ""; },    set:function(v){ if(typeof v==="string") settings.homepageBannerImage = v; } },
@@ -1840,7 +1841,11 @@ async function runSettingsSync(){
   }
   /* allSettled-style: every row is attempted even if others fail. */
   var results = await Promise.all(rows.map(function(r){
-    var val = JSON.stringify(r.value);
+    /* Latent-bug fix (2026-11-29): store the value as-is — JSON.stringify
+       turned numbers into strings ("7"), so payout_hold_days kept
+       flipping to a string. settings.value is JSONB; sbSettingsVal still
+       parses legacy string rows back on load. */
+    var val = r.value;
     /* Clobber guard (2026-11-23): before the first successful DB load this
        session, an in-memory "" may just mean "never loaded" — never let it
        overwrite a real DB value. After the load runs once, empty writes are
@@ -1899,8 +1904,7 @@ async function sbSettingsLoad(){
 /* ==================== DELIVERY ZONES (P2, 2026-11-23) ====================
    Per-district delivery-fee overrides. Contract with the storefront
    builder: each zone is one settings-table row, key
-   delivery_zone_<district-slug>_fee, value = fee in ৳ (plain number as
-   text/JSON). Slug = lowercase, non-alphanumerics -> underscore
+   delivery_zone_<district-slug>_fee, value = fee in ৳ (plain JSON number). Slug = lowercase, non-alphanumerics -> underscore
    (dhaka, chattogram, khulna, cox_s_bazar). The storefront checkout
    reads these keys and uses the override when present; otherwise the
    defaults apply (Dhaka settings.dhakaFee, outside settings.outsideFee).
@@ -1947,7 +1951,7 @@ async function saveDeliveryZones(btn){
     var ok = true;
     for (var slug in next){
       var key = "delivery_zone_" + slug + "_fee";
-      var r = have[key] ? await sb.from("settings").update({ value: String(next[slug]) }).eq("key", key).select("key") : await sb.from("settings").insert({ key: key, value: String(next[slug]) }).select("key");
+      var r = have[key] ? await sb.from("settings").update({ value: next[slug] }).eq("key", key).select("key") : await sb.from("settings").insert({ key: key, value: next[slug] }).select("key");
       /* P1-8 residual (2026-11-26): verified write — 0-row guard. */
       if (r.error){ ok = false; toast("⚠ Zone save hoy ni — " + esc(r.error.message || "")); }
       else if (!r.data || r.data.length !== 1){ ok = false; toast("⚠ Zone save hoy ni — " + esc(key) + " database e save hoy ni, abar chesta korun."); }
@@ -4771,7 +4775,7 @@ function bindSellerActions(root){
       renderAll(); if ($("#sellerDetailWrap").classList.contains("show")) openSellerDetail(s.id);
     });
   }); });
-  Array.prototype.forEach.call(root.querySelectorAll("[data-seller-pay]"), function(b){ b.addEventListener("click", function(){ var s=sellers.filter(function(x){ return String(x.id)===String(b.getAttribute("data-seller-pay")); })[0]; if(!s) return; /* P1-23 (2026-11-26): payout pay — Super Admin only. */ if (!canDo("payout")) return denyAction("payout"); var amt=derivedPayoutDue(s); askConfirm("Pay "+fmt(amt)+" to "+s.shop+"?", "Payout via "+maskPayoutMethod(s.payoutMethod)+", after "+s.commissionRate+"% commission. This marks the balance as settled.", async function(){
+  Array.prototype.forEach.call(root.querySelectorAll("[data-seller-pay]"), function(b){ b.addEventListener("click", function(){ var s=sellers.filter(function(x){ return String(x.id)===String(b.getAttribute("data-seller-pay")); })[0]; if(!s) return; /* P1-23 (2026-11-26): payout pay — Super Admin only. */ if (!canDo("payout")) return denyAction("payout"); var amt=derivedPayoutDue(s); askConfirm("Pay "+fmt(amt)+" to "+s.shop+"?", "Payout via "+maskPayoutMethod(s.payoutMethod)+". Commission "+fmt(sellerDeliveredLedger(s).commission)+" already deducted. This marks the balance as settled.", async function(){
     /* P1-8 (2026-11-26): verified insert — age due agei zero kore + "✓ Paid"
        toast dito, kintu insert fail korle payouts row hoto na ar seller
        er due haray jeto. Ekhon insert verify holei due zero + history. */
@@ -5525,7 +5529,7 @@ function renderFinance(){
     + '<div class="card" style="margin-top:16px"><h3>🧾 VAT report — ' + settings.vatRate + '% (price er moddhe included)</h3><p class="hint">Shudhu Delivered order theke hisab — VAT = delivered total × ' + settings.vatRate + '/' + (100 + settings.vatRate) + '. Month onujayi breakdown.</p>'
     + (vatRows.length ? '<div class="table-card"><table><thead><tr><th>Month</th><th>Delivered orders</th><th>Delivered total</th><th>VAT (' + settings.vatRate + '%)</th></tr></thead><tbody>' + vatRows.map(function(r){ return '<tr><td><b>' + esc(r.month) + '</b></td><td class="num">' + r.count + '</td><td class="num">' + fmt(r.total) + '</td><td class="num">' + fmt(r.vat) + '</td></tr>'; }).join("") + '</tbody></table></div><p class="note" style="margin:10px 0 0">Total VAT: ' + fmt(vatRows.reduce(function(a, r){ return a + r.vat; }, 0)) + ' · Delivered total: ' + fmt(vatRows.reduce(function(a, r){ return a + r.total; }, 0)) + '</p><div style="margin-top:10px"><button class="btn ghost" type="button" id="vatExport">⬇ VAT CSV</button></div>' : '<p class="note">Ekhono kono order Delivered hoy ni — VAT ৳0. Delivered order asle mas onujayi ekhane VAT dekhabe.</p>')
     + '</div>';
-  Array.prototype.forEach.call(el.querySelectorAll("[data-fin-pay]"), function(b){ b.addEventListener("click", function(){ var s=sellers.filter(function(x){return String(x.id)===String(b.getAttribute("data-fin-pay"));})[0]; if(!s) return; /* P1-23 (2026-11-26): payout pay — Super Admin only. */ if (!canDo("payout")) return denyAction("payout"); var amt=derivedPayoutDue(s); askConfirm("Pay "+fmt(amt)+" to "+s.shop+"?", "Via "+maskPayoutMethod(s.payoutMethod)+" · "+s.commissionRate+"% commission already deducted.", async function(){
+  Array.prototype.forEach.call(el.querySelectorAll("[data-fin-pay]"), function(b){ b.addEventListener("click", function(){ var s=sellers.filter(function(x){return String(x.id)===String(b.getAttribute("data-fin-pay"));})[0]; if(!s) return; /* P1-23 (2026-11-26): payout pay — Super Admin only. */ if (!canDo("payout")) return denyAction("payout"); var amt=derivedPayoutDue(s); askConfirm("Pay "+fmt(amt)+" to "+s.shop+"?", "Via "+maskPayoutMethod(s.payoutMethod)+" · Commission "+fmt(sellerDeliveredLedger(s).commission)+" already deducted.", async function(){
     /* P1-8 (2026-11-26): verified insert — data-seller-pay er motoi:
        insert verify holei due zero + history + "✓ Paid" toast. */
     if (!sbReady()){ toast("⚠ Supabase connect hoy ni — payout save hoy ni."); return; }
