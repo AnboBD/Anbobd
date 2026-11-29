@@ -104,25 +104,27 @@ header.site{position:sticky;top:0;z-index:60;background:color-mix(in srgb, var(-
 .chip{animation:floaty 5s ease-in-out infinite}
 .chip.c2{animation-delay:1.2s}.chip.c3{animation-delay:2.1s}
 @media (prefers-reduced-motion: reduce){.chip{animation:none}.stage-inner{transition:none}.stage-item{animation:none}}
-/* Interactive 3D hero stage (2026-11-29, polished 2026-11-29): real products
-   float at different depths in slightly tilted boxes — no slider, no
-   auto-rotation. Up to 7 products (deals first, then newest); the fallback
-   image stays until products load; zero products = fallback forever. */
+/* Interactive 3D hero stage (2026-11-29, polished 2026-11-29, 5-card
+   2026-11-29): real products float at different depths in slightly
+   tilted boxes — no slider, no auto-rotation. Up to 5 products (deals
+   first, then newest) in a 2-row staggered layout (3 top + 2 centred
+   below); the fallback image stays until products load; zero products
+   = fallback forever. Names clamp at 3 lines so long names show fully. */
 .stage{touch-action:pan-y}
-.stage-inner{min-height:620px}
+.stage-inner{min-height:480px}
 .stage-img{position:absolute;inset:0;display:flex;align-items:center}
 .stage-items{position:absolute;inset:0;display:none;transform-style:preserve-3d}
 .stage-items.on{display:block}
-.stage-item{position:absolute;width:30%;max-width:148px;background:#fff;color:#10201c;border-radius:18px;padding:10px 10px 12px;box-shadow:0 24px 48px rgba(0,0,0,.45);text-decoration:none;transform:translateZ(var(--z,50px)) rotateZ(var(--r,0deg));animation:heroFloat 5.5s ease-in-out infinite;animation-delay:var(--d,0s)}
+.stage-item{position:absolute;width:28%;max-width:148px;background:#fff;color:#10201c;border-radius:18px;padding:10px 10px 12px;box-shadow:0 24px 48px rgba(0,0,0,.45);text-decoration:none;transform:translateZ(var(--z,50px)) rotateZ(var(--r,0deg));animation:heroFloat 5.5s ease-in-out infinite;animation-delay:var(--d,0s)}
 .stage-item:hover,.stage-item:focus-visible{box-shadow:0 30px 60px rgba(0,0,0,.55);outline:2px solid var(--lime);outline-offset:2px}
 .stage-item img{width:100%;height:104px;object-fit:cover;border-radius:12px;display:block;background:#eef3ea}
-.stage-item .si-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em;font-weight:700;font-size:.86rem;line-height:1.3;margin-top:8px;color:#10201c}
+.stage-item .si-name{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:3.9em;font-weight:700;font-size:.86rem;line-height:1.3;margin-top:8px;color:#10201c}
 .stage-item .si-price{display:block;font-weight:800;font-size:.98rem;color:#0e7c6f;margin-top:2px}
 .stage-item .si-badge{position:absolute;top:-9px;right:-7px;background:#ff6b4a;color:#fff;font-weight:800;font-size:.78rem;border-radius:999px;padding:3px 9px;box-shadow:0 6px 14px rgba(0,0,0,.35)}
 .stage-item .si-badge.mega{background:#a8e10c;color:#243b00}
 .stage-item .si-count{position:absolute;left:-6px;bottom:-11px;background:#10201c;color:#fff;font-weight:700;font-size:.72rem;border-radius:999px;padding:4px 9px;box-shadow:0 8px 16px rgba(0,0,0,.4);white-space:nowrap}
-.stage-item.si-big{width:36%;max-width:172px}
-.stage-item.sl0{top:0;left:1%;--r:-3deg}.stage-item.sl1{top:0;left:34.5%;--r:3.5deg}.stage-item.sl2{top:0;right:1%;--r:-2deg}.stage-item.sl3{top:34%;left:17.5%;--r:4deg}.stage-item.sl4{top:34%;left:51%;--r:-2.5deg}.stage-item.sl5{bottom:0;left:1%;--r:3deg}.stage-item.sl6{bottom:0;right:1%;--r:-3.5deg}
+.stage-item.si-big{width:33%;max-width:172px}
+.stage-item.sl0{top:0;left:1%;--r:-4deg}.stage-item.sl1{top:0;left:36%;--r:5deg}.stage-item.sl2{top:0;right:1%;--r:-4.5deg}.stage-item.sl3{top:52%;left:17%;--r:5.5deg}.stage-item.sl4{top:52%;left:51%;--r:-4deg}
 @keyframes heroFloat{0%,100%{transform:translateZ(var(--z,50px)) rotateZ(var(--r,0deg)) translateY(0)}50%{transform:translateZ(var(--z,50px)) rotateZ(var(--r,0deg)) translateY(-7px)}}
 
 /* ---------- Service strip ---------- */
@@ -446,18 +448,16 @@ section[id]{scroll-margin-top:150px}
   .banners,.testis,.steps{grid-template-columns:1fr}
   .hero-grid{grid-template-columns:1fr;padding-top:30px}
   .stage-inner{min-height:480px}
-  .stage-item{width:31%;max-width:150px;padding:8px 8px 10px}
-  .stage-item.si-big{width:36%;max-width:172px}
+  .stage-item{width:29%;max-width:150px;padding:8px 8px 10px}
+  .stage-item.si-big{width:33%;max-width:172px}
   .stage-item img{height:76px}
   .stage-item .si-name{font-size:.78rem}
   .stage-item .si-price{font-size:.88rem}
-  .stage-item.sl0{top:0;left:0;right:auto;--r:-2deg}
-  .stage-item.sl1{top:0;left:34.5%;right:auto;--r:2deg}
-  .stage-item.sl2{top:0;left:69%;right:auto;--r:-1.5deg}
-  .stage-item.sl3{top:34%;left:17%;right:auto;--r:2deg}
-  .stage-item.sl4{top:34%;left:51.5%;right:auto;--r:-2deg}
-  .stage-item.sl5{top:auto;bottom:0;left:0;right:auto;--r:2deg}
-  .stage-item.sl6{top:auto;bottom:0;left:69%;right:auto;--r:-2deg}
+  .stage-item.sl0{top:0;left:0;right:auto;--r:-2.5deg}
+  .stage-item.sl1{top:0;left:35.5%;right:auto;--r:2.5deg}
+  .stage-item.sl2{top:0;left:70%;right:auto;--r:-2deg}
+  .stage-item.sl3{top:52%;left:16%;right:auto;--r:2deg}
+  .stage-item.sl4{top:52%;left:51%;right:auto;--r:-2.5deg}
   .chip.c1{left:2px}.chip.c2{right:2px}
   .foot{grid-template-columns:1fr 1fr}
   .seller,.newsletter{grid-template-columns:1fr}
@@ -1628,12 +1628,19 @@ var ANBOBD_STORE = {
   settings:{ freeShipThreshold:2000, dhakaFee:60, outsideFee:120, lowStockThreshold:5, freeDeliveryMode:"dhaka" },
   categories:[
     {id:"electronics", label:"ইলেকট্রনিক্স", icon:"🎧", bg:"#d9f2e4", note:"গ্যাজেট, মোবাইল, অডিও", note_en:"Gadgets, mobiles, audio", img:"/assets/headphones.jpg", grad:"linear-gradient(135deg,#0e7c6f,#07332f)"},
+    {id:"mobile", label:"মোবাইল ও অ্যাকসেসরিজ", icon:"📱", bg:"#e0f2fe", note:"মোবাইল, চার্জার, কভার", note_en:"Phones, chargers, covers", img:"/assets/phone.webp", grad:"linear-gradient(135deg,#0ea5e9,#0c4a6e)"},
     {id:"fashion", label:"ফ্যাশন", icon:"👕", bg:"#ffe3d6", note:"পোশাক, শাড়ি, সানগ্লাস", note_en:"Clothing, sarees, sunglasses", img:"/assets/saree.jpg", grad:"linear-gradient(135deg,#ff6b4a,#b93a1e)"},
     {id:"shoesbags", label:"জুতা ও ব্যাগ", icon:"👟", bg:"#e2e9ff", note:"স্নিকার্স, হ্যান্ডব্যাগ", note_en:"Sneakers, handbags", img:"/assets/sneakers.webp", grad:"linear-gradient(135deg,#2456c8,#122f6e)"},
     {id:"home", label:"হোম ও কিচেন", icon:"🏠", bg:"#fff3c4", note:"ঘরের সব প্রয়োজনীয়", note_en:"Everything for your home", img:"/assets/airfryer.jpg", grad:"linear-gradient(135deg,#b07d10,#6e4d00)"},
     {id:"beauty", label:"বিউটি", icon:"💄", bg:"#ffd9ec", note:"স্কিনকেয়ার, পারফিউম", note_en:"Skincare, perfumes", img:"/assets/cream.webp", grad:"linear-gradient(135deg,#c22e7a,#7c1450)"},
     {id:"grocery", label:"গ্রোসারি", icon:"🧺", bg:"#dcf5d2", note:"মধু ও বাজার-সদাই", note_en:"Honey & daily groceries", img:"/assets/grocery.jpg", grad:"linear-gradient(135deg,#3d7a1e,#1e4d0c)"},
     {id:"sports", label:"স্পোর্টস", icon:"🏅", bg:"#e8f0ff", note:"খেলাধুলার সামগ্রী", note_en:"Sports gear", img:"/assets/hero-3d.webp", grad:"linear-gradient(135deg,#2456c8,#122f6e)"},
+    {id:"kids", label:"শিশু ও বেবি", icon:"🧸", bg:"#fce7f3", note:"বেবি কেয়ার ও শিশুদের পণ্য", note_en:"Baby care & kids' products", img:"/assets/backpack.jpg", grad:"linear-gradient(135deg,#ec4899,#831843)"},
+    {id:"health", label:"হেলথ ও কেয়ার", icon:"💊", bg:"#d1fae5", note:"ভিটামিন ও ফার্স্ট এইড", note_en:"Vitamins & first aid", img:"/assets/serum.jpg", grad:"linear-gradient(135deg,#10b981,#064e3b)"},
+    {id:"jewellery", label:"জুয়েলারি ও ঘড়ি", icon:"💎", bg:"#fef3c7", note:"গয়না, ঘড়ি ও অর্নামেন্ট", note_en:"Jewellery, watches & ornaments", img:"/assets/watch.jpg", grad:"linear-gradient(135deg,#b45309,#451a03)"},
+    {id:"automotive", label:"অটোমোটিভ", icon:"🚗", bg:"#e0e7ff", note:"গাড়ি ও বাইকের যন্ত্রাংশ", note_en:"Car & bike parts", img:"/assets/hero-3d.webp", grad:"linear-gradient(135deg,#4f46e5,#1e1b4b)"},
+    {id:"books", label:"বই ও স্টেশনারি", icon:"📚", bg:"#ede9fe", note:"বই, খাতা ও কলম", note_en:"Books, notebooks & pens", img:"/assets/hero-3d.webp", grad:"linear-gradient(135deg,#7c3aed,#2e1065)"},
+    {id:"toys", label:"খেলনা ও গেমস", icon:"🧩", bg:"#fef9c3", note:"খেলনা ও গেমস", note_en:"Toys & games", img:"/assets/hero-3d.webp", grad:"linear-gradient(135deg,#eab308,#713f12)"},
     {id:"flash", label:"ফ্ল্যাশ সেল", icon:"⚡", bg:"#ffe1e1", note:"ফ্ল্যাশ সেলের কালেকশন", note_en:"Flash Sale collection", img:"/assets/speaker.jpg", grad:"linear-gradient(135deg,#c22e1e,#7a1206)"}
   ],
   /* P1: brands array tola hoyeche — brands section/filter/mapper sob muche fela hoyeche. */
@@ -1691,7 +1698,36 @@ function SL(id){ return ANBOBD_STORE.sellers.filter(function(x){return x.id===id
 function CAT(id){ return CATS.filter(function(x){return x.id===id;})[0]; }
 function fmt(n){ return "৳" + Math.round(n).toLocaleString("en-IN"); }
 function escHtml(x){ return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-var CAT_FALLBACK = {electronics:"/assets/headphones.jpg", fashion:"/assets/saree.jpg", shoesbags:"/assets/sneakers.webp", home:"/assets/airfryer.jpg", beauty:"/assets/cream.webp", grocery:"/assets/grocery.jpg", sports:"/assets/hero-3d.webp", flash:"/assets/speaker.jpg"};
+var CAT_FALLBACK = {electronics:"/assets/headphones.jpg", mobile:"/assets/phone.webp", fashion:"/assets/saree.jpg", shoesbags:"/assets/sneakers.webp", home:"/assets/airfryer.jpg", beauty:"/assets/cream.webp", grocery:"/assets/grocery.jpg", sports:"/assets/hero-3d.webp", kids:"/assets/backpack.jpg", health:"/assets/serum.jpg", jewellery:"/assets/watch.jpg", automotive:"/assets/hero-3d.webp", books:"/assets/hero-3d.webp", toys:"/assets/hero-3d.webp", flash:"/assets/speaker.jpg"};
+/* Categories (2026-11-29): built-in presentation per slug — tile bg/grad/
+   img/note for the 14 built-in categories. DB-loaded categories reuse
+   their built-in presentation when the slug is known; a brand-new Admin
+   category gets the generic fallback below. */
+var CAT_PRESENT = {};
+ANBOBD_STORE.categories.forEach(function(c){ if(c.id!=="flash") CAT_PRESENT[c.id] = {bg:c.bg, grad:c.grad, img:c.img, note:c.note, note_en:c.note_en}; });
+var CAT_PRESENT_GENERIC = {bg:"#e8f0ff", grad:"linear-gradient(135deg,#0e7c6f,#07332f)", img:"/assets/hero-3d.webp", note:"নতুন ক্যাটাগরি", note_en:"New category"};
+/* DB categories (2026-11-29): replaces the built-in tile list with the
+   categories table rows (label/icon from DB, presentation from
+   CAT_PRESENT or the generic fallback). Flash stays appended — it is a
+   promo tile, not a category. In-place mutation: CATS still points at
+   ANBOBD_STORE.categories. Returns true when the list was replaced. */
+function applyDbCategories(rows){
+  if(!rows || !rows.length) return false;
+  var flash = null;
+  ANBOBD_STORE.categories.forEach(function(c){ if(c.id==="flash") flash = c; });
+  var next = rows.filter(function(r){ return r && r.slug && String(r.slug)!=="flash"; }).map(function(r){
+    var slug = String(r.slug);
+    var pr = CAT_PRESENT[slug] || CAT_PRESENT_GENERIC;
+    if(r.name_en) CAT_LABELS_EN[slug] = String(r.name_en);
+    if(r.name_bn) CAT_SETTING_DEFAULTS[slug] = String(r.name_bn);
+    return {id:slug, label:r.name_bn||r.name_en||slug, label_en:r.name_en||slug, icon:r.icon||"🏷️", bg:pr.bg, note:pr.note, note_en:pr.note_en, img:pr.img, grad:pr.grad, commission:(r.commission_rate!=null?Number(r.commission_rate):null)};
+  });
+  if(!next.length) return false;
+  if(flash) next.push(flash);
+  ANBOBD_STORE.categories.length = 0;
+  next.forEach(function(c){ ANBOBD_STORE.categories.push(c); });
+  return true;
+}
 function safeImg(u){ u = String(u==null?"":u); return /^(assets\/|https?:\/\/)/.test(u) ? escHtml(u) : "/assets/hero-3d.webp"; }
 function safeImgFor(prod){ /* prottek product-er nijer chobi; na thakle tar category-r chobi — kokhono onno product-er chobi na */
   if(prod && prod.img && /^(assets\/|https?:\/\/)/.test(String(prod.img))) return escHtml(prod.img);
@@ -1787,7 +1823,7 @@ var modalImages = [], modalSlide = 0;
    section chrome (profile/password/loyalty/reviews/vouchers/messages/
    support headings + form labels), Admin messages, and any Admin-set
    label. */
-var CAT_LABELS_EN = {electronics:"Electronics", fashion:"Fashion", shoesbags:"Shoes & Bags", home:"Home & Kitchen", beauty:"Beauty", grocery:"Grocery", sports:"Sports", flash:"Flash Sale"};
+var CAT_LABELS_EN = {electronics:"Electronics", mobile:"Mobile & Accessories", fashion:"Fashion", shoesbags:"Shoes & Bags", home:"Home & Kitchen", beauty:"Beauty", grocery:"Grocery", sports:"Sports", kids:"Kids & Babies", health:"Health & Care", jewellery:"Jewellery & Watches", automotive:"Automotive", books:"Books & Stationery", toys:"Toys & Games", flash:"Flash Sale"};
 function anboLang(){ try{ var l = localStorage.getItem("anbobd-lang"); return (l==="en"||l==="bn") ? l : "bn"; }catch(e){ return "bn"; } }
 var ANBO_LANG = anboLang();
 var I18N = {
@@ -3379,8 +3415,8 @@ function platformNum(key, dflt){ var c = anboPlatform(); if(!c) return dflt; var
    Electronics/Fashion/Shoes & Bags/Home & Kitchen/Beauty/Grocery/Sports.
    Default label Bangla, default enabled=true. Disabled category-r product
    storefront-er kothao dekhabe na. */
-var CAT_SETTING_DEFAULTS = {electronics:"ইলেকট্রনিক্স", fashion:"ফ্যাশন", shoesbags:"জুতা ও ব্যাগ", home:"হোম ও কিচেন", beauty:"বিউটি", grocery:"গ্রোসারি", sports:"স্পোর্টস"};
-var CAT_KEY_SLUGS = {electronics:"electronics", fashion:"fashion", shoes_bags:"shoesbags", home_kitchen:"home", beauty:"beauty", grocery:"grocery", sports:"sports"};
+var CAT_SETTING_DEFAULTS = {electronics:"ইলেকট্রনিক্স", mobile:"মোবাইল ও অ্যাকসেসরিজ", fashion:"ফ্যাশন", shoesbags:"জুতা ও ব্যাগ", home:"হোম ও কিচেন", beauty:"বিউটি", grocery:"গ্রোসারি", sports:"স্পোর্টস", kids:"শিশু ও বেবি", health:"হেলথ ও কেয়ার", jewellery:"জুয়েলারি ও ঘড়ি", automotive:"অটোমোটিভ", books:"বই ও স্টেশনারি", toys:"খেলনা ও গেমস"};
+var CAT_KEY_SLUGS = {electronics:"electronics", mobile:"mobile", fashion:"fashion", shoes_bags:"shoesbags", home_kitchen:"home", beauty:"beauty", grocery:"grocery", sports:"sports", kids:"kids", health:"health", jewellery:"jewellery", automotive:"automotive", books:"books", toys:"toys"};
 /* P2: EN mode-e category label English default (Admin-set Bengali label
    thakle BN mode-e setai dekhabe; EN-er jonno Admin-er alada label nei). */
 function catLabel(id){ if(ANBO_LANG === "en" && CAT_LABELS_EN[id]) return CAT_LABELS_EN[id]; var c = window.__anboPlatformSettings; if(c && c.catLabels && c.catLabels[id]) return c.catLabels[id]; if(CAT_SETTING_DEFAULTS[id]) return CAT_SETTING_DEFAULTS[id]; var cc = CAT(id); return cc ? cc.label : id; }
@@ -5157,15 +5193,18 @@ function renderHeroStage(){
   var rest = live.filter(function(p){ return !heroIsDeal(p); });
   deals.sort(function(a,b){ var d = (b.megaDeal ? 1 : 0) - (a.megaDeal ? 1 : 0); if(d) return d; return (b.createdAt || 0) - (a.createdAt || 0); });
   rest.sort(function(a,b){ return (b.createdAt || 0) - (a.createdAt || 0); });
-  var picks = deals.concat(rest).slice(0, 7);
+  var picks = deals.concat(rest).slice(0, 5);
   var end = heroCampaignEnd();
   var today = new Date(); today.setHours(0, 0, 0, 0);
   var sig = picks.map(function(p){ return String(p.id); }).join("|") + "#" + ANBO_LANG + "#" + (end ? end.getTime() : 0) + "#" + today.getTime();
   if(sig === __heroStageSig) return;
   __heroStageSig = sig;
   if(!picks.length){ box.classList.remove("on"); box.innerHTML = ""; fb.style.display = ""; return; }
-  var slotIdx = {1:[4], 2:[0,6], 3:[0,4,6], 4:[0,2,5,6], 5:[0,2,4,5,6], 6:[0,1,3,4,5,6], 7:[0,1,2,3,4,5,6]}[picks.length];
-  var slots = [{z:45, d:"0s"}, {z:85, d:"0.9s"}, {z:90, d:"1.7s"}, {z:60, d:"0.5s"}, {z:70, d:"1.3s"}, {z:55, d:"0.3s"}, {z:75, d:"1.1s"}];
+  /* 5-card 2-row staggered layout (2026-11-29): row 1 = sl0/sl1/sl2,
+     row 2 = sl3/sl4 (sl4 = big card). Fewer picks scatter diagonally
+     instead of leaving a half-empty row. */
+  var slotIdx = {1:[1], 2:[0,4], 3:[0,2,4], 4:[0,2,3,4], 5:[0,1,2,3,4]}[picks.length];
+  var slots = [{z:45, d:"0s"}, {z:85, d:"0.9s"}, {z:90, d:"1.7s"}, {z:60, d:"0.5s"}, {z:70, d:"1.3s"}];
   var html = picks.map(function(p, i){
     var si = slotIdx[i], sl = slots[si];
     var off = offPct(p);
@@ -5263,7 +5302,7 @@ window.anboSupabaseNotice = anboSupabaseNotice;
 function anboCatSlug(v){
   var s = String(v==null?"":v).toLowerCase().trim();
   if(!s) return "electronics";
-  var map = { "electronics":"electronics", "fashion":"fashion", "shoesbags":"shoesbags", "shoes & bags":"shoesbags", "shoes":"shoesbags", "bags":"shoesbags", "home":"home", "home & kitchen":"home", "home & living":"home", "home and kitchen":"home", "beauty":"beauty", "grocery":"grocery", "groceries":"grocery", "sports":"sports", "flash":"flash" };
+  var map = { "electronics":"electronics", "mobile & accessories":"mobile", "mobile":"mobile", "fashion":"fashion", "shoesbags":"shoesbags", "shoes & bags":"shoesbags", "shoes":"shoesbags", "bags":"shoesbags", "home":"home", "home & kitchen":"home", "home & living":"home", "home and kitchen":"home", "home and living":"home", "beauty":"beauty", "grocery":"grocery", "groceries":"grocery", "sports":"sports", "kids & babies":"kids", "kids":"kids", "health & care":"health", "health":"health", "jewellery & watches":"jewellery", "jewellery":"jewellery", "jewelry & watches":"jewellery", "jewelry":"jewellery", "automotive":"automotive", "books & stationery":"books", "books":"books", "toys & games":"toys", "toys":"toys", "flash":"flash" };
   if(map[s]) return map[s];
   var hit = CATS.filter(function(c){ return c.id===s; })[0];
   return hit ? hit.id : "electronics";
@@ -5510,22 +5549,14 @@ var ANBOBD_DB = {
       try{
         var r = await sb.from("public_settings").select("key,value");
         if(!r.error && r.data){ r.data.forEach(function(row){ var v=row.value; try{ v=JSON.parse(row.value); }catch(e){} dbKeys[row.key]=true; if(row.key==="platform_bkash_number" && typeof v==="string" && v) out.bkash=v; if(row.key==="platform_nagad_number" && typeof v==="string" && v) out.nagad=v; if(row.key==="platform_rocket_number" && typeof v==="string" && v) out.rocket=v; if(row.key==="hero_title" && typeof v==="string") out.heroTitle=v; if(row.key==="hero_sub" && typeof v==="string") out.heroLead=v; if(row.key==="loyalty_per_100" && !isNaN(+v)) out.loyaltyPer100=+v; if(row.key==="loyalty_redeem_points" && !isNaN(+v)) out.loyaltyRedeemPoints=+v; if(row.key==="loyalty_redeem_value" && !isNaN(+v)) out.loyaltyRedeemValue=+v; if(row.key==="delivery_dhaka_fee" && !isNaN(+v)) out.dhakaFee=+v; if(row.key==="delivery_outside_fee" && !isNaN(+v)) out.outsideFee=+v; if(row.key==="free_delivery_threshold" && !isNaN(+v)) out.freeThreshold=+v; if(row.key==="free_delivery_mode" && (v==="dhaka"||v==="nationwide")) out.freeMode=v; if(row.key==="payment_cod_enabled") out.payCod=toBool(v,true); if(row.key==="payment_bkash_enabled") out.payBkash=toBool(v,true); if(row.key==="payment_nagad_enabled") out.payNagad=toBool(v,true); if(row.key==="payment_rocket_enabled") out.payRocket=toBool(v,true); if(row.key==="payment_card_enabled") out.payCard=toBool(v,false); if(row.key==="flash_sale_enabled") out.flashSale=toBool(v,true); if(row.key==="returns_enabled") out.returnsOn=toBool(v,true); if(row.key==="banner_mega_enabled") out.bannerMega=toBool(v,true); if(row.key==="banner_free_delivery_enabled") out.bannerFreeDel=toBool(v,true); if(row.key==="banner_new_seller_enabled") out.bannerNewSeller=toBool(v,false); if(row.key==="return_window_days" && !isNaN(+v)) out.returnWindow=+v; if(row.key==="mega_stacking_allowed") out.megaStacking=toBool(v,false); if(row.key==="mega_campaign_1_end" && typeof v==="string" && v) out.campaignEnd=v;
-        /* P1: category settings — 14 key (7 label + 7 enabled), Admin-er sathe
-           contract. Label khali string hole default thake; enabled na thakle true. */
-        if(row.key==="category_electronics_label" && typeof v==="string" && v) out.catLabels.electronics=v;
-        if(row.key==="category_fashion_label" && typeof v==="string" && v) out.catLabels.fashion=v;
-        if(row.key==="category_shoes_bags_label" && typeof v==="string" && v) out.catLabels.shoesbags=v;
-        if(row.key==="category_home_kitchen_label" && typeof v==="string" && v) out.catLabels.home=v;
-        if(row.key==="category_beauty_label" && typeof v==="string" && v) out.catLabels.beauty=v;
-        if(row.key==="category_grocery_label" && typeof v==="string" && v) out.catLabels.grocery=v;
-        if(row.key==="category_sports_label" && typeof v==="string" && v) out.catLabels.sports=v;
-        if(row.key==="category_electronics_enabled") out.catEnabled.electronics=toBool(v,true);
-        if(row.key==="category_fashion_enabled") out.catEnabled.fashion=toBool(v,true);
-        if(row.key==="category_shoes_bags_enabled") out.catEnabled.shoesbags=toBool(v,true);
-        if(row.key==="category_home_kitchen_enabled") out.catEnabled.home=toBool(v,true);
-        if(row.key==="category_beauty_enabled") out.catEnabled.beauty=toBool(v,true);
-        if(row.key==="category_grocery_enabled") out.catEnabled.grocery=toBool(v,true);
-        if(row.key==="category_sports_enabled") out.catEnabled.sports=toBool(v,true);
+        /* P1: category settings — category_<key-slug>_label / _enabled,
+           Admin-er sathe contract. Label khali string hole default thake;
+           enabled na thakle true. Generic regex: notun category (Admin
+           Categories panel theke) nije thekei kaj kore — key slug
+           CAT_KEY_SLUGS diye category slug-e mape (shoes_bags→shoesbags,
+           home_kitchen→home); ek-shobdo slug nijei slug. */
+        var cm = String(row.key||"").match(/^category_([a-z0-9_]+)_(label|enabled)$/);
+        if(cm){ var cslug = CAT_KEY_SLUGS[cm[1]] || cm[1]; if(cm[2]==="label" && typeof v==="string" && v) out.catLabels[cslug]=v; if(cm[2]==="enabled") out.catEnabled[cslug]=toBool(v,true); }
         /* P2 (2026-11-23): delivery zones — Admin contract: delivery_zone_<district-slug>_fee (number). Na thakle default fee. */
         var zm = String(row.key||"").match(/^delivery_zone_(.+)_fee$/);
         if(zm && !isNaN(+v)) out.zoneFees[zm[1]] = +v;
@@ -5594,6 +5625,15 @@ var ANBOBD_DB = {
         }
       }
     }catch(e){ anboDbErr("পণ্যের তালিকা অনলাইন থেকে লোড করা যায়নি", e); } })(),
+    /* Categories (2026-11-29): DB categories table theke tile list ase —
+       Admin Categories panel-e ja banano/bodlano hoy, tai live dekhay.
+       Table na thakle (SQL ekhono choleni) ba read fail hole built-in 14
+       thekei jay — tile kokhono khali hoy na. */
+    (async function(){ try{
+      var cr = await sb.from('categories').select('slug,name_bn,name_en,icon,commission_rate,sort_order,is_active').eq('is_active', true).order('sort_order', {ascending:true});
+      if(cr.error) throw cr.error;
+      if(cr.data && cr.data.length) applyDbCategories(cr.data);
+    }catch(e){ /* categories table nei / offline — built-in 14 thakbe */ } })(),
     /* coupons — DB row hardcoded platform voucher-er PORIPUROK, bodli na.
        P3 fix (2026-11-23): age DB-te ekta row thaklei hardcoded ANBO10 /
        MEGA150 / NEW200 / FREEDEL store theke muche jeto — collected list-e
