@@ -931,7 +931,7 @@ function storedItemDisplay(o, idx, pair){
   var sku = (p && p.sku) || (det && det.sku) || (key ? String(key) : "");
   var unitPrice = (det && det.unitPrice != null) ? det.unitPrice : (p ? p.price : null);
   var lineTotal = (det && det.lineTotal != null) ? det.lineTotal : (unitPrice != null ? unitPrice * qty : (p ? p.price * qty : 0));
-  return { product: p, name: name, sku: sku, qty: qty, unitPrice: unitPrice, lineTotal: lineTotal, sellerId: det ? det.sellerId : null, deliveryLabel: det ? det.deliveryLabel : null };
+  return { product: p, name: name, sku: sku, qty: qty, unitPrice: unitPrice, lineTotal: lineTotal, sellerId: det ? det.sellerId : null, deliveryLabel: det ? cleanDelLabel(det.deliveryLabel) : null };
 }
 function sbDateLabel(v){
   if (!v) return "—";
@@ -3420,6 +3420,24 @@ function sbUploadAdminImage(file){
 }
 /* Pack label: "500 g · Jar" — shudhu ja set kora ache tai dekhay; khali thakle "" (kichu dekhabe na). */
 function packLabel(p){ if(!p) return ""; var parts=[]; if(p.packSize!=null && p.packSize!=="" && +p.packSize>0){ parts.push(String(p.packSize)+(p.unit?" "+p.unit:"")); } else if(p.unit){ parts.push(p.unit); } if(p.packaging){ parts.push(p.packaging); } return parts.join(" · "); }
+/* Delivery time options (2026-11-29): preset dropdown instead of free text —
+   sellers used to type bare numbers ("48-120", "3-4") with no unit. Stored
+   values never carry the word "ডেলিভারি" (the render adds its own prefix);
+   "custom" keeps a free-text escape hatch. Legacy saved values that match
+   no preset are never lost: they open as custom, prefilled. */
+var DELIVERY_PRESETS = ["1–2 দিন","2–3 দিন","3–4 দিন","4–5 দিন","5–7 দিন","7–10 দিন","10–15 দিন"];
+function delLabelIsPreset(v){ return DELIVERY_PRESETS.indexOf(String(v||"").trim()) >= 0; }
+function delLabelOptions(saved){
+  var s = String(saved||"").trim();
+  var o = '<option value=""' + (s==="" ? " selected" : "") + '>খালি রাখুন — স্বাভাবিক ডেলিভারি দেখাবে</option>';
+  DELIVERY_PRESETS.forEach(function(v){ o += '<option value="'+v+'"' + (s===v ? " selected" : "") + '>'+v+'</option>'; });
+  o += '<option value="custom"' + ((s!=="" && !delLabelIsPreset(s)) ? " selected" : "") + '>নিজের মতো লিখুন</option>';
+  return o;
+}
+function delLabelRead(){ var sel = document.getElementById("peDelLabelSel"); if(!sel) return ""; if(sel.value === "custom"){ var c = document.getElementById("peDelLabelCustom"); return c ? c.value.trim() : ""; } return sel.value; }
+function delLabelSyncCustom(){ var sel = document.getElementById("peDelLabelSel"), c = document.getElementById("peDelLabelCustom"); if(!sel || !c) return; c.style.display = sel.value === "custom" ? "block" : "none"; }
+/* Strip a leading "ডেলিভারি" from a saved label before display (see index.html). */
+function cleanDelLabel(s){ if(s==null) return null; s = String(s).trim(); s = s.replace(/^(ডেলিভারি|Delivery)\s*[:\-–—]?\s*/i, ""); s = s.trim(); return s ? s : null; }
 function openProductEdit(pid){
   /* P1-23 (2026-11-26): product edit — price (SA/Manager) ba stock
      (SA/Manager/Warehouse) role lagbe; Support/Order Manager modal-i
@@ -3431,6 +3449,9 @@ function openProductEdit(pid){
   var old = document.getElementById("prodEditWrap"); if (old) old.remove();
   var wrap = document.createElement("div");
   wrap.className = "modal-wrap show"; wrap.id = "prodEditWrap";
+  /* Delivery label: preset dropdown; a legacy saved value opens as custom, prefilled. */
+  var _dlSaved = String(p.deliveryLabel || "").trim();
+  var _dlCustom = _dlSaved !== "" && !delLabelIsPreset(_dlSaved);
   wrap.innerHTML = '<div class="modal" style="max-width:560px">'
     + '<h3 style="margin-top:0">✏️ Edit product — ' + esc(p.name) + '</h3>'
     + '<p class="hint" style="margin-top:0">Status: <b>' + esc(p.status || "") + '</b> (ekhane bodlabe na — Approve/Reject moderation theke hobe) · Sold: <b>' + (p.sold || 0) + '</b> (read-only) · SKU: ' + esc(p.sku || "") + ' · পরিমাণ: <b>' + esc(packLabel(p) || "—") + '</b></p>'
@@ -3441,7 +3462,7 @@ function openProductEdit(pid){
     + '<div class="field"><label>Stock</label><input id="peStock" type="number" min="0" value="' + p.stock + '" /></div></div>'
     + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.8rem"><div class="field"><label>পরিমাণ (Pack size)</label><input id="pePackSize" type="number" min="0" step="any" value="' + (p.packSize != null && p.packSize !== "" ? p.packSize : "") + '" placeholder="e.g. 500" /></div><div class="field"><label>একক (Unit)</label><select id="peUnit">' + ["", "g", "kg", "ml", "L", "pcs"].map(function(u){ return '<option value="' + u + '"' + (String(p.unit || "") === u ? " selected" : "") + '>' + (u === "" ? "— একক বাছুন —" : (u === "pcs" ? "pcs (পিস)" : u)) + '</option>'; }).join("") + '</select></div><div class="field"><label>প্যাকেজিং (Packaging)</label><select id="pePack">' + ["", "Jar", "Bottle", "Packet", "Box", "Piece", "Other"].map(function(k){ return '<option value="' + k + '"' + (String(p.packaging || "") === k ? " selected" : "") + '>' + (k === "" ? "— প্যাকেজিং বাছুন —" : k) + '</option>'; }).join("") + '</select></div></div>'
     + '<div class="field"><label>Product description</label><textarea id="peDesc" rows="3" style="width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px">' + esc(p.desc || "") + '</textarea></div>'
-    + '<div class="field"><label>ডেলিভারি সময় (ঐচ্ছিক)</label><input id="peDelLabel" value="' + esc(p.deliveryLabel || "") + '" placeholder="e.g. ডেলিভারি 2–3 দিন — খালি রাখলে স্বাভাবিক ডেলিভারি দেখাবে" /></div>'
+    + '<div class="field"><label>ডেলিভারি সময় (ঐচ্ছিক)</label><select id="peDelLabelSel">' + delLabelOptions(_dlSaved) + '</select><input id="peDelLabelCustom" value="' + esc(_dlCustom ? _dlSaved : "") + '" placeholder="যেমন: 5–6 দিন" style="margin-top:.5rem;display:' + (_dlCustom ? "block" : "none") + '" /></div>'
     + '<div class="field"><label>Product images (prothom ta primary)</label><input id="peImages" type="file" accept="image/jpeg,image/png,image/webp" multiple /><div class="hint">Sorbochcho 5 ta chhobi, prottekta sorbochcho 2MB. Notun chhobi na dile ager chhobi-i thakbe.</div><div id="peImgGrid" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div></div>'
     + '<p class="err" id="peErr" style="color:#dc2626;font-size:.88rem"></p>'
     + '<div style="display:flex;gap:.6rem;justify-content:flex-end"><button class="btn ghost" id="peCancel" type="button">Cancel</button><button class="btn" id="peSave" type="button">Save changes</button></div>'
@@ -3454,7 +3475,7 @@ function openProductEdit(pid){
      Inputs are disabled here (UI); the save-time check is the real
      enforcement (below). */
   if (!canDo("product_price")){
-    ["pePrice", "peOld", "peImages", "peName", "peCat", "pePackSize", "peUnit", "pePack", "peDesc", "peDelLabel"].forEach(function(id){ var el2 = document.getElementById(id); if (el2) el2.disabled = true; });
+    ["pePrice", "peOld", "peImages", "peName", "peCat", "pePackSize", "peUnit", "pePack", "peDesc", "peDelLabelSel", "peDelLabelCustom"].forEach(function(id){ var el2 = document.getElementById(id); if (el2) el2.disabled = true; });
   }
   var imgItems = (p.images || []).map(function(u){ return { kind: "url", url: u }; });
   function renderPeImgs(){
@@ -3484,6 +3505,7 @@ function openProductEdit(pid){
   function closePe(){ wrap.remove(); }
   wrap.addEventListener("click", function(e){ if (e.target === wrap) closePe(); });
   document.getElementById("peCancel").addEventListener("click", closePe);
+  document.getElementById("peDelLabelSel").addEventListener("change", delLabelSyncCustom);
   document.getElementById("peSave").addEventListener("click", async function(){
     var errEl = document.getElementById("peErr");
     var name = document.getElementById("peName").value.trim();
@@ -3492,7 +3514,7 @@ function openProductEdit(pid){
     var oldP = +document.getElementById("peOld").value || null;
     var stock = +document.getElementById("peStock").value;
     var desc = document.getElementById("peDesc").value.trim();
-    var peDelLabelVal = document.getElementById("peDelLabel").value.trim();
+    var peDelLabelVal = delLabelRead();
     var pePackSizeVal = document.getElementById("pePackSize").value.trim();
     var pePackUnitVal = document.getElementById("peUnit").value;
     var pePackVal = document.getElementById("pePack").value;
