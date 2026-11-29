@@ -2,7 +2,9 @@
    /product?id=<uuid> hits this Edge Function via the vercel.json rewrite.
    It fetches the static product.html, looks the product up in Supabase
    (anon key from Vercel env — NEVER committed), and injects per-product
-   og:title / og:description / og:image / og:url + <title> + meta description.
+   og:title / og:description / og:image / og:url + <title> + meta description
+   + Twitter card tags (twitter:card/title/description/image).
+   og:url handling: inserts og:url after og:image if absent, else replaces it.
    ANY failure (no id, no env, DB error, product not live) returns the static
    page unchanged — the product page never breaks because of this function. */
 
@@ -68,6 +70,21 @@ export default async function handler(req) {
     }
     html = html.replace(/<title>[^<]*<\/title>/, "<title>" + esc(title) + "</title>");
     html = html.replace(/<meta name="description"[^>]*>/, '<meta name="description" content="' + esc(desc) + '" />');
+    /* Twitter card tags (SEO-M2): insert after og:url if absent, else replace. */
+    var tw = [
+      '<meta name="twitter:card" content="summary_large_image" />',
+      '<meta name="twitter:title" content="' + esc(title) + '" />',
+      '<meta name="twitter:description" content="' + esc(desc) + '" />',
+      '<meta name="twitter:image" content="' + esc(img) + '" />'
+    ].join("\n");
+    if (!/name="twitter:card"/.test(html)) {
+      html = html.replace(/<meta property="og:url"[^>]*>/, function (m) { return m + "\n" + tw; });
+    } else {
+      html = html.replace(/<meta name="twitter:card"[^>]*>/, '<meta name="twitter:card" content="summary_large_image" />');
+      html = html.replace(/<meta name="twitter:title"[^>]*>/, '<meta name="twitter:title" content="' + esc(title) + '" />');
+      html = html.replace(/<meta name="twitter:description"[^>]*>/, '<meta name="twitter:description" content="' + esc(desc) + '" />');
+      html = html.replace(/<meta name="twitter:image"[^>]*>/, '<meta name="twitter:image" content="' + esc(img) + '" />');
+    }
     return new Response(html, { headers: { ...headers, "Cache-Control": "public, s-maxage=300, stale-while-revalidate=60" } });
   } catch (e) {
     return staticResp();
