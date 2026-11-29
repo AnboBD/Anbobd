@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="robots" content="noindex, nofollow" /> <!-- SEO-M3 (2026-11-29): Seller Center must not be indexed -->
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>AnboBD Seller Center</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -274,7 +275,7 @@
       .yes{color:var(--brand);font-weight:800}.nope{color:var(--muted)}
 
       /* modal & drawer */
-      .overlay{position:fixed;inset:0;background:rgba(8,20,14,.55);z-index:80;display:flex;align-items:flex-end;justify-content:center;padding:0}
+      .overlay{position:fixed;inset:0;background:rgba(8,20,14,.55);z-index:120;display:flex;align-items:flex-end;justify-content:center;padding:0} /* 2026-11-29: modal ABOVE the order drawer (drawer-wrap z-80, later in DOM) — else the first Cancel click hits the drawer backdrop and only closes the drawer */
       .modal{background:var(--surface);width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;border-radius:20px 20px 0 0;padding:1.5rem;animation:up .25s ease}
       @media(min-width:640px){.overlay{align-items:center;padding:1rem}.modal{border-radius:20px}}
       @keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
@@ -480,9 +481,9 @@
           <div class="field">
             <label for="regCat">প্রধান ক্যাটাগরি (আবশ্যক)</label>
             <select id="regCat">
-              <option>Fashion</option><option>Electronics</option><option>Home &amp; Living</option>
-              <option>Beauty</option><option>Grocery</option><option>Sports</option>
-            </select>
+              <option>Electronics</option><option>Mobile &amp; Accessories</option><option>Fashion</option><option>Shoes &amp; Bags</option><option>Home &amp; Kitchen</option><option>Beauty</option><option>Grocery</option>
+              <option>Sports</option><option>Kids &amp; Babies</option><option>Health &amp; Care</option><option>Jewellery &amp; Watches</option><option>Automotive</option><option>Books &amp; Stationery</option><option>Toys &amp; Games</option>
+            </select> <!-- COMP-L1 (2026-11-29): static fallback = all 14, fillRegCat runtime-er moto (retired "Home & Living" sorano) -->
           </div>
           <div class="field">
             <label for="regDistrict">জেলা (আবশ্যক)</label>
@@ -645,6 +646,7 @@
         <button data-view="products" type="button"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>My Products</button>
         <button data-view="orders" type="button"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12l1 5H5L6 3z"/><path d="M5 8h14v13H5z"/><path d="M9 12h6"/></svg>My Orders<span class="pill hidden" id="pendingPill">0</span></button>
         <button data-view="reviews" type="button"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>Reviews</button>
+        <button data-view="messages" type="button"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>Messages<span class="pill hidden" id="msgPill">0</span></button> <!-- 2026-11-29: Messages section — 12th sidebar item; pill = reply-baki thread count -->
         <button data-view="coupons" type="button"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V5a2 2 0 0 1 2-2h4l10 10v4a2 2 0 0 1-2 2H7L3 15V9z" transform="rotate(90 12 12)"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M13 13l3 3M16 13l-3 3"/></svg>Shop Coupons<span class="pill hidden" id="couponPill" style="background:var(--brand)">0 Live</span></button>
         <button data-view="returns" type="button"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>Returns &amp; Refunds<span class="pill hidden" id="returnPill">0</span></button>
         <button data-view="campaigns" type="button"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l14-6v14L3 13v-2z"/><path d="M7 13v5a2 2 0 0 0 4 0v-4M17 8a4 4 0 0 1 0 8"/></svg>Mega Sale &amp; Campaigns<span class="pill hidden" id="campPill">0</span></button>
@@ -759,6 +761,7 @@
             <option value="">All status</option><option>Active</option><option>Paused</option><option>Pending Approval</option><option>Rejected</option>
           </select>
           <div class="spacer" style="flex:1"></div>
+          <button class="btn ghost" id="refreshProductsBtn" type="button">⟳ Refresh</button>
           <button class="btn ghost" id="exportProductsBtn" type="button">Export CSV</button>
           <button class="btn ghost" id="importProductsBtn" type="button">Import CSV</button>
           <button class="btn" id="addProductBtn" type="button">+ Add Product</button>
@@ -850,6 +853,30 @@
         </div>
       </section>
 
+      <!-- MESSAGES (2026-11-29): customer_messages — Admin path-er mirror -->
+      <section id="view-messages" class="hidden">
+        <div class="alert-strip" style="background:var(--brand-soft);border-color:var(--brand)">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <div><b>Customer message:</b> Customer Account → Messages theke ja pathay, setai ekhane thread hisebe dekhabe — reply dile customer Account → Messages e dekhte pabe. Kono SMS/email jabe na.</div>
+        </div>
+        <div style="display:flex;gap:.6rem;align-items:center;margin-bottom:1rem"><button class="btn ghost" id="msgRefreshBtn" type="button">⟳ Refresh</button><span class="hint" id="msgStatus"></span></div>
+        <div class="cols-2">
+          <div class="card">
+            <h3>Customers</h3>
+            <div class="csub">Apnar shop e order kora customer der message thread</div>
+            <div id="msgThreadList"></div>
+          </div>
+          <div class="card">
+            <h3 id="msgThreadTitle">Thread beche nin</h3>
+            <div id="msgThreadView"></div>
+            <div id="msgReplyBox" class="hidden">
+              <div class="field" style="margin-top:.8rem"><label for="msgReplyText">Reply likhun</label><textarea id="msgReplyText" rows="3" placeholder="Customer ke likhun…" style="width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px"></textarea></div>
+              <div style="display:flex;gap:.6rem;align-items:center"><button class="btn" id="msgSendBtn" type="button">📩 Reply pathan</button><span class="hint" id="msgSendNote"></span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- COUPONS -->
       <section id="view-coupons" class="hidden">
         <div class="alert-strip" style="background:var(--brand-soft);border-color:var(--brand)">
@@ -890,7 +917,7 @@
       <section id="view-returns" class="hidden">
         <div class="alert-strip" style="background:var(--brand-soft);border-color:var(--brand)">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg>
-          <div><b>Sudhu apnar shop-er return:</b> Customer return chaile request ekhane asbe. Accept korle refund amount <b>apnar wallet theke</b> adjust hobe ar Admin ke auto notify kora hobe. Reject korle karon soho Admin review te jabe. Onno seller-er return ekhane dekhabe na.</div>
+          <div><b>Sudhu apnar shop-er return:</b> Customer return chaile request ekhane asbe. Accept korle sudhu apnar earning-er ongsho (seller deduction) <b>apnar wallet theke</b> adjust hobe — delivery fee ar commission apnar ghare jabe na — ar Admin ke auto notify kora hobe. Reject korle karon soho Admin review te jabe. Onno seller-er return ekhane dekhabe na.</div>
         </div>
         <div class="grid-stats" id="returnStats" style="grid-template-columns:repeat(3,1fr)"></div>
         <div id="returnList"></div>
@@ -1037,7 +1064,16 @@
           <div class="field"><label for="setFreeDeliveryThreshold">Free delivery threshold (৳) — khali mane platform default</label><input id="setFreeDeliveryThreshold" type="number" min="0" step="1" placeholder="e.g. 1500" /></div>
           <p class="err" id="deliveryErr"></p>
           <div id="deliveryNote" class="hint"></div>
+          <p class="hint">Admin-o apnar delivery fee override bodlate pare — Admin bodlale ekhane sei value dekhabe.</p>
           <button class="btn" type="button" id="saveDeliveryBtn">Save Delivery Settings</button>
+        </div>
+        <div class="card" style="margin-top:1rem">
+          <h3>Cash on Delivery (COD)</h3>
+          <div class="csub">COD on thakle customer apnar shop er product Cash on Delivery te kinte parbe — off korle checkout e COD option dekhabe na</div>
+          <button class="btn ghost" id="codToggleBtn" type="button">Cash on Delivery (COD): On</button>
+          <p class="err" id="codErr"></p>
+          <div id="codNote" class="hint"></div>
+          <p class="hint">Admin-o ei COD setting bodlate pare — Admin bodlale ekhane sathe sathe sei value dekhabe.</p>
         </div>
         <div class="card" style="margin-top:1rem">
           <h3>Notification preferences</h3>
@@ -1195,11 +1231,13 @@
   /* P1 (2026-11-23): campaign dates come from the Admin settings table
      (keys mega_campaign_<1..3>_<name|start|end|min_discount> — same key
      names the Admin panel writes). Defaults below apply until Admin sets
-     dates; empty dates are shown honestly as "Admin date dey ni". */
+     dates; Admin settings na thakle default = current campaign window
+     (Mega Sale 25–30 Nov 2026, 2026-11-29 fix); khali date thakle
+     "Admin date dey ni" dekhay. */
   var CAMPAIGN_TYPES = [
-    { name:"Mega Sale", minDisc:20, start:"", end:"", color:"#d64545", note:"Homepage hero, push notification ar Flash Sale slot soho sobcheye boro campaign format." },
-    { name:"Mega Discount", minDisc:15, start:"", end:"", color:"#e8862e", note:"Category page er top banner ar “Mega Discount” badge pabe approved product." },
-    { name:"Daily Flash Sale", minDisc:25, start:"", end:"", color:"#7c4dff", note:"Limited-time flash slot — stock limited, price sobcheye kom hote hobe." }
+    { name:"Mega Sale", minDisc:20, start:"2026-11-25", end:"2026-11-30", color:"#d64545", note:"Homepage hero, push notification ar Flash Sale slot soho sobcheye boro campaign format." }, /* 2026-11-29: default = current campaign window 25-30 Nov 2026; Admin settings ele setai override kore */
+    { name:"Mega Discount", minDisc:15, start:"2026-11-25", end:"2026-11-30", color:"#e8862e", note:"Category page er top banner ar “Mega Discount” badge pabe approved product." }, /* 2026-11-29: default = current campaign window 25-30 Nov 2026 */
+    { name:"Daily Flash Sale", minDisc:25, start:"2026-11-25", end:"2026-11-30", color:"#7c4dff", note:"Limited-time flash slot — stock limited, price sobcheye kom hote hobe." } /* 2026-11-29: default = current campaign window 25-30 Nov 2026 */
   ];
   /* P1 (2026-11-23): Admin-controlled settings read via the public anon
      select on the settings table (same pattern as the storefront). */
@@ -1225,7 +1263,7 @@
         if (m) {
           var cp = CAMPAIGN_TYPES[+m[1] - 1]; if (!cp) return;
           if (m[2] === "min_discount") { if (!isNaN(+v) && +v > 0) cp.minDisc = +v; }
-          else if (typeof v === "string") cp[m[2]] = v;
+          else if (typeof v === "string" && v) cp[m[2]] = v; /* 2026-11-29: khali Admin value default window muche dite parbe na */
         }
       });
       renderCampaigns(); renderPayouts();
@@ -1389,7 +1427,11 @@
     /* Accepted ar Refunded — dutoi wallet theke kata: Admin refund
        kore dile (DB status "refunded") sei takao pending clearance /
        balance theke bad jay, Admin Finance er hisaber sathe mile. */
-    (s.returns || []).forEach(function(r){ if (r.status === "Return Accepted" || r.status === "Return Refunded") refunds += Number(r.amount || 0); });
+    /* FIX2-2026-11-30: wallet theke sudhu SELLER deduction kate (returned
+       line-er earning share) — customer refund-er puro amount na; delivery
+       fee + commission seller-er ghare jay na. seller_deduction column na
+       thakle (SQL ekhono aseni) ager moto r.amount kata hoy (fallback). */
+    (s.returns || []).forEach(function(r){ if (r.status === "Return Accepted" || r.status === "Return Refunded") { var sd = returnSellerDeduction(r); refunds += (sd != null ? sd : Number(r.amount || 0)); } });
     var fromPend = Math.min(pend, refunds);
     pend -= fromPend; bal = Math.max(0, bal - (refunds - fromPend));
     /* P1-10 (2026-11-26, corrected): payout row ekta reserve — requested /
@@ -1404,7 +1446,7 @@
   function orderItemsText(o){ return (o.items||[]).map(function(it){ var p=prodById(it.pid || it.product_id || it.productId); return p ? (p.name+" × "+(it.qty||1)) : (it.name ? (it.name+" × "+(it.qty||1)) : ""); }).filter(Boolean).join(", "); }
   function initials(name){ return String(name||"S").trim().split(/\s+/).map(function(w){return w[0];}).slice(0,2).join("").toUpperCase(); }
   function toast(msg){ var t=$("toast"); t.textContent=msg; t.classList.add("show"); setTimeout(function(){ t.classList.remove("show"); }, 3000); }
-  function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+  function esc(s){ return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); } /* SEC-L2 (2026-11-29): ' -> &#39; — single-quoted attribute sinks */
   function statusClass(s){ return "st-" + String(s).toLowerCase().replace(/\s/g,""); }
   function cleanText(v){ return String(v == null ? "" : v).replace(/[\u200B-\u200D\uFEFF]/g, "").trim(); }
   function maskAccount(acc){
@@ -1516,7 +1558,7 @@ function anboImageFileError(f){
   function mapProductRow(r){
     var st = String(r.status || "pending").toLowerCase();
     var imgs = (Array.isArray(r.images) && r.images.length) ? r.images.filter(function(u){ return !!u; }).slice() : (r.image_url ? [r.image_url] : []);
-    return { id: r.id, shop_id: r.shop_id, sellerId: r.shop_id, name: r.name || r.title || "", sku: r.sku || "", cat: r.category || r.cat || "", category: r.category || r.cat || "", desc: r.description || r.desc || "", price: Number(r.price || 0), oldPrice: r.old_price != null ? Number(r.old_price) : (r.oldPrice || null), stock: Number(r.stock || 0), sold: Number(r.sold || 0), status: st === "paused" ? "Paused" : "Active", approval: (st === "pending") ? "Pending Approval" : (st === "rejected" ? "Rejected" : "Approved"), images: imgs, imageUrl: imgs.length ? imgs[0] : (r.image_url || ""), packSize: (r.pack_size != null && r.pack_size !== "" ? Number(r.pack_size) : (r.packSize != null ? Number(r.packSize) : null)), unit: r.unit || r.pack_unit || "", packaging: r.packaging || "", variants: Array.isArray(r.variants) ? r.variants : [], saleStart: r.sale_start || "", saleEnd: r.sale_end || "", deliveryLabel: (r.delivery_label || r.deliveryLabel || "") };
+    return { id: r.id, shop_id: r.shop_id, sellerId: r.shop_id, name: r.name || r.title || "", sku: r.sku || "", cat: r.category || r.cat || "", category: r.category || r.cat || "", desc: r.description || r.desc || "", price: Number(r.price || 0), oldPrice: r.old_price != null ? Number(r.old_price) : (r.oldPrice || null), stock: Number(r.stock != null ? r.stock : (r.stock_qty != null ? r.stock_qty : 0)), sold: Number(r.sold != null ? r.sold : (r.sold_count != null ? r.sold_count : 0)), status: st === "paused" ? "Paused" : "Active", approval: (st === "pending") ? "Pending Approval" : (st === "rejected" ? "Rejected" : "Approved"), images: imgs, imageUrl: imgs.length ? imgs[0] : (r.image_url || ""), packSize: (r.pack_size != null && r.pack_size !== "" ? Number(r.pack_size) : (r.packSize != null ? Number(r.packSize) : null)), unit: r.unit || r.pack_unit || "", packaging: r.packaging || "", variants: Array.isArray(r.variants) ? r.variants : [], saleStart: r.sale_start || "", saleEnd: r.sale_end || "", megaDeal: !!(r.mega_deal || r.megaDeal), deliveryLabel: (r.delivery_label || r.deliveryLabel || "") };
   }
   /* Pack label: "500 g · Jar" — shudhu ja set kora ache tai dekhay; khali thakle "" (kichu dekhabe na). */
   function packLabel(p){ if(!p) return ""; var parts=[]; if(p.packSize != null && p.packSize !== "" && +p.packSize > 0){ parts.push(String(p.packSize) + (p.unit ? " " + p.unit : "")); } else if(p.unit){ parts.push(p.unit); } if(p.packaging){ parts.push(p.packaging); } return parts.join(" · "); }
@@ -1557,17 +1599,16 @@ function anboImageFileError(f){
      category list hisabe thake, ar tar value gulo ei rate er sathe milano. */
   function adminCatRate(cat){
     /* Categories (2026-11-29): DB categories table-er rate age — Admin
-       Categories panel-e bodlale ekhanei mile. Na pele niche hardcoded
-       keyword logic (ager motoi), tarpor global defaultCommission. */
+       Categories panel-e bodlale ekhanei mile. Na pele niche
+       COMMISSION map, tarpor global defaultCommission — keyword logic
+       MON-L3 (2026-11-29) te sorano hoyeche. */
     var slug = sellerCatSlug(cat);
     if (slug && SELLER_CAT_RATES && SELLER_CAT_RATES[slug] != null) return SELLER_CAT_RATES[slug];
-    var k = String(cat || "").toLowerCase().replace(/[^a-z]/g, "");
-    if (k.indexOf("grocer") > -1) return 8;
-    if (k.indexOf("electronic") > -1) return 10;
-    if (k.indexOf("fashion") > -1) return 12;
-    if (k.indexOf("home") > -1) return 10;
-    if (k.indexOf("beaut") > -1) return 10;
-    if (k.indexOf("shoe") > -1 || k.indexOf("bag") > -1) return 11;
+    /* MON-L3 (2026-11-29): keyword fallback REMOVED — 8 of 14 categories-er
+       kono keyword chilo na, segulo chupchap 10% e porto. Ekhon: DB
+       SELLER_CAT_RATES (upore check hoyeche) → hardcoded COMMISSION map
+       (display name diye) → Admin global default. Kokhono keyword noy. */
+    if (COMMISSION[cat] != null) return COMMISSION[cat];
     /* P2-36: ochena category te kono category rate noy — Admin er global
        default commission (settings.default_commission_percent, offline
        fallback 10). Age ekhane hardcoded 10 chilo; ekhon Admin global
@@ -1633,9 +1674,25 @@ function anboImageFileError(f){
   /* returns table eo status_label bole kono column nei (asol column:
      id, shop_id, order_id, refund_amount, reason, status, created_at) —
      tai status sorasori r.status theke map kora hoy. */
+  /* FIX2-2026-11-30 (refund policy, user decision 2026-11-30 00:02):
+     FULL return: customer refund = order total − delivery fee;
+     PARTIAL return: customer refund = max(0, Σ returned lineNet − delivery fee);
+     seller deduction = Σ returned lineEarning (returned line-er earning
+     share SUDHU — delivery fee / commission seller-er ghare jay na);
+     commission reversed = Σ returned lineCommission. DB row te hisab
+     kora seller_deduction / commission_reversed thakle setai bebohar hoy;
+     column ekhono na ashle (null) ager display (puro r.amount) chole —
+     returnSellerDeduction() dekhun. */
+  function returnSellerDeduction(r){ return (r && r.sellerDeduction != null && !isNaN(Number(r.sellerDeduction))) ? Number(r.sellerDeduction) : null; }
+  function parseReturnedLines(r){
+    var raw = r.returned_items || r.returned_lines || r.items || null;
+    if (typeof raw === "string") { try { raw = JSON.parse(raw); } catch(e){ return []; } }
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(function(ln){ return ln && typeof ln === "object"; });
+  }
   function mapReturnRow(r){
     var rst = String(r.status || "pending").toLowerCase();
-    return { id: String(r.id), shop_id: r.shop_id, orderId: String(r.order_id || r.sub_order_id || ""), pid: r.product_id || r.pid, qty: Number(r.qty || 1), customer: r.customer_name || r.customer || "", date: r.created_at ? fmtDate(r.created_at) : (r.date || ""), createdAt: r.created_at || "", reason: r.reason || "", rejectReason: r.reject_reason || "", refundMethod: r.refund_method || "", refundChannel: r.refund_channel || "", amount: Number(r.amount || r.refund_amount || 0), status: (rst === "accepted" || rst === "approved") ? "Return Accepted" : (rst === "rejected" ? "Return Rejected" : (rst === "refunded" ? "Return Refunded" : "Return Requested")) };
+    return { id: String(r.id), shop_id: r.shop_id, orderId: String(r.order_id || r.sub_order_id || ""), pid: r.product_id || r.pid, qty: Number(r.qty || 1), customer: r.customer_name || r.customer || "", date: r.created_at ? fmtDate(r.created_at) : (r.date || ""), createdAt: r.created_at || "", reason: r.reason || "", rejectReason: r.reject_reason || "", refundMethod: r.refund_method || "", refundChannel: r.refund_channel || "", amount: Number(r.amount || r.refund_amount || 0), status: (rst === "accepted" || rst === "approved") ? "Return Accepted" : (rst === "rejected" ? "Return Rejected" : (rst === "refunded" ? "Return Refunded" : "Return Requested")), /* FIX2-2026-11-30: seller-side refund hisab — column na thakle null (fallback) */ sellerDeduction: (r.seller_deduction != null && !isNaN(Number(r.seller_deduction)) ? Number(r.seller_deduction) : null), commissionReversed: (r.commission_reversed != null && !isNaN(Number(r.commission_reversed)) ? Number(r.commission_reversed) : null), returnType: (r.return_type ? String(r.return_type).toUpperCase() : ""), returnedLines: parseReturnedLines(r), deliveryFee: (r.delivery_fee != null && !isNaN(Number(r.delivery_fee)) ? Number(r.delivery_fee) : null) };
   }
   async function loadSellerDataFromSupabase(sellerObj){
     if (!supabaseConnected || !supabase || !sellerObj || !sellerObj.shopId) return;
@@ -1688,9 +1745,37 @@ function anboImageFileError(f){
       else DB_HAS.staffActivity = false;
     } catch(e){ DB_HAS.staffActivity = false; }
   }
+  /* FINAL-AUDIT stock/sold (2026-11-29) — ROOT CAUSE: product list sudhu
+     sign-in-er somoy ekbar load kora in-memory s.products array theke
+     render hoto; renderAll() sudhu oi stale array-i abar dekhato — kono
+     re-fetch, refresh button ba realtime chilo na. Tai Admin bumpSoldCounts
+     (confirm-e sold 0→9), RPC stock decrement (placement-e hunny 50→46) ar
+     staff stock edit — sob DB-te howar por-o khola tab-e purono value
+     (hunny stock 20 / sold 0, Sundarban 21 vs DB 20) dekhaito; ar ekta
+     local-only row (Khejur Gurer Sandesh — DB-te nei, offline create /
+     failed insert-er local unshift) phantom hisebe theke jeto. FIX:
+     Products view khulle + Refresh-e products select('*') diye notun kore
+     pora hoy — list tokhon DB truth (hunny stock 46 / sold 9, Sundarban
+     20); phantom row re-fetch-e muche jay, karon array bodle DB row ase.
+     Re-read fail hole purono list thake + honest toast — kokhono chupchap
+     stale render noy. */
+  var sellerProductsRefreshing = false;
+  async function refreshSellerProducts(){
+    var s = me(); if (!s || !supabaseConnected || !supabase || sellerProductsRefreshing) return false;
+    sellerProductsRefreshing = true;
+    try {
+      var pr = await supabase.from('products').select('*').eq('shop_id', s.shopId).order('created_at', { ascending: false });
+      if (pr.error) { toast("Product list refresh hoy ni — purono list dekhano hochhe."); return false; }
+      if (!pr.data) return false;
+      s.products = pr.data.map(mapProductRow);
+      renderAll();
+      return true;
+    } catch(e){ toast("Product list refresh hoy ni — network error · purono list dekhano hochhe."); return false; }
+    finally { sellerProductsRefreshing = false; }
+  }
   function sellerFromShopRow(profile, shop, authUser){
     var status = String(shop.status || "pending").toLowerCase();
-    return { id: authUser ? authUser.id : shop.owner_id, userId: authUser ? authUser.id : shop.owner_id, shopId: shop.id, owner: shop.payout_name || shop.owner_name || (profile && profile.full_name) || "", email: (profile && profile.email) || (authUser && authUser.email) || shop.email || "", phone: (profile && profile.phone) || shop.phone || "", shop: shop.name || shop.shop_name || "", category: shop.category || "Fashion", district: shop.district || "", address: shop.pickup_address || shop.address || "", desc: shop.description || "", payMethod: shop.payout_method || "bKash", payAccount: shop.payout_account || "", payName: shop.payout_name || "", bankName: shop.bank_name || "", bankBranch: shop.bank_branch || "", nid: shop.nid_number || "", tradeLicense: shop.trade_licence || shop.trade_license || "", nidCopyUrl: shop.nid_copy_url || "", tradeCopyUrl: shop.trade_licence_copy_url || "", status: status === "approved" ? "approved" : (status === "suspended" || status === "rejected" ? "suspended" : "pending"), appliedOn: shop.created_at || new Date().toISOString(), approvedOn: shop.approved_at || null, kycStatus: shop.kyc_status || "pending", vacation: !!shop.vacation, logoUrl: shop.logo_url || "", bannerUrl: shop.banner_url || "", slug: shop.slug || "", deliveryFee: (shop.delivery_fee != null ? Number(shop.delivery_fee) : null), freeDeliveryThreshold: (shop.free_delivery_threshold != null ? Number(shop.free_delivery_threshold) : null), notifPrefs: (shop.notif_prefs && typeof shop.notif_prefs === "object" && !Array.isArray(shop.notif_prefs)) ? shop.notif_prefs : {}, lowStockThreshold: (shop.low_stock_threshold != null ? Number(shop.low_stock_threshold) : 5), kycRerequest: shop.kyc_rerequest || null, hasDeliveryCols: ('delivery_fee' in shop), hasNotifPrefsCol: ('notif_prefs' in shop), hasLowStockCol: ('low_stock_threshold' in shop), hasKycRerequestCol: ('kyc_rerequest' in shop), hasBankCols: ('bank_name' in shop), balance: Number(shop.balance || 0), pendingClearance: Number(shop.pending_clearance || 0), products: [], orders: [], coupons: [], campSubs: [], returns: [], payouts: [], staff: [], reviews: [], staffActivity: [] };
+    return { id: authUser ? authUser.id : shop.owner_id, userId: authUser ? authUser.id : shop.owner_id, shopId: shop.id, owner: shop.payout_name || shop.owner_name || (profile && profile.full_name) || "", email: (profile && profile.email) || (authUser && authUser.email) || shop.email || "", phone: (profile && profile.phone) || shop.phone || "", shop: shop.name || shop.shop_name || "", category: shop.category || "Fashion", district: shop.district || "", address: shop.pickup_address || shop.address || "", desc: shop.description || "", payMethod: shop.payout_method || "bKash", payAccount: shop.payout_account || "", payName: shop.payout_name || "", bankName: shop.bank_name || "", bankBranch: shop.bank_branch || "", nid: shop.nid_number || "", tradeLicense: shop.trade_licence || shop.trade_license || "", nidCopyUrl: shop.nid_copy_url || "", tradeCopyUrl: shop.trade_licence_copy_url || "", status: status === "approved" ? "approved" : (status === "suspended" || status === "rejected" ? "suspended" : "pending"), appliedOn: shop.created_at || new Date().toISOString(), approvedOn: shop.approved_at || null, kycStatus: shop.kyc_status || "pending", vacation: !!shop.vacation, /* FIX2-2026-11-30: COD toggle — shops.cod_enabled, Admin-o eki field lekhe; column na thakle default ON */ codEnabled: (shop.cod_enabled != null ? !!shop.cod_enabled : true), hasCodCol: ('cod_enabled' in shop), logoUrl: shop.logo_url || "", bannerUrl: shop.banner_url || "", slug: shop.slug || "", deliveryFee: (shop.delivery_fee != null ? Number(shop.delivery_fee) : null), freeDeliveryThreshold: (shop.free_delivery_threshold != null ? Number(shop.free_delivery_threshold) : null), notifPrefs: (shop.notif_prefs && typeof shop.notif_prefs === "object" && !Array.isArray(shop.notif_prefs)) ? shop.notif_prefs : {}, lowStockThreshold: (shop.low_stock_threshold != null ? Number(shop.low_stock_threshold) : 5), kycRerequest: shop.kyc_rerequest || null, hasDeliveryCols: ('delivery_fee' in shop), hasNotifPrefsCol: ('notif_prefs' in shop), hasLowStockCol: ('low_stock_threshold' in shop), hasKycRerequestCol: ('kyc_rerequest' in shop), hasBankCols: ('bank_name' in shop), balance: Number(shop.balance || 0), pendingClearance: Number(shop.pending_clearance || 0), products: [], orders: [], coupons: [], campSubs: [], returns: [], payouts: [], staff: [], reviews: [], staffActivity: [] };
   }
   async function loadCurrentSellerFromSupabase(authUser){
     if (!supabaseConnected || !supabase || !authUser) return null;
@@ -1837,6 +1922,7 @@ function anboImageFileError(f){
     initSellerMfa(); sellerRefreshMfaStatus();
     refreshKycDocs();
     try { renderAll(); } catch (err) { /* render e somossa holeo panel khola thakbe */ }
+    loadSellerMessages(); /* Messages (2026-11-29): sidebar pill-er reply-baki count login thekei live thakbe */
     /* Staff gating (2026-11-24): logout → onno user hisebe sign-in korle
        ager view (currentView) ar section-visibility theke jeto — sidebar
        lock sudhu nav button-e kaj korto, tai staff Team & Staff page-ta
@@ -2309,6 +2395,8 @@ async function tryLoginInner(){
       nidCopyUrl: regNidDoc ? regNidDoc.name : "", tradeCopyUrl: regTradeDoc ? regTradeDoc.name : "",
       status: "pending", appliedOn: now.toISOString(), approvedOn: null,
       vacation: false,
+      /* FIX2-2026-11-30: COD toggle — offline registration e default ON */
+      codEnabled: true, hasCodCol: null,
       balance: 0, pendingClearance: 0,
       products: [], orders: [], coupons: [], campSubs: [], returns: [], payouts: [], staff: [], reviews: []
     };
@@ -2361,6 +2449,9 @@ async function tryLoginInner(){
     var lp = $("logoPreview"); if (lp) lp.textContent = initials(s.shop);
     var lt = $("setLogoText"); if (lt) lt.value = initials(s.shop);
     var vb = $("vacationBtn"); if (vb) { vb.textContent = "Vacation mode: " + (s.vacation ? "On" : "Off"); vb.classList.toggle("amber", !!s.vacation); }
+    /* FIX2-2026-11-30: COD toggle — shop row theke pora value (Admin bodlale refresh e ekhanei ashe); default ON */
+    var cb = $("codToggleBtn"); if (cb) { var codOn = (s.codEnabled != null ? !!s.codEnabled : true); cb.textContent = "Cash on Delivery (COD): " + (codOn ? "On" : "Off"); cb.classList.toggle("amber", !codOn); }
+    var cn = $("codNote"); if (cn) cn.textContent = (s.hasCodCol === false) ? "COD setting ekhono database e chalu hoy ni (shops.cod_enabled column nei) — save korle kaj korbe na." : "";
     /* P2 (2026-11-23): slug / delivery / notif / low-stock settings — shop row theke. */
     var sl = $("setSlug"); if (sl) sl.value = s.slug || "";
     var spl = $("shopPublicLink"); if (spl) { spl.href = "/shop?id=" + encodeURIComponent(s.shopId || ""); spl.textContent = "/shop?id=" + encodeURIComponent(s.shopId || ""); }
@@ -2380,6 +2471,7 @@ async function tryLoginInner(){
     products: ["My Products","Product add, edit, stock ar price manage korun"],
     orders: ["My Orders","Admin confirm korar por order apnar kache ashe — apni sudhu ship koren"],
     reviews: ["Reviews","Customer ra apnar product e ki review diyeche — sudhu apnar shop-er review"],
+    messages: ["Messages","Customer message — reply dile customer Account → Messages e dekhbe"],
     coupons: ["Shop Coupons","Nijer shop er coupon banan — website e live show hobe"],
     campaigns: ["Mega Sale & Campaigns","Mega Sale / Mega Discount e product din — Admin approval sapekkhe"],
     returns: ["Returns & Refunds","Sudhu apnar shop-er return request — wallet theke refund adjust hoy"],
@@ -2393,7 +2485,7 @@ async function tryLoginInner(){
   });
   /* Decision 7 — staff permission gating: staff sudhu tar role er view
      khulte parbe; Team & Staff shudhu owner er. */
-  var STAFF_VIEW_PERM = { dashboard: null, analytics: null, products: "Product add / edit", orders: "Order manage", coupons: "Product add / edit", campaigns: "Product add / edit", returns: "Returns & refunds", payouts: "Payout request", team: null, settings: "Shop settings", reviews: "Product add / edit" };
+  var STAFF_VIEW_PERM = { dashboard: null, analytics: null, products: "Product add / edit", orders: "Order manage", coupons: "Product add / edit", campaigns: "Product add / edit", returns: "Returns & refunds", messages: "Returns & refunds", payouts: "Payout request", team: null, settings: "Shop settings", reviews: "Product add / edit" };
   function staffCanView(v){
     var s = me(); if (!s || !s.isStaff) return true;
     if (v === "team") return false;
@@ -2446,7 +2538,9 @@ async function tryLoginInner(){
     if (!staffCanView(v)){ toast("Ei view ta apnar role (" + (me() ? me().staffRole : "") + ") er jonno noy."); v = "dashboard"; }
     currentView = v;
     document.querySelectorAll("#sideNav button").forEach(function(b){ b.classList.toggle("on", b.getAttribute("data-view")===v); });
-    ["dashboard","analytics","products","orders","reviews","coupons","campaigns","returns","payouts","team","settings"].forEach(function(x){ $("view-"+x).classList.toggle("hidden", x!==v); });
+    ["dashboard","analytics","products","orders","reviews","messages","coupons","campaigns","returns","payouts","team","settings"].forEach(function(x){ $("view-"+x).classList.toggle("hidden", x!==v); });
+    if (v === "messages") loadSellerMessages();
+    if (v === "products") refreshSellerProducts(); /* stock/sold DB theke notun kore — stale in-memory list noy */
     $("viewTitle").textContent = VIEW_META[v][0]; $("viewSub").textContent = VIEW_META[v][1];
     $("sidebar").classList.remove("open");
     window.scrollTo(0,0);
@@ -3626,7 +3720,7 @@ async function tryLoginInner(){
       + '<div class="field"><label>Usage limit (mot koybar)</label><input id="cLimit" aria-label="Usage limit" type="number" min="1" value="200" /></div></div>'
       + '<div class="field"><label>Per-customer limit (ঐচ্ছিক) — ek customer koybar use korte parbe</label><input id="cPerCust" aria-label="Per-customer limit" type="number" min="1" placeholder="Khali mane limit nei" />' + (DB_HAS.couponPerCustomer === false ? '<div class="hint">Per-customer limit ekhono database e chalu hoy ni (coupons.per_customer_limit column nei) — save korle limit thakbe na.</div>' : '') + '</div>'
       + '<div class="field"><label>Max discount cap (৳) — ek order e sorbochcho chhar</label><input id="cCap" aria-label="Max discount cap" type="number" min="0" value="500" /><div class="hint">Percent coupon eo ei cap er beshi chhar hobe na.</div></div>'
-      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem"><div class="field"><label>Scope</label><select id="cScope" aria-label="Scope"><option>Shop-wide (sob product)</option><option>Electronics only</option><option>Fashion only</option><option>Beauty only</option><option>Home &amp; Living only</option><option>Grocery only</option><option>Sports only</option><option>Shoes &amp; Bags only</option></select></div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:.8rem"><div class="field"><label>Scope</label><select id="cScope" aria-label="Scope">' + COUPON_SCOPES.map(function(sc){ return '<option>' + esc(sc) + '</option>'; }).join("") + '</select></div>'
       + '<div class="field"><label>Expiry date</label><input id="cExp" aria-label="Expiry date" type="date" min="' + localTodayStr() + '" /></div></div>' /* P2-35: date picker, past dates blocked by min=today; future-date validation below still applies. */
       + '<p class="err" id="cErr"></p>'
       + '<div style="display:flex;gap:.6rem;justify-content:flex-end"><button class="btn ghost" id="cCancel" type="button">Cancel</button><button class="btn" id="cSave" type="button">Create &amp; Send for Approval</button></div>',
@@ -3881,7 +3975,8 @@ async function tryLoginInner(){
     var s = me(); if (!s) return;
     var list = ownReturns();
     var pending = list.filter(function(r){ return r.status==="Return Requested"; }).length;
-    var acceptedAmt = list.filter(function(r){ return r.status==="Return Accepted" || r.status==="Return Refunded"; }).reduce(function(sum,r){ return sum + r.amount; }, 0);
+    /* FIX2-2026-11-30: stat ta seller-side — wallet theke ja kata hoyeche (seller deduction); column na thakle ager moto customer refund amount */
+    var acceptedAmt = list.filter(function(r){ return r.status==="Return Accepted" || r.status==="Return Refunded"; }).reduce(function(sum,r){ var sd = returnSellerDeduction(r); return sum + (sd != null ? sd : r.amount); }, 0);
     var stats = [
       { lbl:"Pending return request", val: pending },
       { lbl:"Mot return (amar shop)", val: list.length },
@@ -3890,12 +3985,31 @@ async function tryLoginInner(){
     $("returnStats").innerHTML = stats.map(function(x){ return '<div class="stat"><div class="lbl">' + x.lbl + '</div><div class="val">' + x.val + '</div></div>'; }).join("");
     $("returnList").innerHTML = list.length ? list.map(function(r){
       var pr = prodById(r.pid);
+      /* FIX2-2026-11-30: return type (FULL/PARTIAL) + ferot line + seller
+         deduction (earning share) / commission reversed — seller_deduction
+         column na thakle ager ek-line display (fallback). */
+      var sd = returnSellerDeduction(r);
+      var typeBadge = r.returnType ? ' <span class="status ' + (r.returnType === "FULL" ? "st-returnrefunded" : "st-pendingapproval") + '">' + esc(r.returnType) + ' return</span>' : '';
+      var linesHtml = "";
+      if (r.returnedLines && r.returnedLines.length) {
+        linesHtml = '<div style="font-size:.88rem"><b>Ferot item:</b> ' + r.returnedLines.map(function(ln){
+          var lp = prodById(ln.pid || ln.product_id || ln.productId);
+          var nm = ln.name || ln.title || (lp ? lp.name : "Product");
+          var lq = Number(ln.qty || ln.quantity || 1);
+          var net = (ln.net != null ? Number(ln.net) : (ln.line_total != null ? Number(ln.line_total) : (ln.price != null ? Number(ln.price) * lq : null)));
+          return esc(nm) + ' × ' + lq + (net != null && !isNaN(net) ? ' (' + fmt(net) + ')' : '');
+        }).join(", ") + '</div>';
+      }
+      var refundHtml = (sd != null)
+        ? '<div style="font-size:.88rem"><b>Customer refund:</b> ' + fmt(r.amount) + ' · <b>Apnar wallet theke kata (seller deduction):</b> <span style="color:var(--red);font-weight:800">' + fmt(sd) + '</span>' + (r.commissionReversed != null ? ' · <b>Commission ferot:</b> ' + fmt(r.commissionReversed) : '') + ' <span style="color:var(--muted)">(' + (r.status==="Return Refunded" ? 'Admin refund kore diyeche — wallet theke adjust hoye geche' : (r.status==="Return Accepted" ? 'wallet theke adjust hoyeche, Admin notified' : 'accept korle sudhu earning-er ongsho wallet theke kata hobe, Admin notify hobe')) + ')</span></div>'
+        : '<div style="font-size:.88rem"><b>Refund amount:</b> <span style="color:var(--red);font-weight:800">' + fmt(r.amount) + '</span> <span style="color:var(--muted)">(' + (r.status==="Return Refunded" ? 'Admin refund kore diyeche — wallet theke adjust hoye geche' : (r.status==="Return Accepted" ? 'wallet theke adjust hoyeche, Admin notified' : 'accept korle apnar wallet theke kata hobe, Admin notify hobe')) + ')</span></div>';
       return '<div class="sub-card"><div style="display:flex;gap:.8rem;flex-wrap:wrap;align-items:flex-start">'
         + '<div class="thumb" style="background:' + (pr ? (CAT_COLORS[pr.cat]||"#666") : "#666") + '">' + (pr ? catIcon(pr.cat) : "") + '</div>'
-        + '<div style="flex:1;min-width:200px"><div style="font-weight:800">' + esc(r.id) + ' · Order ' + esc(r.orderId) + ' — ' + (pr ? esc(pr.name) : "Product") + ' × ' + r.qty + '</div>'
+        + '<div style="flex:1;min-width:200px"><div style="font-weight:800">' + esc(r.id) + ' · Order ' + esc(r.orderId) + ' — ' + (pr ? esc(pr.name) : "Product") + ' × ' + r.qty + typeBadge + '</div>'
         + '<div style="font-size:.85rem;color:var(--muted)">Customer: ' + esc(r.customer) + ' · ' + esc(r.date) + '</div>'
         + '<div style="font-size:.88rem;margin-top:.3rem"><b>Karon:</b> ' + esc(r.reason) + '</div>'
-        + '<div style="font-size:.88rem"><b>Refund amount:</b> <span style="color:var(--red);font-weight:800">' + fmt(r.amount) + '</span> <span style="color:var(--muted)">(' + (r.status==="Return Refunded" ? 'Admin refund kore diyeche — wallet theke adjust hoye geche' : (r.status==="Return Accepted" ? 'wallet theke adjust hoyeche, Admin notified' : 'accept korle apnar wallet theke kata hobe, Admin notify hobe')) + ')</span></div>'
+        + linesHtml
+        + refundHtml
         + (r.status==="Return Rejected" && r.rejectReason ? '<div style="font-size:.88rem"><b>Reject er karon:</b> ' + esc(r.rejectReason) + '</div>' : '') + '</div>'
         + '<span class="status ' + statusClass(r.status) + '">' + r.status + '</span></div>'
         + '<div class="row-actions" style="margin-top:.7rem"><button class="mini-btn" data-ret-view="' + r.id + '" type="button">Details</button>' + (r.status==="Return Requested" ? '<button class="mini-btn" data-ret-accept="' + r.id + '" type="button">Accept — Wallet theke Refund</button><button class="mini-btn red" data-ret-reject="' + r.id + '" type="button">Reject — Admin Review te Pathan</button>' : '') + '</div>'
@@ -3904,10 +4018,13 @@ async function tryLoginInner(){
     $("returnList").querySelectorAll("[data-ret-accept]").forEach(function(b){
       b.addEventListener("click", function(){
         var r = ownReturns().filter(function(x){ return String(x.id)===String(b.getAttribute("data-ret-accept")); })[0]; if (!r) return;
-        openConfirm("Return accept korben?", r.id + " — " + fmt(r.amount) + " apnar wallet balance theke adjust hobe ar Admin ke notify kora hobe.", async function(){
+        /* FIX2-2026-11-30: confirm e seller deduction dekhay (column thakle); na thakle ager moto customer refund amount */
+        var sdA = returnSellerDeduction(r);
+        var acceptAmtTxt = sdA != null ? (fmt(sdA) + " (apnar earning-er ongsho; customer refund " + fmt(r.amount) + ")") : fmt(r.amount);
+        openConfirm("Return accept korben?", r.id + " — " + acceptAmtTxt + " apnar wallet balance theke adjust hobe ar Admin ke notify kora hobe.", async function(){
           /* P1 (2026-11-23): DB error hole local status bodlay na. */
           if (supabaseConnected && supabase) { try { var upA = await supabase.from('returns').update({ status: "approved" }).eq('id', r.id).eq('shop_id', s.shopId).select("id"); if (upA && (upA.error || !upA.data || !upA.data.length)) { toast("Return accept hoy ni — " + ((upA.error && upA.error.message) || "database e kono row update hoy ni") + ". Abar chesta korun."); return; } } catch(e){ toast("Return accept hoy ni — " + (e && e.message ? e.message : "database error") + ". Abar chesta korun."); return; } }
-          r.status = "Return Accepted"; renderAll(); toast("Return accept hoyeche — " + fmt(r.amount) + " wallet theke adjust, Admin notified");
+          r.status = "Return Accepted"; renderAll(); toast("Return accept hoyeche — " + acceptAmtTxt + " wallet theke adjust, Admin notified");
         });
       });
     });
@@ -3958,23 +4075,41 @@ async function tryLoginInner(){
   function openReturnDrawer(id){
     var r = ownReturns().filter(function(x){ return String(x.id)===String(id); })[0]; if (!r) return;
     var pr = prodById(r.pid);
+    /* FIX2-2026-11-30: drawer e seller deduction / commission reversed /
+       return type / ferot line — seller_deduction column na thakle sudhu
+       ager customer refund line (fallback). */
+    var sdD = returnSellerDeduction(r);
+    var tlAmt = sdD != null ? fmt(sdD) : fmt(r.amount);
+    var drawerLines = "";
+    if (r.returnedLines && r.returnedLines.length) {
+      drawerLines = '<div class="kv"><span>Ferot item</span><b>' + esc(r.returnedLines.map(function(ln){
+        var lp = prodById(ln.pid || ln.product_id || ln.productId);
+        var nm = ln.name || ln.title || (lp ? lp.name : "Product");
+        var lq = Number(ln.qty || ln.quantity || 1);
+        var net = (ln.net != null ? Number(ln.net) : (ln.line_total != null ? Number(ln.line_total) : (ln.price != null ? Number(ln.price) * lq : null)));
+        return nm + ' × ' + lq + (net != null && !isNaN(net) ? ' (' + fmt(net) + ')' : '');
+      }).join(", ")) + '</b></div>';
+    }
     var tl = '<li class="done"><span class="tdot">✓</span><div><div class="tt">Return request eseche</div><div class="ts">' + esc(r.date) + ' · ' + esc(r.customer) + ' · Order ' + esc(r.orderId) + '</div></div></li>'
       + (r.status === "Return Refunded"
-        ? '<li class="done"><span class="tdot">✓</span><div><div class="tt">Return Refunded — refund hoye geche</div><div class="ts">Refund method: ' + esc(r.refundMethod || "—") + (r.refundChannel ? ' · ' + esc(r.refundChannel) : '') + ' · Amount: ' + fmt(r.amount) + ' · Wallet theke adjust hoyeche</div></div></li>'
+        ? '<li class="done"><span class="tdot">✓</span><div><div class="tt">Return Refunded — refund hoye geche</div><div class="ts">Refund method: ' + esc(r.refundMethod || "—") + (r.refundChannel ? ' · ' + esc(r.refundChannel) : '') + ' · Wallet theke kata: ' + tlAmt + (sdD != null ? ' (customer refund ' + fmt(r.amount) + ')' : '') + '</div></div></li>'
         : (r.status === "Return Accepted"
-        ? '<li class="done"><span class="tdot">✓</span><div><div class="tt">Return Accepted — refund pending</div><div class="ts">Refund method: ' + esc(r.refundMethod || "—") + (r.refundChannel ? ' · ' + esc(r.refundChannel) : '') + ' · Amount: ' + fmt(r.amount) + '</div></div></li>'
+        ? '<li class="done"><span class="tdot">✓</span><div><div class="tt">Return Accepted — refund pending</div><div class="ts">Refund method: ' + esc(r.refundMethod || "—") + (r.refundChannel ? ' · ' + esc(r.refundChannel) : '') + ' · Wallet theke kata: ' + tlAmt + (sdD != null ? ' (customer refund ' + fmt(r.amount) + ')' : '') + '</div></div></li>'
         : (r.status === "Return Rejected"
           ? '<li class="done"><span class="tdot">!</span><div><div class="tt">Return Rejected</div><div class="ts">Karon: ' + esc(r.rejectReason || "—") + ' — Admin review te geche</div></div></li>'
-          : '<li><span class="tdot"></span><div><div class="tt">Siddhanto baki</div><div class="ts">Accept korle ' + fmt(r.amount) + ' wallet theke adjust hobe; reject korle karon soho Admin review te jabe</div></div></li>')));
+          : '<li><span class="tdot"></span><div><div class="tt">Siddhanto baki</div><div class="ts">Accept korle ' + tlAmt + ' wallet theke adjust hobe; reject korle karon soho Admin review te jabe</div></div></li>')));
     $("drawerRoot").innerHTML = '<div class="drawer-wrap" id="drawerWrap"><div class="drawer">'
       + '<button class="icon-btn modal-x" id="drawerX" type="button" aria-label="Close">✕</button>'
       + '<h2 style="margin:.2rem 0 .2rem;font-size:1.3rem">Return — ' + esc(r.id) + '</h2>'
       + '<div style="color:var(--muted);font-size:.88rem">' + esc(r.date) + ' · Order ' + esc(r.orderId) + '</div>'
-      + '<div style="margin:.8rem 0"><span class="status ' + statusClass(r.status) + '">' + r.status + '</span></div>'
+      + '<div style="margin:.8rem 0"><span class="status ' + statusClass(r.status) + '">' + r.status + '</span>' + (r.returnType ? ' <span class="status ' + (r.returnType === "FULL" ? "st-returnrefunded" : "st-pendingapproval") + '">' + esc(r.returnType) + ' return</span>' : '') + '</div>'
       + '<div class="kv"><span>Product</span><b>' + esc(pr ? pr.name : "Product") + ' × ' + r.qty + '</b></div>'
+      + drawerLines
       + '<div class="kv"><span>Customer</span><b>' + esc(r.customer) + '</b></div>'
       + '<div class="kv"><span>Return er karon</span><b>' + esc(r.reason || "—") + '</b></div>'
-      + '<div class="kv"><span>Refund amount</span><b style="color:var(--red)">' + fmt(r.amount) + '</b></div>'
+      + '<div class="kv"><span>' + (sdD != null ? 'Customer refund' : 'Refund amount') + '</span><b style="color:var(--red)">' + fmt(r.amount) + '</b></div>'
+      + (sdD != null ? '<div class="kv"><span>Apnar wallet theke kata (seller deduction)</span><b style="color:var(--red)">' + fmt(sdD) + '</b></div>' : '')
+      + (r.commissionReversed != null ? '<div class="kv"><span>Commission ferot</span><b>' + fmt(r.commissionReversed) + '</b></div>' : '')
       + '<div class="kv"><span>Refund method</span><b>' + esc(r.refundMethod || "—") + '</b></div>'
       + '<div class="kv"><span>Refund channel / account</span><b>' + esc(r.refundChannel || "—") + '</b></div>'
       + (r.status === "Return Rejected" && r.rejectReason ? '<div class="kv"><span>Reject er karon</span><b>' + esc(r.rejectReason) + '</b></div>' : '')
@@ -4616,6 +4751,28 @@ async function tryLoginInner(){
     btn.classList.toggle("amber", s.vacation);
     toast(s.vacation ? "Vacation mode on — product gulo samoyik hide" : "Vacation mode off — shop abar live");
   });
+  /* FIX2-2026-11-30: COD toggle — shops.cod_enabled, nijer shop-er row tei
+     lekhe (Admin-o eki field lekhe, tai Admin bodlale refresh e toggle sei
+     value dekhabe). Column ekhono na thakle (42703 / hasCodCol false)
+     Settings vangbe na — porishkar message diye save badh hobe. */
+  $("codToggleBtn").addEventListener("click", async function(){
+    var s = me(); if (!s) return;
+    var btn = this, el = $("codErr"); if (el) el.textContent = "";
+    if (supabaseConnected && supabase && s.hasCodCol === false) { if (el) el.textContent = "COD setting ekhono database e chalu hoy ni (shops.cod_enabled column nei) — Admin/SQL na asha porjonto bodlano jabe na."; return; }
+    var newCod = !(s.codEnabled != null ? !!s.codEnabled : true);
+    if (supabaseConnected && supabase && s.shopId) {
+      try {
+        var upC = await supabase.from('shops').update({ cod_enabled: newCod }).eq('id', s.shopId).select("id");
+        if (upC && upC.error && upC.error.code === "42703") { s.hasCodCol = false; if (el) el.textContent = "COD setting ekhono database e chalu hoy ni (shops.cod_enabled column nei) — Admin/SQL na asha porjonto bodlano jabe na."; syncShopUI(); return; }
+        if (upC && upC.error) throw new Error(upC.error.message);
+        if (upC && (!upC.data || !upC.data.length)) throw new Error("database e kono row update hoy ni");
+      } catch(err){
+        if (el) el.textContent = "COD setting save hoy ni — " + (err && err.message ? err.message : "database error") + ". Abar chesta korun."; return;
+      }
+    }
+    s.codEnabled = newCod; syncShopUI();
+    toast(newCod ? "Cash on Delivery (COD) on — customer COD te kinte parbe" : "Cash on Delivery (COD) off — checkout e COD dekhabe na");
+  });
   (function(){ var lt = $("setLogoText"); if (lt) lt.addEventListener("input", function(){ var v = lt.value.trim().toUpperCase().slice(0,2); var lp = $("logoPreview"); if (lp) lp.textContent = v || initials(me() ? me().shop : "S"); var av = $("shopAvatar"); if (av && v && !(me() && me().logoUrl)) av.textContent = v; }); })();
 
   /* Storage orphan cleanup — upload hoye DB update fail hole sobe-upload kora
@@ -4765,7 +4922,7 @@ async function tryLoginInner(){
   }
 
   /* ================= INIT ================= */
-  function renderAll(){ var s = me(); if (s) recomputeWallet(s); renderDashboard(); renderProducts(); renderOrders(); renderReviews(); renderCoupons(); renderCampaigns(); renderReturns(); renderPayouts(); renderTeam(); renderAnalytics(); renderKycRerequest(); }
+  function renderAll(){ var s = me(); if (s) recomputeWallet(s); renderDashboard(); renderProducts(); renderOrders(); renderReviews(); renderMessages(); renderCoupons(); renderCampaigns(); renderReturns(); renderPayouts(); renderTeam(); renderAnalytics(); renderKycRerequest(); }
   (function init(){
     fillRegCat(); /* Categories (2026-11-29): reg form-e DB list, fallback 14 */
     fillProdCatFilter(); /* Categories (2026-11-29): filter-e DB list, fallback 14 */
