@@ -104,25 +104,26 @@ header.site{position:sticky;top:0;z-index:60;background:color-mix(in srgb, var(-
 .chip{animation:floaty 5s ease-in-out infinite}
 .chip.c2{animation-delay:1.2s}.chip.c3{animation-delay:2.1s}
 @media (prefers-reduced-motion: reduce){.chip{animation:none}.stage-inner{transition:none}.stage-item{animation:none}}
-/* Interactive 3D hero stage (2026-11-29): real products float at different
-   depths — no slider, no auto-rotation. The fallback image stays until
-   products load; zero products = fallback forever. */
+/* Interactive 3D hero stage (2026-11-29, polished 2026-11-29): real products
+   float at different depths in slightly tilted boxes — no slider, no
+   auto-rotation. Up to 7 products (deals first, then newest); the fallback
+   image stays until products load; zero products = fallback forever. */
 .stage{touch-action:pan-y}
-.stage-inner{min-height:400px}
+.stage-inner{min-height:620px}
 .stage-img{position:absolute;inset:0;display:flex;align-items:center}
 .stage-items{position:absolute;inset:0;display:none;transform-style:preserve-3d}
 .stage-items.on{display:block}
-.stage-item{position:absolute;width:150px;background:#fff;color:#10201c;border-radius:18px;padding:10px 10px 12px;box-shadow:0 24px 48px rgba(0,0,0,.45);text-decoration:none;transform:translateZ(var(--z,50px));animation:heroFloat 5.5s ease-in-out infinite;animation-delay:var(--d,0s)}
+.stage-item{position:absolute;width:30%;max-width:148px;background:#fff;color:#10201c;border-radius:18px;padding:10px 10px 12px;box-shadow:0 24px 48px rgba(0,0,0,.45);text-decoration:none;transform:translateZ(var(--z,50px)) rotateZ(var(--r,0deg));animation:heroFloat 5.5s ease-in-out infinite;animation-delay:var(--d,0s)}
 .stage-item:hover,.stage-item:focus-visible{box-shadow:0 30px 60px rgba(0,0,0,.55);outline:2px solid var(--lime);outline-offset:2px}
 .stage-item img{width:100%;height:104px;object-fit:cover;border-radius:12px;display:block;background:#eef3ea}
-.stage-item .si-name{display:block;font-weight:700;font-size:.86rem;line-height:1.3;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#10201c}
+.stage-item .si-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em;font-weight:700;font-size:.86rem;line-height:1.3;margin-top:8px;color:#10201c}
 .stage-item .si-price{display:block;font-weight:800;font-size:.98rem;color:#0e7c6f;margin-top:2px}
 .stage-item .si-badge{position:absolute;top:-9px;right:-7px;background:#ff6b4a;color:#fff;font-weight:800;font-size:.78rem;border-radius:999px;padding:3px 9px;box-shadow:0 6px 14px rgba(0,0,0,.35)}
 .stage-item .si-badge.mega{background:#a8e10c;color:#243b00}
 .stage-item .si-count{position:absolute;left:-6px;bottom:-11px;background:#10201c;color:#fff;font-weight:700;font-size:.72rem;border-radius:999px;padding:4px 9px;box-shadow:0 8px 16px rgba(0,0,0,.4);white-space:nowrap}
-.stage-item.si-big{width:172px}
-.stage-item.sl0{top:4%;left:2%}.stage-item.sl1{top:0;right:2%}.stage-item.sl2{top:34%;left:31%}.stage-item.sl3{bottom:10%;left:0}.stage-item.sl4{bottom:4%;right:4%}
-@keyframes heroFloat{0%,100%{transform:translateZ(var(--z,50px)) translateY(0)}50%{transform:translateZ(var(--z,50px)) translateY(-9px)}}
+.stage-item.si-big{width:36%;max-width:172px}
+.stage-item.sl0{top:0;left:1%;--r:-3deg}.stage-item.sl1{top:0;left:34.5%;--r:3.5deg}.stage-item.sl2{top:0;right:1%;--r:-2deg}.stage-item.sl3{top:34%;left:17.5%;--r:4deg}.stage-item.sl4{top:34%;left:51%;--r:-2.5deg}.stage-item.sl5{bottom:0;left:1%;--r:3deg}.stage-item.sl6{bottom:0;right:1%;--r:-3.5deg}
+@keyframes heroFloat{0%,100%{transform:translateZ(var(--z,50px)) rotateZ(var(--r,0deg)) translateY(0)}50%{transform:translateZ(var(--z,50px)) rotateZ(var(--r,0deg)) translateY(-7px)}}
 
 /* ---------- Service strip ---------- */
 .services{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:-26px;position:relative;z-index:3}
@@ -444,14 +445,19 @@ section[id]{scroll-margin-top:150px}
   .services{grid-template-columns:repeat(2,1fr)}
   .banners,.testis,.steps{grid-template-columns:1fr}
   .hero-grid{grid-template-columns:1fr;padding-top:30px}
-  .stage-inner{min-height:340px}
+  .stage-inner{min-height:480px}
   .stage-item{width:31%;max-width:150px;padding:8px 8px 10px}
   .stage-item.si-big{width:36%;max-width:172px}
   .stage-item img{height:76px}
   .stage-item .si-name{font-size:.78rem}
   .stage-item .si-price{font-size:.88rem}
-  .stage-item.sl2{top:36%;left:32%}
-  .stage-item.sl4{right:1%}
+  .stage-item.sl0{top:0;left:0;right:auto;--r:-2deg}
+  .stage-item.sl1{top:0;left:34.5%;right:auto;--r:2deg}
+  .stage-item.sl2{top:0;left:69%;right:auto;--r:-1.5deg}
+  .stage-item.sl3{top:34%;left:17%;right:auto;--r:2deg}
+  .stage-item.sl4{top:34%;left:51.5%;right:auto;--r:-2deg}
+  .stage-item.sl5{top:auto;bottom:0;left:0;right:auto;--r:2deg}
+  .stage-item.sl6{top:auto;bottom:0;left:69%;right:auto;--r:-2deg}
   .chip.c1{left:2px}.chip.c2{right:2px}
   .foot{grid-template-columns:1fr 1fr}
   .seller,.newsletter{grid-template-columns:1fr}
@@ -5129,12 +5135,13 @@ if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
   var heroStageItemsEl = document.getElementById("stageItems");
   if(heroStageItemsEl) heroStageItemsEl.addEventListener("click", function(e){ if(heroDragged){ e.preventDefault(); e.stopPropagation(); } }, true);
 }
-/* Interactive 3D hero stage (2026-11-29): the hero's right column shows real
-   products floating at different translateZ depths — no slider, no
-   auto-rotation, no hardcoded product. Deals first (mega / live sale with a
-   real discount), then newest approved. Fewer than 3 products = show what
-   exists; zero products = the fallback hero image stays. Re-renders only
-   when the picked products, language or campaign day changes. */
+/* Interactive 3D hero stage (2026-11-29, polished 2026-11-29): the hero's right
+   column shows real products floating at different translateZ depths in
+   slightly tilted boxes (each slot has its own static rotateZ in CSS) — no
+   slider, no auto-rotation, no hardcoded product. Deals first (mega / live
+   sale with a real discount), then newest approved, cap 7. Fewer products =
+   show what exists; zero products = the fallback hero image stays.
+   Re-renders only when the picked products, language or campaign day changes. */
 var __heroStageSig = "";
 function heroCampaignEnd(){
   try{ var st = window.__anboPlatformSettings; if(st && st.campaignEnd){ var m = String(st.campaignEnd).match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return new Date(+m[1], +m[2]-1, +m[3], 23, 59, 59, 999); } }catch(e){}
@@ -5150,15 +5157,15 @@ function renderHeroStage(){
   var rest = live.filter(function(p){ return !heroIsDeal(p); });
   deals.sort(function(a,b){ var d = (b.megaDeal ? 1 : 0) - (a.megaDeal ? 1 : 0); if(d) return d; return (b.createdAt || 0) - (a.createdAt || 0); });
   rest.sort(function(a,b){ return (b.createdAt || 0) - (a.createdAt || 0); });
-  var picks = deals.concat(rest).slice(0, 5);
+  var picks = deals.concat(rest).slice(0, 7);
   var end = heroCampaignEnd();
   var today = new Date(); today.setHours(0, 0, 0, 0);
   var sig = picks.map(function(p){ return String(p.id); }).join("|") + "#" + ANBO_LANG + "#" + (end ? end.getTime() : 0) + "#" + today.getTime();
   if(sig === __heroStageSig) return;
   __heroStageSig = sig;
   if(!picks.length){ box.classList.remove("on"); box.innerHTML = ""; fb.style.display = ""; return; }
-  var slotIdx = {1:[2], 2:[0,4], 3:[0,2,4], 4:[0,1,3,4], 5:[0,1,2,3,4]}[picks.length];
-  var slots = [{z:45, d:"0s"}, {z:85, d:"0.9s"}, {z:90, d:"1.7s"}, {z:60, d:"0.5s"}, {z:70, d:"1.3s"}];
+  var slotIdx = {1:[4], 2:[0,6], 3:[0,4,6], 4:[0,2,5,6], 5:[0,2,4,5,6], 6:[0,1,3,4,5,6], 7:[0,1,2,3,4,5,6]}[picks.length];
+  var slots = [{z:45, d:"0s"}, {z:85, d:"0.9s"}, {z:90, d:"1.7s"}, {z:60, d:"0.5s"}, {z:70, d:"1.3s"}, {z:55, d:"0.3s"}, {z:75, d:"1.1s"}];
   var html = picks.map(function(p, i){
     var si = slotIdx[i], sl = slots[si];
     var off = offPct(p);
@@ -5169,7 +5176,7 @@ function renderHeroStage(){
       var daysLeft = Math.round((endDay.getTime() - today.getTime()) / 86400000);
       count = '<span class="si-count">' + (daysLeft <= 0 ? t("heroDealEndsToday") : (daysLeft === 1 ? t("heroDealEnds1") : t("heroDealEndsN", {d: daysLeft}))) + '</span>';
     }
-    return '<a class="stage-item sl' + si + (si === 2 ? ' si-big' : '') + '" href="/product.html?id=' + encodeURIComponent(p.id) + '" style="--z:' + sl.z + 'px;--d:' + sl.d + '" aria-label="' + escHtml(p.name) + ' — ' + t("cardDetails") + '">' +
+    return '<a class="stage-item sl' + si + (si === 4 ? ' si-big' : '') + '" href="/product.html?id=' + encodeURIComponent(p.id) + '" style="--z:' + sl.z + 'px;--d:' + sl.d + '" aria-label="' + escHtml(p.name) + ' — ' + t("cardDetails") + '">' +
       '<img loading="lazy" decoding="async" src="' + safeImgFor(p) + '"' + imgFallbackAttr(p) + ' alt="">' + badge + count +
       '<span class="si-name">' + escHtml(p.name) + '</span>' +
       '<span class="si-price">' + fmt(effPrice(p)) + '</span></a>';
