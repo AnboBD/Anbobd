@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
+<meta name="robots" content="noindex, nofollow" /> <!-- FINAL AUDIT FIX (2026-11-29, SEO-M3): Admin panel must never be indexed. -->
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <title>AnboBD Admin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -116,7 +117,9 @@ a{color:var(--teal)}
 /* ---------- App shell ---------- */
 #appView{display:none}
 .app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
-.sidebar{background:var(--side);color:var(--side-ink);padding:20px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;z-index:40}
+.sidebar{background:var(--side);color:var(--side-ink);padding:20px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;z-index:40;overflow-y:auto;scrollbar-width:thin} /* FINAL AUDIT FIX (2026-11-29, sidebar fold): nav scrolls normally so Settings / Website Pages are reachable by mouse, no keyboard Tab needed. */
+.sidebar #mainNav{flex:none}
+.sidebar .side-foot{flex:none}
 .side-logo{font-family:"Bricolage Grotesque",sans-serif;font-size:22px;font-weight:800;letter-spacing:-.02em;line-height:1;white-space:nowrap;padding:4px 10px 2px;color:#fff}
 .side-logo .an{color:#fff}.side-logo .bo{color:#ff6b4a}
 .side-logo .bd{display:inline-block;background:#a8e10c;color:#243b00;border-radius:8px;padding:1px 7px;margin-left:3px;box-shadow:0 4px 0 #6f9a06;transform:rotate(-2deg);position:relative}
@@ -523,7 +526,7 @@ footer.foot{padding:0 28px 30px;color:var(--muted);font-size:12.5px;max-width:12
         <!-- SETTINGS -->
         <section class="view" id="view-settings"></section>
       </main>
-      <footer class="foot">AnboBD Admin · Platform-owner panel for the AnboBD marketplace. Figures on every page are calculated from the orders, sellers and products actually recorded. Manual bKash/Nagad payments are verified by transaction ID here before an order goes to the seller.</footer>
+      <footer class="foot">AnboBD Admin · Platform-owner panel for the AnboBD marketplace. Figures on every page are calculated from the orders, sellers and products actually recorded. Manual bKash/Nagad payments are verified by transaction ID here before an order goes to the seller.<nav aria-label="Info pages" style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap"><!-- FINAL AUDIT FIX (2026-11-29, SEO-M7): same info-link set as the storefront footer, clean URLs. --><a href="/pages/about">About Us</a><a href="/pages/contact">Contact</a><a href="/pages/return-refund">Return &amp; Refund</a><a href="/pages/delivery">Delivery</a><a href="/pages/warranty">Warranty</a><a href="/pages/privacy">Privacy Policy</a><a href="/pages/terms">Terms</a><a href="/pages/career">Career</a><a href="/pages/help.html">Help Centre</a></nav></footer>
     </div>
   </div>
 </div>
@@ -1110,7 +1113,7 @@ async function sbLoadAll(){
         var mo = orders.filter(function(x){ return String(x.id) === String(sr.order_id); })[0];
         if (!mo) return;
         if (!subsByOrder[mo.id]) subsByOrder[mo.id] = [];
-        subsByOrder[mo.id].push({ subId: sr.id, shopId: sr.shop_id, shop: shopNameById[sr.shop_id] || "Shop", subtotal: sr.subtotal || 0, commissionRate: (sr.commission_rate != null ? sr.commission_rate : 10), commissionAmount: (sr.commission_amount != null ? +sr.commission_amount : null), sellerEarning: (sr.seller_earning != null ? +sr.seller_earning : null), rawStatus: sr.status || "", status: sbNormOrderStatus(sr.status), trackingId: sr.tracking_id || "", courier: sr.courier || "" });
+        subsByOrder[mo.id].push({ subId: sr.id, shopId: sr.shop_id, shop: shopNameById[sr.shop_id] || "Shop", subtotal: sr.subtotal || 0, commissionRate: (sr.commission_rate != null ? sr.commission_rate : 10), commissionAmount: (sr.commission_amount != null ? +sr.commission_amount : null), sellerEarning: (sr.seller_earning != null ? +sr.seller_earning : null), discount: (typeof sr.discount === "number" ? sr.discount : 0), rawStatus: sr.status || "", status: sbNormOrderStatus(sr.status), trackingId: sr.tracking_id || "", courier: sr.courier || "" }); /* FINAL AUDIT FIX (2026-11-29, MON-H1): sub_orders fetch is select("*"), so discount is read defensively — the column does not exist yet (SQL lands later), so this is 0 until then, no query change needed. */
         /* Bug 3 fix (2026-11-23): a cancelled master must NEVER look sent —
            only flip sentToSeller / upgrade a pending master when the master
            itself is not cancelled. (The sub-order row stays AdminConfirmed
@@ -1336,34 +1339,28 @@ function ensureSubOrders(o, targetStatus, loud){ /* loud=true only from the draw
   }
   function toRealSubs(rows){
     return rows.map(function(sr){
-      return { subId: sr.id || "", shopId: sr.shop_id, shop: shopNameForId(sr.shop_id), subtotal: sr.subtotal != null ? sr.subtotal : 0, commissionRate: (sr.commission_rate != null ? sr.commission_rate : 0), rawStatus: sr.status || "", status: sbNormOrderStatus(sr.status || targetStatus), trackingId: sr.tracking_id || "", courier: sr.courier || "", deliveredAt: sr.delivered_at || "" };
-    });
+      return { subId: sr.id || "", shopId: sr.shop_id, shop: shopNameForId(sr.shop_id), subtotal: sr.subtotal != null ? sr.subtotal : 0, commissionRate: (sr.commission_rate != null ? sr.commission_rate : 0), commissionAmount: (sr.commission_amount != null ? +sr.commission_amount : null), sellerEarning: (sr.seller_earning != null ? +sr.seller_earning : null), discount: (typeof sr.discount === "number" ? sr.discount : 0), rawStatus: sr.status || "", status: sbNormOrderStatus(sr.status || targetStatus), trackingId: sr.tracking_id || "", courier: sr.courier || "", deliveredAt: sr.delivered_at || "" };
+    }); /* FINAL AUDIT FIX (2026-11-29, MON-M1): toRealSubs must carry the stored snapshot (commissionAmount/sellerEarning/discount) so updateExisting can tell a snapshot row from a 0/NULL row. Discount read defensively (column lands later via SQL). */
   }
-  /* Commission fix (2026-11-21): sub_orders rows used to be written WITHOUT
-     commission_rate / commission_amount / seller_earning, so the DB kept the
-     0.00 defaults and Seller Center showed earning ৳0. Compute the real
-     numbers here — rate = the shop's RAW override if > 0, else the FIRST
-     ITEM's category rate, else the global default (via effectiveRateForShop,
-     mirroring the place_order RPC). The in-memory seller rate is already
-     resolved to the SHOP's category and must NOT be fed back in — it used to
-     shadow the item category (Grocery 8% overwrote Shoes & Bags 11%).
-     Amount = round(subtotal × rate / 100), earning = subtotal − amount — and
-     write them on BOTH insert and update,
-     so rows created earlier with 0.00 are repaired on confirm/resend. */
+  /* Commission fix (2026-11-21, rewritten 2026-11-29 MON-M1/MON-H6):
+     sub_orders rows used to be written WITHOUT commission_rate /
+     commission_amount / seller_earning, so the DB kept the 0.00 defaults
+     and Seller Center showed earning ৳0. Backfill uses the CANONICAL
+     per-line split (commissionFor -> anboCanonicalShopSplit): per-line
+     category rate, shop coupon netted — never the first line's rate on the
+     whole subtotal. And only rows with NO snapshot are backfilled; a row
+     that already carries commission_amount > 0 or a rate keeps its
+     sale-time snapshot (see updateExisting). */
+  /* FINAL AUDIT FIX (2026-11-29, MON-M1/MON-H6): backfill-only, canonical.
+     The old version charged the FIRST line's category rate on the whole shop
+     subtotal (and the seller override shadowed the item category). Now the
+     CANONICAL per-line split (anboCanonicalShopSplit) — per-line category
+     rate, shop coupon netted. Only ever used to BACKFILL rows with no
+     snapshot; rows that already carry one are never rewritten (see
+     updateExisting below). */
   function commissionFor(shopId, shopName, subtotal){
-    var sv = null;
-    sellers.forEach(function(ss){ if (String(ss.id) === String(shopId) || String(ss.supabaseId || "") === String(shopId)) sv = ss; });
-    if (!sv && shopName) sv = sellerOfShop(shopName);
-    var catKey = null;
-    (o.items || []).forEach(function(it, idx){
-      if (catKey) return;
-      var s = shopForStoredItem(o, idx, it) || PRODUCT_SELLER[it[0]] || "";
-      if (s === shopName){ var p = null; try{ p = prod(it[0]); }catch(e){} if (p) catKey = anboCatNorm(p.cat); }
-    });
-    if (!catKey && sv && sv.cat) catKey = anboCatNorm(sv.cat);
-    var rate = effectiveRateForShop(sv, catKey);
-    var amount = Math.round(subtotal * rate / 100);
-    return { rate: rate, amount: amount, earning: subtotal - amount };
+    var canon = anboCanonicalShopSplit(o, shopName);
+    return { rate: canon.blendedRate, amount: canon.commission, earning: canon.earning, discount: canon.discount };
   }
   function afterWrite(){
     o._subs = null; /* getSubOrders() rebuilds from _realSubs next render */
@@ -1410,6 +1407,21 @@ function ensureSubOrders(o, targetStatus, loud){ /* loud=true only from the draw
       return;
     }
     var jobs = subs.map(function(rs){
+      /* FINAL AUDIT FIX (2026-11-29, MON-M1): a row that already carries a
+         snapshot (commission_amount > 0 or rate set) is NEVER rewritten —
+         the sale-time snapshot survives confirm/resend. Only rows with rate
+         0/NULL (and no stored amount) are backfilled with the canonical
+         split. Snapshot rows get a status-only update. */
+      var hasSnapshot = (rs.commissionAmount != null && rs.commissionAmount > 0) || (rs.commissionRate != null && rs.commissionRate > 0);
+      if (hasSnapshot){
+        var q0 = sb.from("sub_orders").update({ status: targetStatus });
+        q0 = rs.subId ? q0.eq("id", rs.subId) : q0.eq("order_id", orderId).eq("shop_id", rs.shopId);
+        return q0.select("id").then(function(r){
+          if (r && r.error) return r.error;
+          if (!r || !r.data || !r.data.length) return noRowErr();
+          return r.data[0];
+        }).catch(function(e){ return e; });
+      }
       var c = commissionFor(rs.shopId, rs.shop, rs.subtotal || 0);
       rs._pendingCommission = c;
       var q = sb.from("sub_orders").update({ status: targetStatus, commission_rate: c.rate, commission_amount: c.amount, seller_earning: c.earning });
@@ -1526,10 +1538,13 @@ initSupabase();
    this panel is derived from records the owner, sellers and customers actually
    create. Empty stores simply render 0 / empty states. ==================== */
 var CATS = {electronics:"Electronics", mobile:"Mobile & Accessories", fashion:"Fashion", shoesbags:"Shoes & Bags", home:"Home & Kitchen", beauty:"Beauty", grocery:"Grocery", sports:"Sports", kids:"Kids & Babies", health:"Health & Care", jewellery:"Jewellery & Watches", automotive:"Automotive", books:"Books & Stationery", toys:"Toys & Games"};
-/* P1-9 (2026-11-21): ONE category normaliser. Seller writes "Fashion" /
-   "Home & Living" / "Shoes & Bags" (mixed case, spaces, "&"), Admin CATS keys
-   are lowercase slugs — without this, CATS[raw] is undefined. DB values are
-   NOT rewritten; normalisation happens only at read/render time. */
+/* P1-9 (2026-11-21, reworded 2026-11-29): ONE category normaliser. Seller
+   writes display names ("Fashion" / "Shoes & Bags", mixed case, "&"), Admin
+   CATS keys are lowercase slugs — without this, CATS[raw] is undefined. The
+   "home & living" branch below maps a RETIRED legacy DB value to the
+   canonical slug "home" (display "Home & Kitchen"); the legacy string is
+   never shown in the UI. DB values are NOT rewritten; normalisation happens
+   only at read/render time. */
 /* P2-36 (2026-11-26): unrecognised categories are NO LONGER silently mapped
    to "electronics" — the raw slug is returned, so effectiveCommissionRate
    falls back to the global defaultCommission (same as the Seller side).
@@ -1690,19 +1705,31 @@ var SALES30 = [
    forever, so the dashboard chart never moved even with orders on record.
    Orders without a recorded date cannot be placed in time and are skipped. */
 function computeSalesSeries(){
+  /* FINAL AUDIT FIX (2026-11-29, CALC-H1): bucket by LOCAL CALENDAR DATE —
+     compare yyyy-mm-dd strings, never elapsed 24h blocks. The old code
+     diffed raw timestamps against local midnight ((now - created)/86400000):
+     an order placed today at 01:00 has a NEGATIVE diffDays (-1) and was
+     dropped, so "Today" showed 0 orders; and the day keys were built from
+     toISOString() (UTC date — a Dhaka evening order lands on tomorrow's UTC
+     date). Now both the bucket keys and the order date use the LOCAL
+     yyyy-mm-dd string, and the week diff is a whole-day count between local
+     midnights. */
   var now = new Date(); now.setHours(0,0,0,0);
+  function _ld(dt){ var p=function(n){ return (n<10?"0":"")+n; }; return dt.getFullYear()+"-"+p(dt.getMonth()+1)+"-"+p(dt.getDate()); }
   var days = [], i;
-  for (i=6;i>=0;i--){ var d=new Date(now.getTime()-i*86400000); days.push({key:d.toISOString().slice(0,10), d: i===0?"Today":d.toLocaleDateString("en-GB",{day:"numeric",month:"short"}), full: d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}), rev:0, ord:0}); }
+  for (i=6;i>=0;i--){ var d=new Date(now.getTime()-i*86400000); days.push({key:_ld(d), d: i===0?"Today":d.toLocaleDateString("en-GB",{day:"numeric",month:"short"}), full: d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}), rev:0, ord:0}); }
   /* P2-33 (2026-11-26): week bars are labelled with their actual date range
      (week i covers diffDays [i*7, i*7+6] — Wk 1 is the most recent 7 days). */
   var _mo = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   function _wkLbl(i){ var end = new Date(now.getTime()-i*7*86400000); var start = new Date(now.getTime()-(i*7+6)*86400000); if (start.getMonth()===end.getMonth()) return start.getDate()+"–"+end.getDate()+" "+_mo[end.getMonth()]; return start.getDate()+" "+_mo[start.getMonth()]+"–"+end.getDate()+" "+_mo[end.getMonth()]; }
   var weeks = [{d:_wkLbl(0),rev:0,ord:0},{d:_wkLbl(1),rev:0,ord:0},{d:_wkLbl(2),rev:0,ord:0},{d:_wkLbl(3),rev:0,ord:0}];
+  var _byKey={}; days.forEach(function(x){ _byKey[x.key]=x; });
   orders.forEach(function(o){
     if (o.status==="cancelled" || !o.createdRaw) return;
-    var t = new Date(o.createdRaw).getTime(); if (isNaN(t)) return;
-    var diffDays = Math.floor((now.getTime()-t)/86400000);
-    if (diffDays>=0 && diffDays<7){ var dd=days[6-diffDays]; dd.rev+=orderTotal(o); dd.ord+=1; }
+    var t = new Date(o.createdRaw); if (isNaN(t.getTime())) return;
+    var dd=_byKey[_ld(t)]; if(dd){ dd.rev+=orderTotal(o); dd.ord+=1; }
+    var _orderMid = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+    var diffDays = Math.round((now.getTime()-_orderMid)/86400000);
     if (diffDays>=0 && diffDays<28){ var w=weeks[Math.min(3, Math.floor(diffDays/7))]; w.rev+=orderTotal(o); w.ord+=1; }
   });
   SALES7 = days; SALES30 = weeks;
@@ -1748,6 +1775,14 @@ function saveSettingsAndWait(btn){
     return false;
   });
 }
+/* FINAL AUDIT FIX (2026-11-29, SEO-L3): snapshot + restore in-memory values
+   on a DENIED save. Several settings forms mutated settings/CATEGORY_*
+   BEFORE the canDo gate inside saveSettingsAndWait — a denied save left the
+   panel showing values that were never persisted (and a later save would
+   write them). Pattern (follows saveCampaignDates' early gate): snapshot
+   before the first mutation, restore + re-render on !saveSettingsAndWait. */
+function anboSettingsSnapshot(){ return { settings: JSON.parse(JSON.stringify(settings)), cats: Object.assign({}, CATEGORY_COMMISSION), labels: Object.assign({}, CATEGORY_LABELS), enabled: Object.assign({}, CATEGORY_ENABLED), mega: JSON.parse(JSON.stringify(MEGA_CAMPAIGNS)), zones: Object.assign({}, deliveryZones), commHist: COMMISSION_HISTORY.slice() }; }
+function anboSettingsRestore(snap){ if (!snap) return; Object.keys(snap.settings).forEach(function(k){ settings[k] = snap.settings[k]; }); Object.keys(snap.cats).forEach(function(k){ CATEGORY_COMMISSION[k] = snap.cats[k]; }); Object.keys(snap.labels).forEach(function(k){ CATEGORY_LABELS[k] = snap.labels[k]; }); Object.keys(snap.enabled).forEach(function(k){ CATEGORY_ENABLED[k] = snap.enabled[k]; }); MEGA_CAMPAIGNS.length = 0; snap.mega.forEach(function(c){ MEGA_CAMPAIGNS.push(c); }); Object.keys(deliveryZones).forEach(function(k){ delete deliveryZones[k]; }); Object.keys(snap.zones).forEach(function(k){ deliveryZones[k] = snap.zones[k]; }); COMMISSION_HISTORY = snap.commHist; }
 /* Decision 6/7 — settings table sync (key/value). Value is stored as a JSON
    string so it works whether the column is text or jsonb. A failed sync only
    warns + toasts once; localStorage stays the source of truth in this
@@ -1971,15 +2006,23 @@ async function sbSettingsLoad(){
 /* ==================== DELIVERY ZONES (P2, 2026-11-23) ====================
    Per-district delivery-fee overrides. Contract with the storefront
    builder: each zone is one settings-table row, key
-   delivery_zone_<district-slug>_fee, value = fee in ৳ (plain JSON number). Slug = lowercase, non-alphanumerics -> underscore
+   delivery_zone_<district-slug>_fee, value = fee in ৳ (plain JSON number). Slug = the storefront/RPC ANBO_DISTRICT_SLUGS map (Bengali district -> slug), else lower(trimmed) exactly like the RPC else-branch
    (dhaka, chattogram, khulna, cox_s_bazar). The storefront checkout
    reads these keys and uses the override when present; otherwise the
    defaults apply (Dhaka settings.dhakaFee, outside settings.outsideFee).
    No zone fee is ever invented here: the list starts empty; districts
    that already have orders are shown prefilled with the current default
    fee, but NOTHING is written to the DB until Save is clicked. */
-function isDhakaDistrict(d){ return String(d || "").trim().toLowerCase() === "dhaka"; }
-function zoneSlug(d){ return String(d || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""); }
+/* FINAL AUDIT FIX (2026-11-29, MON-M4): the SAME Bengali->slug map as the
+   storefront (ANBO_DISTRICT_SLUGS) and the place_order RPC CASE map — copied
+   verbatim, no invented slugs. The old ASCII-strip slugger turned every
+   Bengali district into "" (zoneSlug("ঢাকা") === ""), so order districts
+   never listed, Add-zone rejected Bengali input, and defaultZoneFee("ঢাকা")
+   returned the outside fee ৳120 instead of ৳60. Fallback is lower(trimmed),
+   exactly the RPC else-branch, so an already-slug value still works. */
+var ANBO_DISTRICT_SLUGS = {"ঢাকা":"dhaka","গাজীপুর":"gazipur","নারায়ণগঞ্জ":"narayanganj","চট্টগ্রাম":"chattogram","সিলেট":"sylhet","খুলনা":"khulna","রাজশাহী":"rajshahi","বরিশাল":"barishal","রংপুর":"rangpur","ময়মনসিংহ":"mymensingh","কুমিল্লা":"cumilla","অন্যান্য":"other"};
+function zoneSlug(d){ var t = String(d || "").trim(); return ANBO_DISTRICT_SLUGS[t] || t.toLowerCase(); }
+function isDhakaDistrict(d){ return zoneSlug(d) === "dhaka"; }
 function defaultZoneFee(d){ return isDhakaDistrict(d) ? settings.dhakaFee : settings.outsideFee; }
 function zoneListData(){
   var seen = {}, list = [];
@@ -2003,12 +2046,16 @@ async function sbDeliveryZonesLoad(){
   }catch(e){ sbWarn("delivery-zones", e); }
 }
 async function saveDeliveryZones(btn){
+  /* FINAL AUDIT FIX (2026-11-29, SEC-H3): settings writes go through the
+     saveSettingsAndWait choke point (canDo "settings_save") — a staff role
+     must not rewrite delivery fees from DevTools. */
+  if (!canDo("settings_save")) return denyAction("settings_save");
   if (btn){ btn.disabled = true; btn._anboLabel = btn.textContent; btn.textContent = "Saving…"; }
   var inputs = document.querySelectorAll("[data-zone-fee]");
   var next = {};
   inputs.forEach(function(inp){ var v = parseInt(inp.value, 10); if (isNaN(v) || v < 0) v = defaultZoneFee(inp.getAttribute("data-zone-name") || ""); next[inp.getAttribute("data-zone-fee")] = v; });
   deliveryZones = next;
-  saveLocalSettings();
+  await saveSettingsAndWait(null); /* FINAL AUDIT FIX (2026-11-29, SEC-H3): persist via the gated choke point (canDo already passed at entry); the zone rows' own verified DB writes follow below. */
   var done = function(ok){ if (btn){ btn.disabled = false; btn.textContent = btn._anboLabel; } return ok; };
   if (!sbReady()){ toast("⚠ Database e sync hoy ni — shudhu ei browser e save hoyeche"); return done(true); }
   try{
@@ -2207,6 +2254,74 @@ function couponCheck(code, o){
   }
   return {ok:false, reason:"Unknown code", discount:0};
 }
+/* FINAL AUDIT FIX (2026-11-29, MON-H1/MON-H6) — CANONICAL per-line commission.
+   Policy (user-decided 2026-11-29 23:56): seller bears SHOP coupons, platform
+   bears PLATFORM coupons. Per shop group, per line (price x qty, category
+   slug, mega flag = line price is a Mega deal price):
+     shopSubtotal = SUM price x qty.
+     shopDisc: only if the order coupon is a SHOP coupon scoped to this shop:
+       eligible = SUM non-Mega lines' price x qty; discount = coupon value on
+       eligible (percent -> round(eligible*pct/100) capped at the coupon cap;
+       flat -> min(flat, eligible)); allocated pro-rata across non-Mega lines,
+       rounding drift fixed on the largest line so SUM allocated = discount.
+       PLATFORM coupon or none -> shopDisc = 0 (platform bears it; the order
+       total is still reduced at order level as today).
+     Per line: netLine = lineSubtotal - allocatedDisc (0 for Mega lines /
+       platform-coupon orders); rate = categories.commission_rate[slug]
+       (fallback settings default_commission_percent, then 10);
+       commission_line = round(netLine x rate / 100).
+     commission = SUM commission_line; earning = (shopSubtotal - shopDisc) - commission.
+     Blended rate for display = round(commission*100/(shopSubtotal-shopDisc), 2), or 0.
+   VERIFICATION TARGET: #ANBO426233 (platform ANBO10 -150 on 1,500): shopDisc
+   MUST stay 0, commission stays 120, earning stays 1,380. A shop coupon of
+   150 on the same order would give shopDisc 150, commission
+   round(1350 x 8%) = 108, earning 1,242. */
+function anboCatRate(slug){ var r = CATEGORY_COMMISSION[slug]; if (r != null) return Number(r); return (settings && settings.defaultCommission != null) ? Number(settings.defaultCommission) : 10; }
+function anboShopCouponFor(o, shop){
+  var chk = couponCheck(o.coupon, o);
+  if (!chk.ok || chk.kind !== "seller" || !chk.coupon || chk.coupon.shop !== shop) return null;
+  var eligible = 0;
+  (o.items || []).forEach(function(it, idx){
+    var s = shopForStoredItem(o, idx, it) || (PRODUCT_SELLER[it[0]] || "");
+    if (s !== shop) return;
+    var d = storedItemDisplay(o, idx, it);
+    if (isMegaLiveSku(d.sku || "")) return;
+    eligible += (d.lineTotal != null ? d.lineTotal : 0);
+  });
+  if (eligible <= 0) return { coupon: chk.coupon, discount: 0, eligible: 0 };
+  var c = chk.coupon, disc = 0;
+  if (c.type === "percent") disc = Math.round(Math.min(eligible * c.value / 100, c.maxCap || 999999));
+  else if (c.type === "flat") disc = Math.min(c.value, eligible);
+  else disc = 0;
+  return { coupon: c, discount: disc, eligible: eligible };
+}
+function anboCanonicalShopSplit(o, shop){
+  var lines = [], subtotal = 0;
+  (o.items || []).forEach(function(it, idx){
+    var s = shopForStoredItem(o, idx, it) || (PRODUCT_SELLER[it[0]] || "");
+    if (s !== shop) return;
+    var d = storedItemDisplay(o, idx, it);
+    var lt = (d.lineTotal != null ? d.lineTotal : 0);
+    var mega = isMegaLiveSku(d.sku || "");
+    var catSlug = (d.product && d.product.cat) ? anboCatNorm(d.product.cat) : "";
+    lines.push({ idx: idx, subtotal: lt, mega: mega, rate: anboCatRate(catSlug), alloc: 0, net: lt, commission: 0 });
+    subtotal += lt;
+  });
+  var sc = anboShopCouponFor(o, shop);
+  var disc = sc ? sc.discount : 0;
+  var eligible = 0, largest = null;
+  lines.forEach(function(ln){ if (!ln.mega){ eligible += ln.subtotal; if (!largest || ln.subtotal > largest.subtotal) largest = ln; } });
+  if (disc > 0 && eligible > 0){
+    var assigned = 0;
+    lines.forEach(function(ln){ if (!ln.mega){ ln.alloc = Math.round(disc * ln.subtotal / eligible); assigned += ln.alloc; } });
+    if (largest) largest.alloc += (disc - assigned); /* fix rounding drift on the largest line */
+  }
+  var commission = 0;
+  lines.forEach(function(ln){ ln.net = ln.subtotal - (ln.mega ? 0 : ln.alloc); ln.commission = Math.round(ln.net * ln.rate / 100); commission += ln.commission; });
+  var base = subtotal - disc;
+  var blended = base > 0 ? Math.round(commission * 100 / base * 100) / 100 : 0;
+  return { shop: shop, lines: lines, subtotal: subtotal, discount: disc, commission: commission, earning: base - commission, blendedRate: blended };
+}
 /* Free delivery mode (2026-11-21): "dhaka" (default) = free sudhu Dhakar
    order e; "nationwide" = free sob district e — threshold settings.freeAbove.
    Old saved settings without the key fall back to Dhaka-only. */
@@ -2311,16 +2426,23 @@ function getSubOrders(o){ /* Commission snapshot: the first calculation for an o
          seller_earning. A stored 0 is the old DB default, never a
          deliberate 0, so it counts as unset and the effective rate is
          used instead. Either way a real row never shows ৳0 commission. */
+      /* FINAL AUDIT FIX (2026-11-29, MON-H1): use the STORED discount —
+         the sub_orders fetch is select("*"), so the discount column (once the
+         SQL lands) arrives as r.discount; until then it is undefined and the
+         defensive read below yields 0 — NO code change needed after the SQL.
+         Stored commission/earning win when present; the fallback keeps the
+         drawer identity subtotal - discount - commission = earning. */
+      var _storedDisc = (typeof rs.discount === "number" ? rs.discount : 0);
       var comm = (rs.commissionAmount != null && rs.commissionAmount > 0) ? Math.round(rs.commissionAmount) : Math.round(rs.subtotal * effRate / 100);
-      var earn = (rs.sellerEarning != null && rs.sellerEarning > 0) ? Math.round(rs.sellerEarning) : rs.subtotal - comm;
-      return { id: (o.localId || o.id)+"-"+letters[idx], subId: rs.subId, shop: rs.shop, shopId: rs.shopId, items: subItems, subtotal: rs.subtotal, sellerId: rs.shopId || "ANBO-OWN", commissionRate: effRate, discount: 0, commission: comm, earning: earn, status: rs.status, sentToSeller: rs.status !== "pending" && rs.status !== "cancelled", trackingId: rs.trackingId || "", courier: rs.courier || "" };
+      var earn = (rs.sellerEarning != null && rs.sellerEarning > 0) ? Math.round(rs.sellerEarning) : rs.subtotal - _storedDisc - comm;
+      return { id: (o.localId || o.id)+"-"+letters[idx], subId: rs.subId, shop: rs.shop, shopId: rs.shopId, items: subItems, subtotal: rs.subtotal, sellerId: rs.shopId || "ANBO-OWN", commissionRate: effRate, discount: _storedDisc, commission: comm, earning: earn, status: rs.status, sentToSeller: rs.status !== "pending" && rs.status !== "cancelled", trackingId: rs.trackingId || "", courier: rs.courier || "" };
     });
     return o._subs;
   }
-  var byShop={}; var order=[]; (o.items||[]).forEach(function(it, idx2){ var shop=shopForStoredItem(o, idx2, it) || PRODUCT_SELLER[it[0]]||"AnboBD (own stock)"; if(!byShop[shop]){ byShop[shop]={shop:shop, items:[], subtotal:0}; order.push(shop); } var d=storedItemDisplay(o, idx2, it); byShop[shop].items.push(it); if(d.lineTotal != null) byShop[shop].subtotal+=d.lineTotal; else { var p=prod(it[0]); if(p) byShop[shop].subtotal+=p.price*it[1]; } }); var letters=["A","B","C","D","E"]; o._subs = order.map(function(shop, idx){ var so=byShop[shop]; var sellerObj=sellerOfShop(shop); var _ck=null; if(so.items.length){ var _pc=null; try{ _pc=prod(so.items[0][0]); }catch(e){} if(_pc) _ck=anboCatNorm(_pc.cat); } var rate=(shop==="AnboBD (own stock)")?0:effectiveRateForShop(sellerObj, _ck); /* seller coupon discount is allocated only if the order coupon belongs to this shop */ var chk=couponCheck(o.coupon,o); var disc=(chk.ok && chk.kind==="seller" && chk.coupon && chk.coupon.shop===shop)?chk.discount:0; /* platform coupon is platform cost — it does NOT reduce a single seller's earning; it is shown at master level */ so.id=(o.localId||o.id)+"-"+letters[idx]; so.sellerId=sellerObj?sellerObj.id:"ANBO-OWN"; so.commissionRate=rate; so.discount=disc; so.commission=Math.round((so.subtotal-disc)*rate/100); so.earning=so.subtotal-disc-so.commission; so.status=o.status; so.sentToSeller=!!o.sentToSeller; return so; }); return o._subs; }
+  var byShop={}; var order=[]; (o.items||[]).forEach(function(it, idx2){ var shop=shopForStoredItem(o, idx2, it) || PRODUCT_SELLER[it[0]]||"AnboBD (own stock)"; if(!byShop[shop]){ byShop[shop]={shop:shop, items:[], subtotal:0}; order.push(shop); } var d=storedItemDisplay(o, idx2, it); byShop[shop].items.push(it); if(d.lineTotal != null) byShop[shop].subtotal+=d.lineTotal; else { var p=prod(it[0]); if(p) byShop[shop].subtotal+=p.price*it[1]; } }); var letters=["A","B","C","D","E"]; o._subs = order.map(function(shop, idx){ var so=byShop[shop]; var sellerObj=sellerOfShop(shop); /* FINAL AUDIT FIX (2026-11-29, MON-H1/MON-H6): legacy rows without real sub-orders use the CANONICAL per-line formula (anboCanonicalShopSplit). Own stock pays no commission. Platform coupon is platform cost — it does NOT reduce a single seller's earning; it is shown at master level. */ var canon = (shop==="AnboBD (own stock)") ? { subtotal: so.subtotal, discount: 0, commission: 0, earning: so.subtotal, blendedRate: 0 } : anboCanonicalShopSplit(o, shop); so.id=(o.localId||o.id)+"-"+letters[idx]; so.sellerId=sellerObj?sellerObj.id:"ANBO-OWN"; so.commissionRate=canon.blendedRate; so.discount=canon.discount; so.commission=canon.commission; so.earning=canon.earning; so.status=o.status; so.sentToSeller=!!o.sentToSeller; return so; }); return o._subs; }
 function subOrderForShop(o, shop){ var subs=getSubOrders(o); for(var i=0;i<subs.length;i++) if(subs[i].shop===shop) return subs[i]; return null; }
 function orderCommission(o){ /* Sum of sub-order commissions — correct even for 3-shop carts. Own-stock sub-order pays 0 commission. */ return getSubOrders(o).reduce(function(a,so){ return a+so.commission; },0); }
-function orderSellerEarning(o){ /* For single-seller orders this is that seller's earning; for multi-seller use getSubOrders() per shop. Kept for drawer/ledger compatibility: returns total seller earnings across sub-orders (excluding platform coupon, which AnboBD bears). */ var chk=couponCheck(o.coupon,o); var platDisc=(chk.ok&&chk.kind==="platform")?chk.discount:0; return orderSubtotal(o) - ((chk.ok&&chk.kind==="seller")?chk.discount:0) - orderCommission(o) - 0 + platDisc*0; }
+function orderSellerEarning(o){ /* FINAL AUDIT FIX (2026-11-29, MON-H1): sum of the sub-orders' own earnings — stored snapshot when present, canonical formula otherwise. Platform coupon is platform cost (AnboBD bears it), so it never reduces this figure; a shop coupon already reduced it via the sub-order discount. Identity: SUM(subtotal - discount - commission) = this. */ return getSubOrders(o).reduce(function(a,so){ return a+so.earning; },0); }
 function subCommPct(so){ /* Commission label fix (2026-11-26): the % next to a sub-order commission must be the rate of the AMOUNT shown, not the shop's rate — a Shoes & Bags item (11%) sold by a Grocery shop (8%) showed "Comm 132 (8%)". Derive it from the amount over its base (subtotal − seller-coupon discount); fall back to the stored rate when the base is 0. */ var base=(so.subtotal||0)-(so.discount||0); if(base>0 && so.commission!=null) return Math.round(so.commission/base*100); return so.commissionRate; }
 /* --- DERIVED WALLET / PAYOUT DUE — never hardcoded. Due = Σ(delivered sub-orders for this seller: subtotal − seller-coupon discount − commission) − refunds for that seller (Refunded/Approved) − amounts already Marked Paid this session. Settlement rule: only DELIVERED sub-orders count, and only after delivery + return window (hold days). Pending/shipped do NOT count. --- */
 /* A delivered order becomes payable only after the payout hold window
@@ -2338,41 +2460,30 @@ function payoutEligible(o, dRaw){
   if (isNaN(d)) return false;
   return (Date.now() - d) >= ((settings.payoutHoldDays || 7) * 86400000);
 }
-function sellerDeliveredLedger(sellerObj){ var shop=sellerObj.shop; var gross=0, comm=0, disc=0, count=0, inHold=0, inHoldCount=0; orders.forEach(function(o){ if(o.status!=="delivered") return; var so=subOrderForShop(o, shop); if(so){ /* P1-21: this shop's own delivery date — a multi-shop order
+/* FINAL AUDIT FIX (2026-11-29, MON-H5): open payout requests are a RESERVE.
+   owed = eligible delivered net - refunds - already paid (total still owed,
+   open requests included). due = owed - openRequests (the unreserved
+   remainder Pay-now may pay). Open = Requested / Approved / On hold;
+   Rejected/Cancelled/Failed release (they never appear in payoutRequests —
+   only non-paid rows are loaded there). */
+function openPayoutReserve(sellerObj, excludePr){ var shop = sellerObj.shop; var t = 0; payoutRequests.forEach(function(pr){ if (excludePr && pr === excludePr) return; if ((pr.shop === shop || String(pr.shopId || "") === String(sellerObj.supabaseId || sellerObj.id)) && (pr.status === "Requested" || pr.status.indexOf("Approved") === 0 || pr.status === "On hold")) t += (+pr.amount || 0); }); return t; }
+function sellerDeliveredLedger(sellerObj){ var shop=sellerObj.shop; var gross=0, comm=0, disc=0, count=0, countAll=0, inHold=0, inHoldCount=0; orders.forEach(function(o){ if(o.status!=="delivered") return; var so=subOrderForShop(o, shop); if(so){ countAll++; /* P1-21: this shop's own delivery date — a multi-shop order
        is payable shop-by-shop, each on its own delivered_at. */
       var shopKey = so.shopId || so.sellerId || "";
       var dRaw = deliveredAtByOrderShop[String(o.id)+"|"+String(shopKey)] || o.deliveredRaw;
-      if (!payoutEligible(o, dRaw)){ inHold += (so.subtotal - so.discount - so.commission); inHoldCount++; return; } gross+=so.subtotal; comm+=so.commission; disc+=so.discount; count++; } }); var refunds=returnRequests.filter(function(r){ return r.seller===shop && (r.status==="Refunded"||r.status.indexOf("refund pending")!==-1); }).reduce(function(a,r){ return a+r.amount; },0); var net=gross-disc-comm; var due=Math.max(0, net - refunds - (payoutPaidAdjustments[sellerObj.id]||0)); return {shop:shop, deliveredCount:count, gross:gross, discount:disc, commission:comm, refunds:refunds, net:net, due:due, inHold:inHold, inHoldCount:inHoldCount}; }
+      if (!payoutEligible(o, dRaw)){ inHold += (so.subtotal - so.discount - so.commission); inHoldCount++; return; } gross+=so.subtotal; comm+=so.commission; disc+=so.discount; count++; } }); var refunds=returnRequests.filter(function(r){ return r.seller===shop && (r.status==="Refunded"||r.status.indexOf("refund pending")!==-1); }).reduce(function(a,r){ return a+r.amount; },0); var net=gross-disc-comm; var owed=Math.max(0, net - refunds - (payoutPaidAdjustments[sellerObj.id]||0)); var openReq=openPayoutReserve(sellerObj, null); var due=Math.max(0, owed - openReq); return {shop:shop, deliveredCount:count, deliveredCountAll:countAll, gross:gross, discount:disc, commission:comm, refunds:refunds, net:net, owed:owed, openRequests:openReq, due:due, inHold:inHold, inHoldCount:inHoldCount}; }
 function derivedPayoutDue(sellerObj){ if(!sellerObj || sellerObj.status!=="approved") return 0; return sellerDeliveredLedger(sellerObj).due; }
-/* P1-21 (2026-11-26): "Pay now" double-count fix. A seller's open
-   (requested/approved) payout requests are a RESERVE against the same
-   due the derived ledger computes — paying the full due AND marking
-   every open request "paid" would record amt + Σ(requests) as paid
-   while the seller received only amt. So: FIRST mark open requests
-   paid (verified write each, oldest first, only while their amount
-   fits inside the paid amount), THEN the caller inserts ONE paid row
-   for the REMAINDER only (amt − marked). Each taka is deducted at
-   most once: marked + remainder = amt. A single request bigger than
-   the due, or an On-hold request, is left open — it is not part of
-   this payment. Returns { marked, markedTotal }. */
-async function anboMarkOpenRequestsPaid(sellerObj, paidAmount){
-  var marked = 0, markedTotal = 0;
-  if (!sbReady() || !sellerObj || !(paidAmount > 0)) return { marked: 0, markedTotal: 0 };
-  var open = payoutRequests.filter(function(pr){ return (pr.shop === sellerObj.shop || String(pr.shopId || "") === String(sellerObj.supabaseId || sellerObj.id)) && (pr.status === "Requested" || pr.status.indexOf("Approved") === 0); });
-  for (var i = 0; i < open.length; i++){
-    var pr = open[i];
-    var amt = +pr.amount || 0;
-    if (!(amt > 0) || markedTotal + amt > paidAmount) continue;
-    var r;
-    try { r = await sb.from("payouts").update({ status: "paid", paid_at: new Date().toISOString() }).eq("id", pr.supabaseId || pr.id).select("id"); }
-    catch(e){ r = { error: e }; }
-    if (!r || r.error || !r.data || r.data.length !== 1){ if (r && r.error) sbSaveFailed("payouts", r.error); else toast("⚠ Payout request " + esc(pr.id) + " paid mark hoy ni — due hisab e ekhono khula thakbe."); continue; }
-    pr.status = "Paid";
-    sellerPayoutHistory.unshift({ seller: pr.shop, amount: amt, method: payoutMethodKind(pr.method), date: nowLabel(), status: "Paid" });
-    marked++; markedTotal += amt;
-  }
-  return { marked: marked, markedTotal: markedTotal };
-}
+/* P1-21 (2026-11-26, DELETED 2026-11-29, MON-H5 reserve model): the old
+   anboMarkOpenRequestsPaid helper (marks-first) is REMOVED. It was designed
+   for the non-reserve model: Pay-now paid the FULL due and marked open
+   requests paid inside the same payment, inserting ONE paid row for the
+   remainder only. Under the reserve model the ledger's due ALREADY excludes
+   open requests, so marking one paid inside the same payment would
+   double-count (due' would become the marked amount again and the request
+   would be payable twice). Pay-now now pays ONLY the unreserved remainder
+   (derivedPayoutDue) as ONE paid row; open requests stay open and are paid
+   via their own Mark Paid, which re-checks owed - otherOpen immediately
+   before the update. */
 /* P1-22 (2026-11-26): "earned" / "received" counts only orders that are
    actually confirmed-and-beyond. Pending (AwaitingAdmin) orders may still be
    cancelled or unpaid, so they must not inflate commission, GMV or payments.
@@ -2389,10 +2500,31 @@ function isPaymentReceived(o){
   if (o.pay==="COD") return o.status==="delivered";
   return orderPaymentStatus(o)==="confirmed";
 }
-function platformCommissionEarned(){ var t=0; orders.forEach(function(o){ if(isCountedForEarnings(o)) t+=orderCommission(o); }); return t; }
+/* FINAL AUDIT FIX (2026-11-29, MON-M5/MON-H1): refund state comes from the
+   returns table (r.order is the #ANBO localId; status "Refunded" = money
+   actually returned, "Approved — refund pending" = approved, refund pending).
+   "Non-refunded" below means NO Refunded return — an approved-but-pending
+   refund still counts until the money actually leaves. */
+function orderRefundState(o){ var id1 = o.localId || "", id2 = o.id || "", st = ""; returnRequests.forEach(function(r){ if (r.order === id1 || r.order === id2){ if (r.status === "Refunded") st = "refunded"; else if (r.status.indexOf("refund pending") !== -1 && st !== "refunded") st = "approved"; } }); return st; }
+function isOrderRefunded(o){ return orderRefundState(o) === "refunded"; }
+function orderGoodsNet(o){ return orderSubtotal(o) - orderDiscount(o); }
+/* FINAL AUDIT FIX (2026-11-29, item 6): "earned" = SUM over DELIVERED
+   sub-orders MINUS commission/earning reversed on refunded orders. Live
+   verification: delivered commission 120, earning 1,380; after the refunded
+   order's reversal (commission 40, earning 460): 80 / 920 — before the
+   approved (not yet refunded) refund. count = ALL delivered sub-orders (3),
+   refunded ones included in the count, excluded from the money. */
+function deliveredSubOrderTotals(){ var t = { commission: 0, earning: 0, count: 0, refundedCommission: 0, refundedEarning: 0 }; orders.forEach(function(o){ if (o.status !== "delivered") return; getSubOrders(o).forEach(function(so){ t.count++; if (isOrderRefunded(o)){ t.refundedCommission += so.commission; t.refundedEarning += so.earning; return; } t.commission += so.commission; t.earning += so.earning; }); }); return t; }
+function platformCommissionEarned(){ return deliveredSubOrderTotals().commission; }
+function deliveredSubOrderTotalsForOrder(o){ var t={commission:0, earning:0}; if (o.status!=="delivered" || isOrderRefunded(o)) return t; getSubOrders(o).forEach(function(so){ t.commission+=so.commission; t.earning+=so.earning; }); return t; }
 /* P2-16 (2026-11-26): only counted orders — confirmed/paid and beyond.
    Awaiting-Admin (pending) and cancelled orders no longer inflate GMV. */
-function platformGMV(){ return orders.filter(function(o){ return isCountedForEarnings(o); }).reduce(function(a,o){ return a+orderTotal(o); },0); }
+/* FINAL AUDIT FIX (2026-11-29, MON-M5): GMV = SUM(subtotal - discount) over
+   non-cancelled, NON-REFUNDED orders — goods only, no delivery fee (the old
+   formula summed orderTotal = subtotal - discount + delivery, and kept
+   refunded orders in). Confirmed-only via isCountedForEarnings (pending
+   excluded, as before). */
+function platformGMV(){ return orders.filter(function(o){ return isCountedForEarnings(o) && !isOrderRefunded(o); }).reduce(function(a,o){ return a + orderGoodsNet(o); },0); }
 function statusBadge(s){ return '<span class="badge b-'+s+'">'+s.charAt(0).toUpperCase()+s.slice(1)+'</span>'; }
 function lowStock(){ return products.filter(function(p){ return p.stock<=5; }); }
 function pendingCount(){ return orders.filter(function(o){ return o.status==="pending"; }).length; }
@@ -2679,6 +2811,9 @@ function renderDashboard(){
   var today = SALES7[SALES7.length-1] || {rev:0, ord:0}, yday = SALES7[SALES7.length-2] || {rev:0, ord:0};
   var revDelta = yday.rev ? ((today.rev-yday.rev)/yday.rev*100).toFixed(1) : "0.0";
   var ordDelta = yday.ord ? ((today.ord-yday.ord)/yday.ord*100).toFixed(1) : "0.0";
+  /* FINAL AUDIT FIX (2026-11-29, CALC-H1): revDelta/ordDelta were computed
+     but never rendered (dead code) — they now show in the chart legend as
+     the Today-vs-yesterday change (see the legend line below). */
   var counts = {pending:0, confirmed:0, packed:0, shipped:0, delivered:0, cancelled:0};
   orders.forEach(function(o){ var b = effectiveStatusBucket(o); if(counts[b]!==undefined) counts[b]++; });
   var payTotals = {}, payCount = {};
@@ -2694,14 +2829,19 @@ function renderDashboard(){
   html += '<div class="card" style="margin-bottom:16px;border-color:var(--lime)"><h3>🔔 Notifications — ja ja korte hobe</h3><p class="hint">Asol data theke — fake alert nei. Click korle sei page e jabe.</p>'
     + (notifItems.length ? notifItems.map(function(n){ return '<div class="alert-item"><div><div class="nm">🔔 ' + esc(n.t) + '</div><div class="meta">' + esc(n.sub) + '</div></div><button class="btn ghost sm" type="button" data-notif-view="' + n.view + '" style="margin-left:auto">Dekhun →</button></div>'; }).join("") : '<p class="note" style="margin:0">Notun kichu nei — sob order confirm, sob approval sesh. 🎉</p>')
     + '</div>';
-  /* PLATFORM totals only — never one seller's sales as platform total. GMV = all non-cancelled master orders; Commission = sum of sub-order commissions; counts are marketplace-wide. */
+  /* PLATFORM totals only — never one seller's sales as platform total.
+     GMV (fixed 2026-11-29 MON-M5/SEO-L1) = SUM(subtotal - discount) over
+     non-cancelled, NON-REFUNDED orders — goods only, no delivery fee, no
+     refunded orders. Commission = SUM over DELIVERED sub-orders minus the
+     refunded orders' share. (The old comment claimed "all non-cancelled
+     master orders" and the old formula summed orderTotal incl. delivery.) */
   var subOrderCount = orders.filter(function(o){return o.status!=="cancelled";}).reduce(function(a,o){ return a+getSubOrders(o).length; },0);
   var registeredCustomerCount = customerProfiles.filter(function(cp){ return cp._profileRole === "customer" || !cp._profileRole; }).length;
   var guestBuyerCount = customers.filter(function(c){ return !c.profileId; }).length;
   html += '<div class="kpis">'
-    + kpi("Platform GMV · All recorded orders", fmt(platformGMV()), '<span class="sub">Sob seller + own stock mile · Shudhu confirmed order — pending/cancelled bad diye hisab</span>')
+    + kpi("Platform GMV · Confirmed orders", fmt(platformGMV()), '<span class="sub">Goods subtotal − discount, confirmed non-refunded orders · Delivery fee bad</span>')
     + kpi("Total orders · Platform", plural(orders.length,"master order","master orders")+" · "+plural(subOrderCount,"sub-order","sub-orders"), '<span class="sub">'+plural(pendingCount(),"master order","master orders")+' pending confirm · Order aslei ekhane jog hobe</span>')
-    + kpi("Platform commission earned", fmt(platformCommissionEarned()), '<span class="sub">Confirmed order er sub-order commission er jog · Pending order bad · Finance e ledger ache</span>')
+    + kpi("Platform commission earned", fmt(platformCommissionEarned()), '<span class="sub">Delivered sub-order er commission (refunded order er commission bad) · Finance e ledger ache</span>')
     + kpi("Sellers · Customers", plural(sellers.filter(function(s){return s.status==="approved";}).length,"seller","sellers")+" · "+plural(registeredCustomerCount,"registered customer","registered customers"), '<span class="sub">'+plural(pendingSellerCount(),"seller","sellers")+' pending · '+plural(guestBuyerCount,"guest buyer","guest buyers")+' · Payout due (derived) '+fmt(sellers.reduce(function(a,s){return a+derivedPayoutDue(s);},0))+'</span>')
     + "</div>";
 
@@ -2716,7 +2856,7 @@ function renderDashboard(){
   html += '<div class="grid-2"><div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap"><div><h3>Sales revenue</h3><p class="hint">Gross merchandise value per day, in taka</p></div>'
     + '<div class="seg" role="group" aria-label="Chart range"><button type="button" data-range="7" class="'+(chartMode==="7"?"on":"")+'">7 days</button><button type="button" data-range="30" class="'+(chartMode==="30"?"on":"")+'">4 weeks</button></div></div>'
     + barChartSVG(chartMode==="7" ? SALES7 : SALES30)
-    + '<div class="legend"><span><i style="background:var(--teal)"></i>Revenue</span><span><i style="background:var(--lime)"></i>Latest period</span><span>Total: <b class="num">'+fmt((chartMode==="7"?SALES7:SALES30).reduce(function(a,d){return a+d.rev;},0))+'</b></span></div></div>'
+    + '<div class="legend"><span><i style="background:var(--teal)"></i>Revenue</span><span><i style="background:var(--lime)"></i>Latest period</span><span>Total: <b class="num">'+fmt((chartMode==="7"?SALES7:SALES30).reduce(function(a,d){return a+d.rev;},0))+'</b></span><span>Today vs yesterday: revenue '+(revDelta>=0?"+":"")+revDelta+'% · orders '+(ordDelta>=0?"+":"")+ordDelta+'%</span></div></div>' /* FINAL AUDIT FIX (2026-11-29, CALC-H1): revDelta/ordDelta rendered here — they were dead code before. */
     + '<div class="card"><h3>Orders by status</h3><p class="hint">Latest '+orders.length+' orders in the system</p>'+donutSVG(counts)+'</div></div>';
 
   html += '<div class="grid-2b"><div class="card"><h3>⚠ Low-stock alerts</h3><p class="hint">At or below 5 units — restock before they sell out</p>'
@@ -2746,7 +2886,7 @@ function renderDashboard(){
     + staff.slice(0,4).map(function(s){ return '<div class="alert-item"><span class="avatar" style="width:38px;height:38px;font-size:13px">'+staffInitials(s.name)+'</span><div><div class="nm">'+esc(s.name)+'</div><div class="meta">'+esc(s.last)+'</div></div><span class="badge '+(ROLE_BADGE[s.role]||"b-draft")+'" style="margin-left:auto">'+s.role+'</span></div>'; }).join("")
     + (canSee('staff') ? '<button class="btn ghost sm" type="button" data-goto="staff" style="margin-top:12px">Manage staff &amp; roles →</button>' : '') + '</div>'
     + '<div class="card"><h3>Marketplace — Sellers</h3><p class="hint">'+plural(sellers.filter(function(s){return s.status==="approved";}).length,"approved seller","approved sellers")+' · '+plural(pendingSellerCount(),"seller","sellers")+' waiting for approval · Payout due '+fmt(sellers.reduce(function(a,s){return a+derivedPayoutDue(s);},0))+'</p>'
-    + sellers.filter(function(s){return s.status==="approved";}).slice(0,4).map(function(s){ return '<div class="alert-item"><span class="shop-logo '+(s.color||"")+'">'+esc(s.shop.split(" ").map(function(w){return w[0];}).slice(0,2).join(""))+'</span><div><div class="nm">'+esc(s.shop)+'</div><div class="meta">'+s.cat+' · '+s.products+' products'+(s.rating != null ? ' · ★ '+s.rating : '')+'</div></div><b class="num" style="margin-left:auto">'+fmt(sellerRealTotals(s).sales)+'</b></div>'; }).join("")
+    + sellers.filter(function(s){return s.status==="approved";}).slice(0,4).map(function(s){ return '<div class="alert-item"><span class="shop-logo '+(s.color||"")+'">'+esc(s.shop.split(" ").map(function(w){return w[0];}).slice(0,2).join(""))+'</span><div><div class="nm">'+esc(s.shop)+'</div><div class="meta">'+esc(catLabel(s.cat))+' · '+s.products+' products'+(s.rating != null ? ' · ★ '+s.rating : '')+'</div></div><b class="num" style="margin-left:auto">'+fmt(sellerRealTotals(s).sales)+'</b></div>'; }).join("")
     + '<button class="btn ghost sm" type="button" data-goto="sellers" style="margin-top:12px">Manage sellers &amp; payouts →</button></div></div>';
 
   $("#view-dashboard").innerHTML = html;
@@ -2869,7 +3009,7 @@ function renderOrders(){
           + '<td data-label="Customer"><b>'+esc(o.customer)+'</b><br /><span style="color:var(--muted);font-size:12.5px">'+esc(o.district)+' · '+esc(o.phone)+'</span></td>'
           + '<td data-label="Items" style="max-width:240px"><span style="font-size:13px">'+itemTxt+'</span></td>'
           + '<td data-label="Seller / Sub-orders"><b style="font-size:13px">'+esc(shops.join(", "))+'</b><br /><span style="font-size:12px">↳ '+getSubOrders(o).length+' sub-order: '+getSubOrders(o).map(function(so){ return so.id+" ("+esc(so.shop)+" "+fmt(so.subtotal)+")"; }).join(" · ")+'</span>'+(function(){ var tl = getSubOrders(o).map(function(so){ var ct = subCourierTrackingText(so); return ct ? esc(so.id)+": "+esc(ct) : ""; }).filter(function(x){ return !!x; }); return tl.length ? '<br /><span style="font-size:12px">'+tl.join("<br />")+'</span>' : ""; })()+'<br /><span style="font-size:12px;color:'+(orderSentToSeller(o)?"var(--ok)":"var(--warn-ink)")+'">'+(orderSentToSeller(o)?"✓ Each sub-order sent to its seller":"⏳ Not sent — admin confirm korlei prottek sub-order alada jabe")+'</span></td>'
-          + '<td data-label="Total"><b class="num">'+fmt(orderTotal(o))+'</b>'+(orderDiscount(o)?'<br /><span style="color:var(--ok);font-size:12px">−'+fmt(orderDiscount(o))+" "+o.coupon+"</span>":"")+'</td>'
+          + '<td data-label="Total"><b class="num">'+fmt(orderTotal(o))+'</b>'+(orderDiscount(o)?'<br /><span style="color:var(--ok);font-size:12px">−'+fmt(orderDiscount(o))+" "+esc(o.coupon)+"</span>" /* FINAL AUDIT FIX (2026-11-29, SEC-H2): stored-XSS via promo code — a seller-chosen coupon code used to render raw in the orders view. */:"")+'</td>'
           + '<td data-label="Payment"><b>'+esc(o.pay)+'</b><span class="pay-txn">Txn ID: <b>'+(orderTxnId(o) ? esc(orderTxnId(o)) : "—")+'</b></span>'+paymentBadge(o)+(canDo("payment_verify") && isManualPay(o) && orderPaymentStatus(o)==="pending" && o.status!=="cancelled" ? '<br /><button class="btn sm" type="button" data-pay-ok="'+esc(o.id)+'" style="margin-top:6px">✓ Confirm payment</button> <button class="btn danger sm" type="button" data-pay-no="'+esc(o.id)+'" style="margin-top:6px">Reject</button>' : "")+'</td>'
           + '<td data-label="Status">'+((canDo("order_confirm") || canDo("order_cancel")) ? '<select class="status-sel" data-status-for="'+esc(o.id)+'" aria-label="Change status of '+esc(displayId)+'">'+["pending","confirmed","cancelled"].map(function(s){ return '<option value="'+s+'"'+(eff===s?" selected":"")+'>'+(STATUS_LABEL[s]||s)+"</option>"; }).join("")+(["pending","confirmed","cancelled"].indexOf(eff)===-1 ? '<option value="'+eff+'" selected disabled>'+(STATUS_LABEL[eff]||eff)+' — seller/rider sets this</option>' : "")+'</select>' : '<b>'+(STATUS_LABEL[eff]||eff)+'</b>')+(canDo("order_confirm") && o.status==="pending"?'<br /><button class="btn sm" type="button" data-confirm-send="'+esc(o.id)+'" style="margin-top:6px">✓ Confirm Master &amp; Send Sub-Orders</button>':"")+'<br /><span class="note">Packed/Shipped/Delivered seller/rider Seller Center theke update kore</span></td>'
           + '<td data-label="" class="plain"><button class="btn ghost sm" type="button" data-view-order="'+esc(o.id)+'">Details</button></td></tr>';
@@ -3011,6 +3151,9 @@ async function setOrderStatus(id, status){
     renderAll();
     return false;
   }
+  /* FINAL AUDIT FIX (2026-11-29, MON-M7, UX layer — a DB trigger is being prepared separately): cancel is refused once the order has shipped or delivered (or is packed), and confirm is only allowed from AwaitingAdmin. */
+  if (status === "cancelled" && (o.status === "shipped" || o.status === "delivered" || o.status === "packed")){ toast("⚠ Shipped/delivered (ba packed) order cancel kora jabe na — age return process use korun."); renderAll(); return false; }
+  if (status === "confirmed" && o.status !== "pending"){ toast("⚠ Confirm shudhu AwaitingAdmin order theke kora jay — ei order er status ekhon '"+o.status+"'."); renderAll(); return false; }
   if (status === "confirmed" && isManualPay(o) && orderPaymentStatus(o) !== "confirmed"){
     toast("⚠ Age payment jachai koro — <b>" + esc(o.localId || o.id) + "</b> er " + o.pay + " payment (Txn: " + (orderTxnId(o) || "—") + ") confirm na hole order seller er kache pathano jabe na. Order Details theke payment Confirm/Reject koro.");
     return false;
@@ -3090,9 +3233,10 @@ function monthlyFigures(m){
      is Σ(subtotal − seller-coupon discount − commission) via
      orderSellerEarning(), so delivery fee never inflates it. */
   var paid = nc.filter(function(o){ return o.status !== "pending"; });
-  var gmv = paid.reduce(function(a, o){ return a + orderTotal(o); }, 0);
-  var comm = paid.reduce(function(a, o){ return a + orderCommission(o); }, 0);
-  var earn = paid.reduce(function(a, o){ return a + orderSellerEarning(o); }, 0);
+  /* FINAL AUDIT FIX (2026-11-29, MON-M5/MON-H6): gmv = goods net (subtotal - discount), non-refunded; commission/earning = DELIVERED sub-orders only (refunded order's share reversed). */
+  var gmv = paid.filter(function(o){ return !isOrderRefunded(o); }).reduce(function(a, o){ return a + orderGoodsNet(o); }, 0);
+  var comm = paid.filter(function(o){ return o.status === "delivered"; }).reduce(function(a, o){ return a + deliveredSubOrderTotalsForOrder(o).commission; }, 0);
+  var earn = paid.filter(function(o){ return o.status === "delivered"; }).reduce(function(a, o){ return a + deliveredSubOrderTotalsForOrder(o).earning; }, 0);
   return { month: m, total: inM.length, nonCancelled: nc.length, delivered: nc.filter(function(o){ return o.status === "delivered"; }).length, cancelled: inM.filter(function(o){ return o.status === "cancelled"; }).length, gmv: gmv, commission: comm, sellerEarning: earn, avg: paid.length ? Math.round(gmv / paid.length) : 0 };
 }
 function monthlySummaryRows(m){
@@ -3135,11 +3279,21 @@ function printMonthlyReport(m){
    the VAT portion of a delivered total is total × rate/(100+rate).
    Only real Delivered orders count; none delivered = honest ৳0. */
 function vatReportRows(){
+  /* FINAL AUDIT FIX (2026-11-29, MON-M5): taxable base = SUM(subtotal -
+     discount) over DELIVERED non-refunded orders — goods only, no delivery
+     fee, no refunded order. ROOT CAUSE of the ৳77: the old base summed
+     orderTotal (goods + delivery 60 x 3 = 180) AND kept the refunded order
+     #ANBO842226 (total 490): base 1,610 x 5/105 = 76.67 -> fmt rounds to
+     ৳77. Correct base = 500 + 500 = 1,000 (the two delivered non-refunded
+     orders, goods net of discount); correct VAT = 1,000 x 5/105 = 47.62 ->
+     ৳48. (The per-order ledger's "VAT 28 on a 560 order" was 5% of the
+     total incl. delivery — a different, wrong figure; there is no per-order
+     VAT formula in this file, only this monthly one.) */
   var byMonth = {};
-  orders.filter(function(o){ return o.status === "delivered"; }).forEach(function(o){
+  orders.filter(function(o){ return o.status === "delivered" && !isOrderRefunded(o); }).forEach(function(o){
     var m = (o.createdRaw || "").slice(0, 7) || "—";
     if (!byMonth[m]) byMonth[m] = { month: m, count: 0, total: 0 };
-    byMonth[m].count += 1; byMonth[m].total += orderTotal(o);
+    byMonth[m].count += 1; byMonth[m].total += orderGoodsNet(o);
   });
   return Object.keys(byMonth).sort().map(function(k){ var r = byMonth[k]; r.vat = r.total * (settings.vatRate / (100 + settings.vatRate)); return r; });
 }
@@ -3218,13 +3372,13 @@ function openOrder(id){
     + '<div class="kv"><span>Payment status</span><b>'+paymentBadge(o)+'</b></div>'
     + (canDo("payment_verify") && isManualPay(o) && orderPaymentStatus(o)==="pending" ? '<div class="dispatch-box"><b style="display:block;margin-bottom:4px">Manual ' + o.pay + ' payment — jachai chara seller er kache jabe na</b><p class="note" style="margin:0 0 10px">Customer er deya Txn ID <b>' + (orderTxnId(o) ? esc(orderTxnId(o)) : "—") + '</b> tomar ' + o.pay + ' statement er sathe miliye dekho. Mile gele Confirm, na mille Reject — Reject hole order hold thakbe.</p><span style="display:inline-flex;gap:8px;flex-wrap:wrap"><button class="btn sm" type="button" id="drawerPayOk">✓ Confirm payment</button><button class="btn danger sm" type="button" id="drawerPayNo">✕ Reject payment</button></span></div>' : "")
     + (isManualPay(o) && orderPaymentStatus(o)==="rejected" ? '<div class="dispatch-box" style="border-color:var(--danger)"><b>Payment rejected</b><p class="note" style="margin:4px 0 0">Ei order seller er kache pathano hobe na. Customer ke bolo sothik Txn ID diye abar payment korte.</p></div>' : "")
-    + '<div class="dispatch-box"><b style="display:block;margin-bottom:4px">Sub-orders — prottek shop er alada hisab, status ar delivery</b>'+getSubOrders(o).map(function(so){ var ct = subCourierTrackingText(so); return '<div class="kv" style="border:none;padding:5px 0"><span><b>'+esc(so.id)+'</b> · '+esc(so.shop)+'<br /><span class="note">Items: '+so.items.map(function(it){ var gi = o.items.indexOf(it); var dd = storedItemDisplay(o, gi >= 0 ? gi : 0, it); return esc(dd.name || dd.sku || "Item")+" ×"+it[1]; }).join(", ")+' · Status: '+subOrderStatusLabel(so.status)+' · '+(so.sentToSeller?"Sent ✓":"Not sent — confirm lagbe")+'</span>'+(ct ? '<br /><span class="note">'+esc(ct)+'</span>' : "")+'</span><b class="num" style="text-align:right">'+fmt(so.subtotal)+'<br /><span class="note">Comm '+fmt(so.commission)+' ('+subCommPct(so)+'%) · Seller pabe '+fmt(so.earning)+'</span></b></div>'; }).join("")+'<p class="note" style="margin:6px 0 0">Customer ekta master order '+esc(displayId)+' dekhe; prottek seller sudhu nijer sub-order dekhe. Ek sub-order cancel hole baki sub-order cholte thake — Admin exception ekhane handle kore.</p></div>'
+    + '<div class="dispatch-box"><b style="display:block;margin-bottom:4px">Sub-orders — prottek shop er alada hisab, status ar delivery</b>'+getSubOrders(o).map(function(so){ var ct = subCourierTrackingText(so); return '<div class="kv" style="border:none;padding:5px 0"><span><b>'+esc(so.id)+'</b> · '+esc(so.shop)+'<br /><span class="note">Items: '+so.items.map(function(it){ var gi = o.items.indexOf(it); var dd = storedItemDisplay(o, gi >= 0 ? gi : 0, it); return esc(dd.name || dd.sku || "Item")+" ×"+it[1]; }).join(", ")+' · Status: '+subOrderStatusLabel(so.status)+' · '+(so.sentToSeller?"Sent ✓":"Not sent — confirm lagbe")+'</span>'+(ct ? '<br /><span class="note">'+esc(ct)+'</span>' : "")+'</span><b class="num" style="text-align:right">'+fmt(so.subtotal)+'<br /><span class="note">Comm '+fmt(so.commission)+' ('+subCommPct(so)+'%) · Seller pabe '+fmt(so.earning)+(so.discount ? ' · Disc −'+fmt(so.discount) : '')+'</span></b></div>' /* FINAL AUDIT FIX (2026-11-29, MON-H1): show the sub-order discount so subtotal − discount − commission = earning reads true. */; }).join("")+'<p class="note" style="margin:6px 0 0">Customer ekta master order '+esc(displayId)+' dekhe; prottek seller sudhu nijer sub-order dekhe. Ek sub-order cancel hole baki sub-order cholte thake — Admin exception ekhane handle kore.</p></div>'
     + '<div class="dispatch-box"><b style="display:block;margin-bottom:4px">Seller dispatch (master)</b><div class="kv" style="border:none;padding:4px 0"><span>Fulfilling seller</span><b>'+esc(sellerShopsForOrder(o).join(", "))+'</b></div><div class="kv" style="border:none;padding:4px 0"><span>Sent to seller?</span><b>'+(orderSentToSeller(o)?"✓ Yes — Seller Center e ache":"✕ Na — Admin confirm korlei jabe")+'</b></div><div class="kv" style="border:none;padding:4px 0"><span>Seller status</span><b>'+esc(sellerStatusDisplay)+'</b></div>' + (canDo("order_confirm") && (effStatus==="confirmed"||effStatus==="ready"||effStatus==="packed"||effStatus==="shipped"||effStatus==="delivered") && !orderSentToSeller(o) && uuidSellerGroups(o).length ? '<p class="note" style="margin:8px 0;color:var(--danger)">⚠ ' + ((!o._realSubs || !o._realSubs.length) ? 'DB te sub-order row nei — seller ekhono ei order dekhte pay ni.' : 'Sub-order row ache kintu ekhono confirm hoy ni — seller ekhono ei order dekhte pay ni.') + '</p><button class="btn sm" type="button" id="drawerSendSubs">Seller ke pathao</button>' : "") + '<p class="note" style="margin:6px 0 0">Seller customer er full address/phone dekhbe na pack korar age porjonto label print er jonno ja lage tai pabe — eta seller er kaj, delivery AnboBD rider diyei hobe.</p></div>'
     + '<h4 style="margin:20px 0 6px">Items</h4>'
     + ((!o.items || !o.items.length) ? '<p class="note">No items recorded for this order.</p>' : "")
     + o.items.map(function(it, ii){ var d = storedItemDisplay(o, ii, it); var imgSrc = d.product ? safeImg(d.product.img) : "/assets/grocery.jpg"; var priceNote = (d.unitPrice != null ? fmt(d.unitPrice)+" × "+it[1]+" · " : "") + (d.sku ? esc(d.sku) : ""); return '<div class="alert-item"><img src="'+esc(imgSrc)+'" alt="" /><div><div class="nm">'+esc(d.name || d.sku || "Item")+'</div>'+(d.deliveryLabel ? '<div class="meta">🚚 '+esc(d.deliveryLabel)+'</div>' : '')+'<div class="meta">'+priceNote+'</div></div><b class="num" style="margin-left:auto">'+fmt(d.lineTotal != null ? d.lineTotal : 0)+'</b></div>'; }).join("")
     + '<div class="kv" style="margin-top:8px"><span>Subtotal</span><b class="num">'+fmt(orderSubtotal(o))+'</b></div>'
-    + (o.coupon ? '<div class="kv"><span>Coupon '+esc(o.coupon)+(o._amounts ? "" : ' — '+esc(couponCheck(o.coupon,o).reason)+(couponCheck(o.coupon,o).kind==="seller"?" · khoroch seller er":" · khoroch AnboBD er"))+'</span><b class="num" style="color:var(--ok)">'+(orderDiscount(o)?"−"+fmt(orderDiscount(o)):"৳0 — applied hoy ni")+'</b></div>' : (orderDiscount(o) ? '<div class="kv"><span>Discount</span><b class="num" style="color:var(--ok)">−'+fmt(orderDiscount(o))+'</b></div>' : '<div class="kv"><span>Coupon</span><b>None</b></div>'))
+    + (function(){ var _shopDisc = getSubOrders(o).reduce(function(a,so){ return a+(so.discount||0); },0); var _ordDisc = orderDiscount(o); var _chk = o.coupon ? couponCheck(o.coupon,o) : null; if (!o.coupon && !_ordDisc) return '<div class="kv"><span>Coupon</span><b>None</b></div>'; var _h = '<div class="kv"><span>Coupon '+esc(o.coupon||"")+(o._amounts ? "" : ' — '+esc(_chk ? _chk.reason : "")+(_chk && _chk.kind==="seller"?" · khoroch seller er":" · khoroch AnboBD er"))+'</span><b class="num" style="color:var(--ok)">'+(_ordDisc?"−"+fmt(_ordDisc):"৳0 — applied hoy ni")+'</b></div>'; /* FINAL AUDIT FIX (2026-11-29, MON-H1): the drawer identity is Subtotal − seller-coupon − commission = earning. A PLATFORM coupon (e.g. ANBO10 −150 on #ANBO426233) is AnboBD's cost — it must NOT be subtracted from seller earning, so it is shown on its own line; the seller-coupon part (sum of sub-order discounts) is the one that reduces earning. */ if (_chk && _chk.ok && _chk.kind==="platform" && _ordDisc) _h += '<div class="kv"><span>Platform coupon — AnboBD bohon kore, seller earning e kate na</span><b class="num">−'+fmt(_ordDisc)+'</b></div>'; if (_shopDisc) _h += '<div class="kv"><span>Seller-coupon discount (seller earning theke kata)</span><b class="num" style="color:var(--ok)">−'+fmt(_shopDisc)+'</b></div>'; return _h; })()
     + '<div class="kv"><span>Platform commission (sob sub-order mile)</span><b class="num">−'+fmt(orderCommission(o))+'</b></div>'
     + '<div class="kv"><span>Sellers earning (sob sub-order mile, platform coupon AnboBD bohon kore)</span><b class="num">'+fmt(orderSellerEarning(o))+'</b></div>'
     + '<div class="kv"><span>Delivery</span><b class="num">'+(orderDelivery(o)===0?"FREE":fmt(orderDelivery(o)))+'</b></div>'
@@ -3456,7 +3610,7 @@ function openProductEdit(pid){
     + '<h3 style="margin-top:0">✏️ Edit product — ' + esc(p.name) + '</h3>'
     + '<p class="hint" style="margin-top:0">Status: <b>' + esc(p.status || "") + '</b> (ekhane bodlabe na — Approve/Reject moderation theke hobe) · Sold: <b>' + (p.sold || 0) + '</b> (read-only) · SKU: ' + esc(p.sku || "") + ' · পরিমাণ: <b>' + esc(packLabel(p) || "—") + '</b></p>'
     + '<div class="form-grid"><div class="field full"><label>Product name</label><input id="peName" value="' + esc(p.name) + '" /></div>'
-    + '<div class="field"><label>Category</label><select id="peCat">' + Object.keys(CATS).map(function(k){ return '<option value="' + k + '"' + (p.cat === k ? " selected" : "") + '>' + CATS[k] + '</option>'; }).join("") + '</select></div>'
+    + '<div class="field"><label>Category</label><select id="peCat">' + Object.keys(CATS).map(function(k){ return '<option value="' + esc(CATS[k]) + '"' + (anboCatNorm(p.cat) === k ? " selected" : "") + '>' + CATS[k] + '</option>'; }).join("") + '</select></div>' /* FINAL AUDIT FIX (2026-11-29, OWN-M1): option values carry the DISPLAY name (like the Seller form) — the save sends the display name, not the slug. Selected state normalises p.cat (display or slug) via anboCatNorm. */
     + '<div class="field"><label>Price (৳)</label><input id="pePrice" type="number" min="1" value="' + p.price + '" /></div>'
     + '<div class="field"><label>Old price (৳, optional)</label><input id="peOld" type="number" min="0" value="' + (p.old || "") + '" /></div>'
     + '<div class="field"><label>Stock</label><input id="peStock" type="number" min="0" value="' + p.stock + '" /></div></div>'
@@ -3509,7 +3663,7 @@ function openProductEdit(pid){
   document.getElementById("peSave").addEventListener("click", async function(){
     var errEl = document.getElementById("peErr");
     var name = document.getElementById("peName").value.trim();
-    var cat = document.getElementById("peCat").value;
+    var cat = anboCatNorm(document.getElementById("peCat").value); /* FINAL AUDIT FIX (2026-11-29, OWN-M1): the select now carries display names — normalise back to the slug for comparisons; the patch below sends the display name. */
     var price = +document.getElementById("pePrice").value;
     var oldP = +document.getElementById("peOld").value || null;
     var stock = +document.getElementById("peStock").value;
@@ -3530,7 +3684,7 @@ function openProductEdit(pid){
        (catChanged ignores a legacy category the select cannot show.) */
     var imgsChanged = imgItems.some(function(it){ return it.kind !== "url"; }) || imgItems.map(function(it){ return it.url || ""; }).join("\n") !== (p.images || []).join("\n");
     var packChanged = (pePackSizeVal === "" ? null : +pePackSizeVal) !== (p.packSize != null && p.packSize !== "" ? +p.packSize : null) || pePackUnitVal !== (p.unit || "") || pePackVal !== (p.packaging || "");
-    var catChanged = cat !== p.cat && CATS[p.cat] !== undefined;
+    var catChanged = cat !== anboCatNorm(p.cat) && CATS[anboCatNorm(p.cat)] !== undefined; /* FINAL AUDIT FIX (2026-11-29, OWN-M1): compare slugs — p.cat may be a display name ("Grocery") while cat is now normalised. */
     var delChanged = peDelLabelVal !== (p.deliveryLabel || "");
     if (!canDo("product_price") && (price !== p.price || oldP !== (p.old || null) || imgsChanged || name !== p.name || catChanged || desc !== (p.desc || "") || packChanged || delChanged)){ errEl.textContent = "🔒 Tomar role (" + currentUserRole + ") e product record bodlano jabe na — naam, category, description, পরিমাণ, price ba chhobi sudhu Super Admin / Manager bodlate pare; tomar sudhu stock bodlano jabe"; denyAction("product_price"); return; }
     var saveBtn = document.getElementById("peSave"); saveBtn.disabled = true; saveBtn.textContent = "Saving…";
@@ -3545,7 +3699,7 @@ function openProductEdit(pid){
       errEl.textContent = "Image upload hoy ni: " + (upErr && upErr.message ? upErr.message : "abar chesta korun.");
       return;
     }
-    var patch = { name: name, category: cat, price: price, old_price: oldP, stock: stock, description: desc, images: finalImages, image_url: finalImages.length ? finalImages[0] : null, pack_size: pePackSizeVal === "" ? null : +pePackSizeVal, unit: pePackUnitVal, packaging: pePackVal, delivery_label: peDelLabelVal || null };
+    var patch = { name: name, category: (CATS[cat] || cat), price: price, old_price: oldP, stock: stock, description: desc, images: finalImages, image_url: finalImages.length ? finalImages[0] : null, pack_size: pePackSizeVal === "" ? null : +pePackSizeVal, unit: pePackUnitVal, packaging: pePackVal, delivery_label: peDelLabelVal || null }; /* FINAL AUDIT FIX (2026-11-29, OWN-M1): send the DISPLAY name for category, like the Seller form — DB category values are display names. */
     var r = await sbUpdate("products", "id", p.supabaseId || p.id, patch);
     /* Dropshipping label (2026-11-29): Admin has no stripped-save pattern
        (unlike the Seller Center) — if delivery_label is not live yet the
@@ -4218,7 +4372,7 @@ function renderReports(){
   var repSellerSummary = "";
   if (repSeller && repSellerList.length){
     var _ss = repSellerList[0], _sOrd = 0, _sSales = 0, _sComm = 0;
-    repOrders.forEach(function(o){ var so = subOrderForShop(o, _ss.shop); if (so){ _sOrd += 1; _sSales += (so.subtotal - (so.discount || 0)); _sComm += so.commission; } });
+    repOrders.forEach(function(o){ if (o.status !== "delivered" || isOrderRefunded(o)) return; /* FINAL AUDIT FIX (2026-11-29, MON-H6): per-seller summary is delivered-only — a confirmed-but-not-delivered order is not seller revenue yet. */ var so = subOrderForShop(o, _ss.shop); if (so){ _sOrd += 1; _sSales += (so.subtotal - (so.discount || 0)); _sComm += so.commission; } });
     repSellerSummary = '<p class="note" style="margin:10px 0 0"><b>' + esc(_ss.shop) + '</b> — ' + rangeLabel + ': ' + _sOrd + ' orders · GMV ' + fmt(_sSales) + ' · Commission ' + fmt(_sComm) + ' · Seller pabe ' + fmt(_sSales - _sComm) + '</p>';
   }
   var monthSet = {}; orders.forEach(function(o){ if (o.createdRaw) monthSet[String(o.createdRaw).slice(0, 7)] = 1; });
@@ -4250,10 +4404,10 @@ function renderReports(){
     + '<div class="card" style="margin-bottom:16px"><h3>🏆 Best sellers</h3><p class="hint">Sobcheye beshi bikri — units sold, all time</p>'
     + products.slice().sort(function(x,y){ return (y.sold||0)-(x.sold||0); }).slice(0,8).map(function(p,i){ return '<div class="pay-row" style="grid-template-columns:24px 1fr 86px"><span><b>'+(i+1)+'.</b></span><span><b>'+esc(p.name)+'</b><br /><span class="note">'+esc(PRODUCT_SELLER[p.id]||"")+'</span></span><b class="num">'+(p.sold||0)+' sold · '+fmt((p.price||0)*(p.sold||0))+'</b></div>'; }).join("")
     + '</div>'
-    + '<div class="card" style="margin-bottom:16px"><div><h3>Seller-wise report &amp; profit · ' + rangeLabel + '</h3><p class="hint" style="margin:0">Prottek seller er sales, commission, payout due ar AnboBD er profit — range er non-cancelled order er sub-order theke hisab, Finance ledger er sathei mile</p></div>'
+    + '<div class="card" style="margin-bottom:16px"><div><h3>Seller-wise report &amp; profit · ' + rangeLabel + '</h3><p class="hint" style="margin:0">Prottek seller er sales, commission, payout due ar AnboBD er profit — range er DELIVERED non-refunded order er sub-order theke hisab, Finance ledger er sathei mile</p></div>'
     + '<div class="table-card" style="margin-top:14px"><table><thead><tr><th>Seller</th><th>Orders</th><th>Sales (' + rangeLabel + ')</th><th>Commission</th><th>Seller net</th><th>Payout due</th><th>Margin</th></tr></thead><tbody>'
-    + repSellerList.map(function(s){ /* Residual fix (2026-11-21): sales/commission age s.sales theke ashto — s.sales sudhu REAL sub_orders row theke hisab hoy (checkout sub-order insert na hole ৳0), ar Finance ledger getSubOrders() theke (real row na thakle order item theke compute kore). Dui jaygay dui total chilo. Ekhon table-ta ledger-er source-i bebohar kore: prottek non-cancelled order er sub-order (getSubOrders) theke sales + commission. P2 (2026-11-23): ekhon range-filtered orders (repOrders) ar seller filter (repSellerList) use kore. */ var repSales=0, repComm=0, repOrdN=0; repOrders.forEach(function(o){ var so=subOrderForShop(o, s.shop); if(so){ repOrdN += 1; repSales += (so.subtotal - (so.discount || 0)); repComm += so.commission; } }); return '<tr><td data-label="Seller"><b>'+esc(s.shop)+'</b></td><td data-label="Orders"><b class="num">'+repOrdN+'</b></td><td data-label="Sales"><b class="num">'+fmt(repSales)+'</b></td><td data-label="Commission"><span class="num">'+fmt(repComm)+' ('+(repSales>0?Math.round(repComm/repSales*100):s.commissionRate)+'%)</span></td><td data-label="Net"><span class="num">'+fmt(repSales-repComm)+'</span></td><td data-label="Due"><b class="num">'+fmt(derivedPayoutDue(s))+'</b></td><td data-label="Margin"><span class="num">'+s.commissionRate+'% · VAT '+settings.vatRate+'% incl.</span></td></tr>'; }).join("")
-    + '</tbody></table></div><p class="note" style="margin:10px 0 0">' + rangeLabel + ' · range er non-cancelled order er sub-order theke hisab — Finance page er commission ledger er sathei mile. Payout due sudhu Delivered order theke (settlement niyom, all-time). Seller-wise statement Finance page theke download kora jay.</p>' + repSellerSummary + '</div>'
+    + repSellerList.map(function(s){ /* Residual fix (2026-11-21): sales/commission age s.sales theke ashto — s.sales sudhu REAL sub_orders row theke hisab hoy (checkout sub-order insert na hole ৳0), ar Finance ledger getSubOrders() theke (real row na thakle order item theke compute kore). Dui jaygay dui total chilo. Ekhon table-ta ledger-er source-i bebohar kore: prottek non-cancelled order er sub-order (getSubOrders) theke sales + commission. P2 (2026-11-23): ekhon range-filtered orders (repOrders) ar seller filter (repSellerList) use kore. */ var repSales=0, repComm=0, repOrdN=0; repOrders.forEach(function(o){ if (o.status!=="delivered" || isOrderRefunded(o)) return; /* FINAL AUDIT FIX (2026-11-29, MON-H6): seller-wise table is delivered-only (same base as repSellerSummary and the Finance ledger) — a confirmed-but-not-delivered order is not seller revenue yet. */ var so=subOrderForShop(o, s.shop); if(so){ repOrdN += 1; repSales += (so.subtotal - (so.discount || 0)); repComm += so.commission; } }); return '<tr><td data-label="Seller"><b>'+esc(s.shop)+'</b></td><td data-label="Orders"><b class="num">'+repOrdN+'</b></td><td data-label="Sales"><b class="num">'+fmt(repSales)+'</b></td><td data-label="Commission"><span class="num">'+fmt(repComm)+' ('+(repSales>0?Math.round(repComm/repSales*100):s.commissionRate)+'%)</span></td><td data-label="Net"><span class="num">'+fmt(repSales-repComm)+'</span></td><td data-label="Due"><b class="num">'+fmt(derivedPayoutDue(s))+'</b></td><td data-label="Margin"><span class="num">'+s.commissionRate+'% · VAT '+settings.vatRate+'% incl.</span></td></tr>'; }).join("")
+    + '</tbody></table></div><p class="note" style="margin:10px 0 0">' + rangeLabel + ' · range er delivered non-refunded order er sub-order theke hisab — Finance page er commission ledger er sathei mile. Payout due sudhu Delivered order theke (settlement niyom, all-time). Seller-wise statement Finance page theke download kora jay.</p>' + repSellerSummary + '</div>'
     + '<div class="card"><h3>Download reports</h3><p class="hint">CSV files you can open in Excel or Google Sheets</p><div class="dl-row">'
     + '<button class="btn" type="button" id="dlOrders">⬇ Orders CSV</button>'
     + '<button class="btn ghost" type="button" id="dlProducts">⬇ Products &amp; stock CSV</button>'
@@ -4383,19 +4537,27 @@ function renderSettings(){
     + '</div></div>';
   $("#feeForm").addEventListener("submit", async function(e){
     e.preventDefault();
+    var _snapFee = anboSettingsSnapshot(); /* FINAL AUDIT FIX (2026-11-29, SEO-L3) */
     settings.dhakaFee = parseInt($("#sfDhaka").value,10)||0;
     settings.outsideFee = parseInt($("#sfOutside").value,10)||0;
     settings.freeAbove = parseInt($("#sfFree").value,10)||0;
     settings.freeDeliveryMode = ($("#sfFreeMode").value==="nationwide" ? "nationwide" : "dhaka");
-    if (!await saveSettingsAndWait(e.target.querySelector('button[type="submit"]'))) return;
+    if (!await saveSettingsAndWait(e.target.querySelector('button[type="submit"]'))) { anboSettingsRestore(_snapFee); renderAll(); return; }
     toast('<span class="lime">✓ Delivery settings saved</span> — order totals updated'); renderAll();
   });
   /* P2 (2026-11-23): delivery zones — add / save / remove. */
-  var za = $("#zoneAddBtn"); if (za) za.addEventListener("click", function(){
+  var za = $("#zoneAddBtn"); if (za) za.addEventListener("click", async function(){
     var nm = $("#zoneAddName").value.trim(); if (!nm){ toast("⚠ Jelar naam dao"); return; }
     var slug = zoneSlug(nm); if (!slug){ toast("⚠ Jelar naam thik kore dao"); return; }
     if (zoneListData().some(function(z){ return z.slug === slug; })){ toast("⚠ Ei jela already ache"); return; }
-    deliveryZones[slug] = defaultZoneFee(nm); saveLocalSettings(); renderSettings();
+    /* FINAL AUDIT FIX (2026-11-29, SEC-H3): zone add is a settings write —
+       gate BEFORE mutating (canDo "settings_save"), then save via the
+       choke point; revert the in-memory add if the save is denied. Bengali
+       names work now (zoneSlug maps them via ANBO_DISTRICT_SLUGS). */
+    if (!canDo("settings_save")) return denyAction("settings_save");
+    deliveryZones[slug] = defaultZoneFee(nm);
+    if (!await saveSettingsAndWait(null)){ delete deliveryZones[slug]; renderSettings(); return; }
+    renderSettings();
   });
   var zs = $("#zoneSaveBtn"); if (zs) zs.addEventListener("click", async function(){
     var ok = await saveDeliveryZones(zs);
@@ -4403,6 +4565,8 @@ function renderSettings(){
   });
   Array.prototype.forEach.call(document.querySelectorAll("[data-zone-del]"), function(b){ b.addEventListener("click", async function(){
     var slug = b.getAttribute("data-zone-del");
+    /* FINAL AUDIT FIX (2026-11-29, SEC-H3): zone delete is a settings write — gate BEFORE the DB delete. */
+    if (!canDo("settings_save")) return denyAction("settings_save");
     /* P1-8 residual (2026-11-26): verified delete — the settings table
        has no "id" column, so the delete ends with .select("key") and
        requires 1 row. A 0-row delete may mean the zone was never saved
@@ -4425,11 +4589,11 @@ function renderSettings(){
       renderSettings();
       return;
     }
-    delete deliveryZones[slug]; saveLocalSettings();
+    delete deliveryZones[slug]; await saveSettingsAndWait(null); /* FINAL AUDIT FIX (2026-11-29, SEC-H3): persist via the gated choke point, not saveLocalSettings() directly. */
     logActivity("Removed delivery zone: " + slug); toast("✓ Zone removed — default fee abar cholbe");
     renderSettings();
   }); });
-  var hf=$("#heroForm"); if(hf) hf.addEventListener("submit", async function(e){ e.preventDefault(); settings.heroTitle=$("#sfHeroTitle").value.trim(); settings.heroLead=$("#sfHeroLead").value.trim(); if (!await saveSettingsAndWait(e.target.querySelector('button[type="submit"]'))) return; logActivity("Updated homepage hero text"); toast('<span class="lime">✓ Hero text saved</span> — storefront e sathe sathe dekhabe (ei browser e)'); renderAll(); });
+  var hf=$("#heroForm"); if(hf) hf.addEventListener("submit", async function(e){ e.preventDefault(); var _snapHero = anboSettingsSnapshot(); /* FINAL AUDIT FIX (2026-11-29, SEO-L3) */ settings.heroTitle=$("#sfHeroTitle").value.trim(); settings.heroLead=$("#sfHeroLead").value.trim(); if (!await saveSettingsAndWait(e.target.querySelector('button[type="submit"]'))) { anboSettingsRestore(_snapHero); renderAll(); return; } logActivity("Updated homepage hero text"); toast('<span class="lime">✓ Hero text saved</span> — storefront e sathe sathe dekhabe (ei browser e)'); renderAll(); });
   /* P3 (2026-11-23): homepage management — one Save writes all six keys.
      Up/down reorders in-memory only; the form fields are read into
      settings first so a re-render never wipes unsaved typing. */
@@ -4468,7 +4632,7 @@ function renderSettings(){
     toast("<span class='lime'>✓ Homepage settings saved</span> — storefront settings theke pore dekhabe");
     renderAll();
   });
-  var scc=$("#saveCatComm"); if(scc) scc.addEventListener("click", async function(){ Array.prototype.forEach.call(document.querySelectorAll("[data-cat-comm]"), function(inp){ var k=inp.getAttribute("data-cat-comm"); var v=parseInt(inp.value,10); if(!isNaN(v)&&v>=0&&v<=30 && CATEGORY_COMMISSION[k]!==v){ COMMISSION_HISTORY.unshift({when:nowLabel(), scope:"Category · "+CATS[k], change:CATEGORY_COMMISSION[k]+"% → "+v+"%", by:currentUserName+" ("+currentUserRole+")", reason:"Settings theke update"}); CATEGORY_COMMISSION[k]=v; } }); if (!await saveSettingsAndWait(scc)) return; logActivity("Updated category commission rates"); toast("<span class='lime'>✓ Category commission saved</span> — notun order theke lagbe, history te record ache"); renderAll(); });
+  var scc=$("#saveCatComm"); if(scc) scc.addEventListener("click", async function(){ var _snapCat = anboSettingsSnapshot(); /* FINAL AUDIT FIX (2026-11-29, SEO-L3) */ Array.prototype.forEach.call(document.querySelectorAll("[data-cat-comm]"), function(inp){ var k=inp.getAttribute("data-cat-comm"); var v=parseInt(inp.value,10); if(!isNaN(v)&&v>=0&&v<=30 && CATEGORY_COMMISSION[k]!==v){ COMMISSION_HISTORY.unshift({when:nowLabel(), scope:"Category · "+CATS[k], change:CATEGORY_COMMISSION[k]+"% → "+v+"%", by:currentUserName+" ("+currentUserRole+")", reason:"Settings theke update"}); CATEGORY_COMMISSION[k]=v; } }); if (!await saveSettingsAndWait(scc)) { anboSettingsRestore(_snapCat); renderAll(); return; } logActivity("Updated category commission rates"); toast("<span class='lime'>✓ Category commission saved</span> — notun order theke lagbe, history te record ache"); renderAll(); });
   var cmf=$("#catManageForm"); if(cmf) cmf.addEventListener("submit", async function(e){
     e.preventDefault();
     Array.prototype.forEach.call(document.querySelectorAll("[data-cat-label]"), function(inp){ var k=inp.getAttribute("data-cat-label"); var v=inp.value.trim(); if(v) CATEGORY_LABELS[k]=v; });
@@ -4478,7 +4642,7 @@ function renderSettings(){
     toast("<span class='lime'>✓ Categories saved</span> — storefront settings theke pore dekhabe");
     renderAll();
   });
-  var ff=$("#finForm"); if(ff) ff.addEventListener("submit", async function(e){ e.preventDefault(); settings.defaultCommission=parseInt($("#sfComm").value,10)||10; settings.vatRate=parseInt($("#sfVat").value,10)||0; settings.payoutDay=$("#sfPayoutDay").value; settings.payoutHoldDays=parseInt($("#sfHold").value,10)||0; if (!await saveSettingsAndWait(e.target.querySelector('button[type="submit"]'))) return; logActivity("Updated finance settings — commission "+settings.defaultCommission+"%, VAT "+settings.vatRate+"%, payout "+settings.payoutDay); toast('<span class="lime">✓ Finance settings saved</span>'); renderAll(); });
+  var ff=$("#finForm"); if(ff) ff.addEventListener("submit", async function(e){ e.preventDefault(); var _snapFin = anboSettingsSnapshot(); /* FINAL AUDIT FIX (2026-11-29, SEO-L3) */ settings.defaultCommission=parseInt($("#sfComm").value,10)||10; settings.vatRate=parseInt($("#sfVat").value,10)||0; settings.payoutDay=$("#sfPayoutDay").value; settings.payoutHoldDays=parseInt($("#sfHold").value,10)||0; if (!await saveSettingsAndWait(e.target.querySelector('button[type="submit"]'))) { anboSettingsRestore(_snapFin); renderAll(); return; } logActivity("Updated finance settings — commission "+settings.defaultCommission+"%, VAT "+settings.vatRate+"%, payout "+settings.payoutDay); toast('<span class="lime">✓ Finance settings saved</span>'); renderAll(); });
   Array.prototype.forEach.call(document.querySelectorAll("[data-setting]"), function(sw){
     sw.addEventListener("click", async function(){
       var k = sw.getAttribute("data-setting"); settings[k] = !settings[k];
@@ -4843,20 +5007,27 @@ function sellerStatusBadge(s){
 function sellerRealTotals(s){
   var t = { sales:0, commission:0, earning:0, orders:0 };
   if (!s) return t;
+  /* FINAL AUDIT FIX (2026-11-29, MON-H6): shop sales = goods subtotal,
+     non-cancelled, NON-REFUNDED — delivery excluded, so this base is NOT
+     comparable to GMV; the KPI label now says so. */
   orders.forEach(function(o){
-    if (o.status === "cancelled" || !o._realSubs || !o._realSubs.length) return;
+    if (o.status === "cancelled" || isOrderRefunded(o) || !o._realSubs || !o._realSubs.length) return;
     var so = subOrderForShop(o, s.shop);
     if (so){ t.sales += so.subtotal; t.commission += so.commission; t.earning += so.earning; t.orders += 1; }
   });
   return t;
 }
 function sellerCommission(s){ return sellerRealTotals(s).commission; }
+/* FINAL AUDIT FIX (2026-11-29, MON-H6): delivered-only per-seller
+   commission/earning — the sellers table's "earned" must not count
+   confirmed-but-undelivered orders. */
+function sellerDeliveredTotals(s){ var t={commission:0, earning:0, count:0}; orders.forEach(function(o){ if(o.status!=="delivered" || isOrderRefunded(o)) return; var so=subOrderForShop(o, s.shop); if(so){ t.commission+=so.commission; t.earning+=so.earning; t.count++; } }); return t; }
 function sellerNet(s){ return sellerRealTotals(s).earning; }
 function renderSellers(){
   var el = $("#view-sellers");
   var approved = sellers.filter(function(s){ return s.status==="approved"; });
   var payoutDue = sellers.reduce(function(a,s){ return a + derivedPayoutDue(s); }, 0);
-  var totalCommission = sellers.reduce(function(a,s){ return a + sellerCommission(s); }, 0);
+  var totalCommission = platformCommissionEarned(); /* FINAL AUDIT FIX (2026-11-29, MON-H6): delivered-only commission (refunded order's share reversed), not the all-status sum. */
   var totalSellerSales = sellers.reduce(function(a,s){ return a + sellerRealTotals(s).sales; }, 0);
   var list = sellers.filter(function(s){
     if(sellerFilter!=="all" && s.status!==sellerFilter) return false;
@@ -4870,8 +5041,8 @@ function renderSellers(){
   el.innerHTML = '<div class="card" style="margin-bottom:16px"><h3>Sellers — Admin CAN / CANNOT</h3><p class="hint" style="margin-bottom:0"><b>CAN:</b> Approve / Reject / Suspend / Reactivate, KYC document check (trade licence, NID, category licence), per-seller + per-category commission set kora (history soho), derived payout dekha. <b>CANNOT:</b> seller er hoye product add/edit, shop coupon banano, payout request nije toiri kora, full bank number dekha (masked ••••). Seller er nijer sob kaj Seller Center e hoy — ekhane sudhu governance.</p></div>' + '<div class="kpis">'
     + kpi("Total sellers", sellers.length, '<span class="sub">'+approved.length+' approved &amp; selling</span>')
     + kpi("Pending approval", pendingSellerCount(), '<span class="sub">Check licence &amp; shop details, then approve</span>')
-    + kpi("Seller sales · all time", fmt(totalSellerSales), '<span class="sub">Across all marketplace shops</span>')
-    + kpi("Payout due", fmt(payoutDue), '<span class="sub">Commission earned by AnboBD: '+fmt(totalCommission)+'</span>')
+    + kpi("Seller sales · all time", fmt(totalSellerSales), '<span class="sub">Goods subtotal (net of discount), non-cancelled, net of refunded · Delivery bad — GMV theke alada base</span>')
+    + kpi("Payout due", fmt(payoutDue), '<span class="sub">Commission earned by AnboBD (delivered only): '+fmt(totalCommission)+'</span>')
     + '</div>'
     + (pendingList.length ? '<div class="card" style="margin-bottom:16px;border-color:var(--amber)"><h3>⏳ '+pendingList.length+' seller'+(pendingList.length===1?"":"s")+' waiting for approval</h3><p class="hint">They cannot add products or receive orders until you approve them.</p>'
       + pendingList.map(function(s){ return '<div class="alert-item"><span class="shop-logo '+(s.color||"")+'">'+esc(s.shop.split(" ").map(function(w){return w[0];}).slice(0,2).join(""))+'</span><div><div class="nm">'+esc(s.shop)+'</div><div class="meta">'+esc(s.owner)+' · KYC '+(esc(s.kycStatus)||"pending")+' · Applied '+esc(s.applied||"")+'</div></div><span style="margin-left:auto;display:inline-flex;gap:6px;flex-wrap:wrap">'+(canDo("seller_decide") ? '<button class="btn sm" type="button" data-seller-approve="'+s.id+'">✓ Approve</button><button class="btn danger sm" type="button" data-seller-reject="'+s.id+'">Reject</button>' : "")+'<button class="btn ghost sm" type="button" data-seller-view="'+s.id+'">Details</button></span></div>'; }).join("")
@@ -4886,10 +5057,10 @@ function renderSellers(){
     + '<div class="table-card"><table><thead><tr><th>Shop</th><th>Category</th><th>Products</th><th>Sales</th><th>Commission</th><th>Payout due</th><th>Rating</th><th>Status</th><th></th></tr></thead><tbody>'
     + (list.length ? list.map(function(s){
         return '<tr><td data-label="Shop"><span style="display:flex;align-items:center;gap:11px;text-align:left"><span class="shop-logo '+(s.color||"")+'">'+esc(s.shop.split(" ").map(function(w){return w[0];}).slice(0,2).join(""))+'</span><span><b>'+esc(s.shop)+'</b><br /><span style="color:var(--muted);font-size:12.5px">'+esc(s.owner)+' · '+esc(s.district)+' · '+esc(s.phone)+'</span></span></span></td>'
-          + '<td data-label="Category">'+s.cat+'</td>'
+          + '<td data-label="Category">'+esc(catLabel(s.cat))+'</td>' /* FINAL AUDIT FIX (2026-11-29, item 12): canonical category name via catLabel. */
           + '<td data-label="Products"><span class="num" style="font-weight:700">'+s.products+'</span></td>'
           + '<td data-label="Sales"><b class="num">'+fmt(sellerRealTotals(s).sales)+'</b><br /><span style="color:var(--muted);font-size:12px">'+s.sold.toLocaleString("en-IN")+' sold</span></td>'
-          + '<td data-label="Commission"><span class="num">'+s.commissionRate+'%</span><br /><span style="color:var(--muted);font-size:12px">'+fmt(sellerCommission(s))+' earned</span></td>'
+          + '<td data-label="Commission"><span class="num">'+s.commissionRate+'%</span><br /><span style="color:var(--muted);font-size:12px">'+fmt(sellerDeliveredTotals(s).commission)+' earned (delivered only)</span></td>' /* FINAL AUDIT FIX (2026-11-29, MON-H6): "earned" is delivered-only now. */
           + '<td data-label="Payout due">'+(derivedPayoutDue(s)>0 ? '<b class="num">'+fmt(derivedPayoutDue(s))+'</b>' : '<span style="color:var(--muted)">—</span>')+'</td>'
           + '<td data-label="Rating">'+(s.rating ? '★ '+s.rating : '<span style="color:var(--muted)">New</span>')+'</td>'
           + '<td data-label="Status">'+sellerStatusBadge(s.status)+(s.note?'<br /><span style="color:var(--muted);font-size:12px">'+esc(s.note)+'</span>':"")+(s.kycRerequest?'<br /><span style="color:var(--muted);font-size:12px">📄 Docs re-requested: '+esc(s.kycRerequest)+'</span>':"")+'</td>'
@@ -5027,20 +5198,20 @@ function bindSellerActions(root){
        toast dito, kintu insert fail korle payouts row hoto na ar seller
        er due haray jeto. Ekhon insert verify holei due zero + history. */
     if (!sbReady()){ toast("⚠ Supabase connect hoy ni — payout save hoy ni."); return; }
-    /* P1-21 (2026-11-26): age khula request gulo paid mark koro, tarpor
-       SHUDHU baki taka-r jonno paid row — nahole ek taka duibar kata
-       jeto (request row + full-due row). History-te marked request gulo
-       helper-i unshift kore, ekhane shudhu remainder-er entry. */
-    var marked = await anboMarkOpenRequestsPaid(s, amt);
-    var remainder = Math.max(0, amt - marked.markedTotal);
+    /* FINAL AUDIT FIX (2026-11-29, MON-H5 reserve model): amt = due = owed -
+       open requests, so the WHOLE amt is the unreserved remainder — pay it
+       as ONE paid row. Do NOT mark open requests paid here: due already
+       excludes them, so marking one paid inside the same payment would
+       double-count (due' would become the marked amount again and the
+       request would be payable twice). Open requests stay open and are paid
+       via their own Mark Paid, which re-checks owed - otherOpen immediately
+       before the update. */
+    var remainder = amt;
     if (remainder > 0){
       var r;
       try { r = await sb.from("payouts").insert({ shop_id: s.supabaseId || s.id, amount: remainder, method: payoutMethodKind(s.payoutMethod), status: "paid", paid_at: new Date().toISOString() }).select("id"); }
       catch(e){ r = { error: e }; }
       if (!r || r.error || !r.data || r.data.length !== 1){
-        /* Marked request gulo sotti-i paid — oi ongsho due theke bad dao,
-           jate retry shudhu baki taka pay kore, puro due abar na. */
-        if (marked.markedTotal > 0) payoutPaidAdjustments[s.id]=(payoutPaidAdjustments[s.id]||0)+marked.markedTotal;
         if (r && r.error) sbSaveFailed("payouts", r.error); else toast("⚠ Payout er baki "+fmt(remainder)+" save hoy ni — " + esc(s.shop) + " er due ekhono baki ache, abar chesta korun.");
         renderAll(); if($("#sellerDetailWrap").classList.contains("show")) openSellerDetail(s.id); return;
       }
@@ -5158,7 +5329,7 @@ function openSellerDetail(id){
   var deliveredOwn = ownOrders.filter(function(o){ return o.status==="delivered"; });
   var ledgerSales = deliveredOwn.reduce(function(a,o){ var so=subOrderForShop(o, s.shop); return a + (so ? so.subtotal - so.discount : 0); }, 0);
   var ledgerComm = deliveredOwn.reduce(function(a,o){ var so=subOrderForShop(o, s.shop); return a + (so ? so.commission : 0); }, 0);
-  $("#sellerDetailBody").innerHTML = '<div style="display:flex;gap:14px;align-items:center;margin-bottom:6px"><span class="shop-logo '+(s.color||"")+'" style="width:54px;height:54px;font-size:16px">'+esc(s.shop.split(" ").map(function(w){return w[0];}).slice(0,2).join(""))+'</span><div><h3 style="margin:0">'+esc(s.shop)+'</h3><p class="sub" style="margin:0">'+esc(s.cat)+' · '+esc(s.district)+' · '+sellerStatusBadge(s.status)+'</p></div></div>'
+  $("#sellerDetailBody").innerHTML = '<div style="display:flex;gap:14px;align-items:center;margin-bottom:6px"><span class="shop-logo '+(s.color||"")+'" style="width:54px;height:54px;font-size:16px">'+esc(s.shop.split(" ").map(function(w){return w[0];}).slice(0,2).join(""))+'</span><div><h3 style="margin:0">'+esc(s.shop)+'</h3><p class="sub" style="margin:0">'+esc(catLabel(s.cat))+' · '+esc(s.district)+' · '+sellerStatusBadge(s.status) /* FINAL AUDIT FIX (2026-11-29, item 12): canonical category name via catLabel. */+'</p></div></div>'
     + '<div class="kv"><span>Owner</span><b>'+esc(s.owner)+'</b></div>'
     + '<div class="kv"><span>Contact</span><b class="num">'+esc(s.phone)+' · '+esc(s.email)+'</b></div>'
     + '<div class="kv"><span>KYC status</span><b>'+esc(s.kycStatus || "pending")+'</b></div>'
@@ -5736,7 +5907,7 @@ function renderFinance(){
   var el = $("#view-finance");
   var delivered = orders.filter(function(o){ return o.status==="delivered"; });
   var dueTotal = sellers.reduce(function(a,s){ return a+derivedPayoutDue(s); },0);
-  var commTotal = platformCommissionEarned();
+  var commTotal = platformCommissionEarned(); /* FINAL AUDIT FIX (2026-11-29, MON-H6): delivered sub-orders only — the old "৳532 from 3 delivered orders" mixed the undelivered set (532) with a delivered count (3). Delivered commission is 120 (80 after the refunded order's 40 is reversed). */
   /* Payment reconciliation: expected vs settled per method (from non-cancelled orders) */
   var methods = ["COD","bKash","Nagad","Rocket","Card"];
   var recon = methods.map(function(m){
@@ -5751,49 +5922,49 @@ function renderFinance(){
   var vatRows = vatReportRows();
   el.innerHTML = '<div class="kpis">'
     + kpi("Payout due (sob seller)", fmt(dueTotal), '<span class="sub">Next cycle: '+settings.payoutDay+' · hold '+settings.payoutHoldDays+' days</span>')
-    + kpi("Platform commission (ledger)", fmt(commTotal), '<span class="sub">Per sub-order commission er jog</span>')
+    + kpi("Platform commission (ledger)", fmt(commTotal), '<span class="sub">Delivered sub-order er commission — refunded order er ৳40 bad ('+deliveredSubOrderTotals().count+' delivered sub-order)</span>')
     + kpi("Delivered orders (ledger)", delivered.length, '<span class="sub">Ei order gulo thekei niche per-order hisab</span>')
     + kpi("VAT rate", settings.vatRate+"%", '<span class="sub">Product price er moddhe included · Settings theke bodlano jay</span>')
     + '</div>'
-    + '<div class="card" style="margin-bottom:16px"><h3>Finance — Admin CAN / CANNOT</h3><p class="hint" style="margin-bottom:0"><b>CAN:</b> commission ledger dekha, seller er payout request Approve / Hold / Mark Paid kora, COD vs bKash/Nagad/Card reconciliation. <b>CANNOT:</b> seller er earning edit kora, wallet balance bodle deya, full bank number dekha (masked). <b>Settlement:</b> sudhu Delivered sub-order + return window + hold per holei payable. Formula: delivered sub-order (subtotal − seller-coupon − commission) − refunds − already paid. Hardcoded due nai.</p></div>' + '<div class="card" style="margin-bottom:16px"><h3>💸 Payout Requests — seller chaiche, admin siddhanto nibe</h3><p class="hint">Seller Seller Center theke request pathay. Derived balance er beshi approve hobe na.</p>' + (payoutRequests.length ? payoutRequests.map(function(pr,i){ var so=sellerOfShop(pr.shop); var avail=so?derivedPayoutDue(so):0; var over=pr.amount>avail; return '<div class="alert-item"><div><div class="nm">'+esc(pr.id)+' · '+esc(pr.shop)+' — '+fmt(pr.amount)+' · '+esc(pr.method)+'</div><div class="meta">Requested '+pr.requested+' · Available derived: '+fmt(avail)+(over?' · <b style="color:var(--danger)">Request balance er beshi</b>':'')+'<br />'+esc(pr.note)+'</div></div><span style="margin-left:auto;text-align:right"><span class="badge '+(pr.status==="Requested"?"b-low":pr.status.indexOf("Paid")!==-1?"b-delivered":pr.status.indexOf("hold")!==-1?"b-cancelled":"b-confirmed")+'">'+pr.status+'</span>'+(canDo("payout") && pr.status==="Requested"?'<br /><button class="btn sm" type="button" data-payreq-ok="'+i+'" style="margin-top:6px">Approve</button> <button class="btn ghost sm" type="button" data-payreq-hold="'+i+'" style="margin-top:6px">Hold</button>':"")+(canDo("payout") && pr.status.indexOf("Approved")===0?'<br /><button class="btn lime sm" type="button" data-payreq-paid="'+i+'" style="margin-top:6px">Mark Paid</button>':"")+'</span></div>'; }).join("") : '<p class="note" style="margin:0">No payout requests right now — sellers request payouts from Seller Center.</p>') + '</div>'     + '<div class="card" style="margin-bottom:16px"><h3>🔍 Payment verification queue — TrxID jachai</h3><p class="hint">Manual payment (bKash/Nagad/Rocket) — TrxID deya hoyeche kintu Admin ekhono jachai koreni. Mile gele Verify koro, na mille Reject. Verify na korle order seller er kache jabe na.'+(payRejN ? ' · Rejected (hold e): '+payRejN+' ta' : '')+'</p>'
+    + '<div class="card" style="margin-bottom:16px"><h3>Finance — Admin CAN / CANNOT</h3><p class="hint" style="margin-bottom:0"><b>CAN:</b> commission ledger dekha, seller er payout request Approve / Hold / Mark Paid kora, COD vs bKash/Nagad/Card reconciliation. <b>CANNOT:</b> seller er earning edit kora, wallet balance bodle deya, full bank number dekha (masked). <b>Settlement:</b> sudhu Delivered sub-order + return window + hold per holei payable. Formula: delivered sub-order (subtotal − seller-coupon − commission) − refunds − already paid. Hardcoded due nai.</p></div>' + '<div class="card" style="margin-bottom:16px"><h3>💸 Payout Requests — seller chaiche, admin siddhanto nibe</h3><p class="hint">Seller Seller Center theke request pathay. Derived balance er beshi approve hobe na.</p>' + (payoutRequests.length ? payoutRequests.map(function(pr,i){ var so=sellerOfShop(pr.shop); var avail=so?sellerDeliveredLedger(so).owed:0; /* FINAL AUDIT FIX (2026-11-29, MON-H5): "available" for a request means total owed (incl. other open requests) — derivedPayoutDue is the unreserved remainder, so it would flag this very request as over-balance. */ var over=pr.amount>avail; return '<div class="alert-item"><div><div class="nm">'+esc(pr.id)+' · '+esc(pr.shop)+' — '+fmt(pr.amount)+' · '+esc(pr.method)+'</div><div class="meta">Requested '+pr.requested+' · Available derived: '+fmt(avail)+(over?' · <b style="color:var(--danger)">Request balance er beshi</b>':'')+'<br />'+esc(pr.note)+'</div></div><span style="margin-left:auto;text-align:right"><span class="badge '+(pr.status==="Requested"?"b-low":pr.status.indexOf("Paid")!==-1?"b-delivered":pr.status.indexOf("hold")!==-1?"b-cancelled":"b-confirmed")+'">'+pr.status+'</span>'+(canDo("payout") && pr.status==="Requested"?'<br /><button class="btn sm" type="button" data-payreq-ok="'+i+'" style="margin-top:6px">Approve</button> <button class="btn ghost sm" type="button" data-payreq-hold="'+i+'" style="margin-top:6px">Hold</button>':"")+(canDo("payout") && pr.status.indexOf("Approved")===0?'<br /><button class="btn lime sm" type="button" data-payreq-paid="'+i+'" style="margin-top:6px">Mark Paid</button>':"")+'</span></div>'; }).join("") : '<p class="note" style="margin:0">No payout requests right now — sellers request payouts from Seller Center.</p>') + '</div>'     + '<div class="card" style="margin-bottom:16px"><h3>🔍 Payment verification queue — TrxID jachai</h3><p class="hint">Manual payment (bKash/Nagad/Rocket) — TrxID deya hoyeche kintu Admin ekhono jachai koreni. Mile gele Verify koro, na mille Reject. Verify na korle order seller er kache jabe na.'+(payRejN ? ' · Rejected (hold e): '+payRejN+' ta' : '')+'</p>'
     + (payQ.length ? payQ.map(function(o){ return '<div class="alert-item"><div><div class="nm">'+esc(o.localId||o.id)+' · '+esc(o.customer)+' — '+esc(o.pay)+' · '+fmt(orderTotal(o))+'</div><div class="meta">Txn ID: <b>'+esc(orderTxnId(o))+'</b> · Sender: '+esc(o.senderNumber||"—")+' · '+esc(o.date)+'</div></div><span style="margin-left:auto;text-align:right">'+(canDo("payment_verify") ? '<button class="btn sm" type="button" data-payq-ok="'+esc(o.id)+'" style="margin-top:6px">✓ Verify TrxID</button> <button class="btn danger sm" type="button" data-payq-no="'+esc(o.id)+'" style="margin-top:6px">Reject</button>' : "")+'</span></div>'; }).join("") : '<p class="note" style="margin:0">Kono payment jachai er opekkhay nei — sob manual payment verify/reject kora hoyeche.</p>')
     + '</div>'
     + '<div class="card" style="margin-bottom:16px"><h3>Seller accounts — kar koto pabe, kivabe hisab holo</h3><p class="hint">Payout due ekhon ar hardcoded number na — prottek seller er card e tar delivered order, commission ar net shoho hisab dekhano hoy. Statement CSV download kore seller ke pathano jay.</p>'
     + (sellers.filter(function(s){return s.status==="approved";}).length ? sellers.filter(function(s){return s.status==="approved";}).map(function(s){
         var own = orders.filter(function(o){ return sellerShopsForOrder(o).indexOf(s.shop)!==-1 && o.status!=="cancelled"; });
         var del = own.filter(function(o){ return o.status==="delivered"; });
-        var led = sellerDeliveredLedger(s); var gross = led.gross; var comm = led.commission;
-        return '<div class="alert-item"><span class="shop-logo '+(s.color||"")+'">'+esc(s.shop.split(" ").map(function(w){return w[0];}).slice(0,2).join(""))+'</span><div><div class="nm">'+esc(s.shop)+' · '+s.commissionRate+'% commission · '+esc(maskPayoutMethod(s.payoutMethod))+'</div><div class="meta">Delivered '+led.deliveredCount+' sub-order · Gross '+fmt(gross)+' · Commission −'+fmt(comm)+' · Seller-coupon −'+fmt(led.discount)+' · Refunds −'+fmt(led.refunds)+(led.inHoldCount ? ' · Hold e '+fmt(led.inHold)+' ('+led.inHoldCount+' order — delivery +'+settings.payoutHoldDays+' din por payable)' : "")+' · Net payable '+fmt(led.due)+' · All-time shop sales (info)  '+fmt(sellerRealTotals(s).sales)+'</div></div><span style="margin-left:auto;text-align:right"><b class="num">'+fmt(derivedPayoutDue(s))+'</b> due<br /><button class="btn ghost sm" type="button" data-fin-stmt="'+s.id+'" style="margin-top:5px">⬇ Statement</button> '+(canDo("payout") && derivedPayoutDue(s)>0?'<button class="btn lime sm" type="button" data-fin-pay="'+s.id+'" style="margin-top:5px">Pay now</button>':"")+'</span></div>';
+        var led = sellerDeliveredLedger(s); var gross = led.gross; var comm = led.commission; /* FINAL AUDIT FIX (2026-11-29, item 6/MON-H5): the card below counted only hold-eligible delivered sub-orders (0 — no delivered order is past the 7-day hold yet), so it read "Delivered 0 sub-orders". It now counts ALL delivered sub-orders (led.deliveredCountAll = 3) and shows the open-request reserve. */
+        return '<div class="alert-item"><span class="shop-logo '+(s.color||"")+'">'+esc(s.shop.split(" ").map(function(w){return w[0];}).slice(0,2).join(""))+'</span><div><div class="nm">'+esc(s.shop)+' · '+s.commissionRate+'% commission · '+esc(maskPayoutMethod(s.payoutMethod))+'</div><div class="meta">Delivered '+led.deliveredCountAll+' sub-order · Gross '+fmt(gross)+' · Commission −'+fmt(comm)+' · Seller-coupon −'+fmt(led.discount)+' · Refunds −'+fmt(led.refunds)+(led.openRequests>0 ? ' · Open request reserve −'+fmt(led.openRequests) : '')+(led.inHoldCount ? ' · Hold e '+fmt(led.inHold)+' ('+led.inHoldCount+' order — delivery +'+settings.payoutHoldDays+' din por payable)' : "")+' · Net payable '+fmt(led.due)+' · All-time shop sales (info — goods subtotal, non-cancelled, net of refunded)  '+fmt(sellerRealTotals(s).sales)+'</div></div><span style="margin-left:auto;text-align:right"><b class="num">'+fmt(derivedPayoutDue(s))+'</b> due<br /><button class="btn ghost sm" type="button" data-fin-stmt="'+s.id+'" style="margin-top:5px">⬇ Statement</button> '+(canDo("payout") && derivedPayoutDue(s)>0?'<button class="btn lime sm" type="button" data-fin-pay="'+s.id+'" style="margin-top:5px">Pay now</button>':"")+'</span></div>';
       }).join("") : '<p class="note" style="margin:0">No approved sellers yet — approve a seller first.</p>') + '</div>'
     + '<div class="grid-2"><div class="card"><h3>Per sub-order commission ledger</h3><p class="hint">Prottek order e seller koto pel, AnboBD koto commission nil</p>'
-    + orders.filter(function(o){return o.status!=="cancelled";}).slice(0,10).map(function(o){ return '<div class="kv"><span>'+esc(o.localId || o.id)+' · '+esc(sellerForOrder(o))+'<br /><span class="note">'+esc(o.customer)+' · '+o.status+'</span></span><b class="num" style="text-align:right">Total '+fmt(orderTotal(o))+'<br /><span class="note">Commission '+fmt(orderCommission(o))+' · Seller '+fmt(orderSellerEarning(o))+'</span></b></div>'; }).join("")
+    + orders.filter(function(o){return o.status==="delivered";}).slice(0,10).map(function(o){ return '<div class="kv"><span>'+esc(o.localId || o.id)+' · '+esc(sellerForOrder(o)) /* FINAL AUDIT FIX (2026-11-29, MON-H6): per-sub-order ledger card shows DELIVERED orders only — an undelivered order has no earned commission. */ +'<br /><span class="note">'+esc(o.customer)+' · '+o.status+'</span></span><b class="num" style="text-align:right">Total '+fmt(orderTotal(o))+'<br /><span class="note">Commission '+fmt(orderCommission(o))+' · Seller '+fmt(orderSellerEarning(o))+'</span></b></div>'; }).join("")
     + '</div><div class="card"><h3>Payment reconciliation — COD vs wallet</h3><p class="hint">Expected (order total) vs Settled (delivered holei settled dhora hoy). COD rider er kache, bKash/Nagad/Card gateway te.</p>'
     + recon.map(function(r){ return '<div class="kv"><span><b>'+r.m+'</b> · '+r.n+' orders</span><b class="num" style="text-align:right">'+fmt(r.settled)+' settled<br /><span class="note">'+fmt(r.pending)+' in transit / pending</span></b></div>'; }).join("")
-    + '<div class="kv"><span>Refund issued (returns)</span><b class="num">'+fmt(returnRequests.filter(function(r){return r.status==="Refunded";}).reduce(function(a,r){return a+r.amount;},0))+'</b></div>'
+    + (function(){ var _refd = returnRequests.filter(function(r){return r.status==="Refunded";}).reduce(function(a,r){return a+r.amount;},0); var _appr = returnRequests.filter(function(r){return r.status.indexOf("refund pending")!==-1;}).reduce(function(a,r){return a+r.amount;},0); return '<div class="kv"><span>Refunds — '+fmt(_refd)+' refunded + '+fmt(_appr)+' approved, awaiting refund</span><b class="num">'+fmt(_refd+_appr)+'</b></div>'; })()
     + '<h4 style="margin:16px 0 4px">Payout history</h4>'
     + sellerPayoutHistory.map(function(p){ return '<div class="kv"><span>'+esc(p.seller)+' · '+p.date+' · '+p.method+'</span><b class="num">'+fmt(p.amount)+' · '+p.status+'</b></div>'; }).join("")
     + '</div></div>'
-    + '<div class="card" style="margin-top:16px"><h3>🧾 VAT report — ' + settings.vatRate + '% (price er moddhe included)</h3><p class="hint">Shudhu Delivered order theke hisab — VAT = delivered total × ' + settings.vatRate + '/' + (100 + settings.vatRate) + '. Month onujayi breakdown.</p>'
-    + (vatRows.length ? '<div class="table-card"><table><thead><tr><th>Month</th><th>Delivered orders</th><th>Delivered total</th><th>VAT (' + settings.vatRate + '%)</th></tr></thead><tbody>' + vatRows.map(function(r){ return '<tr><td><b>' + esc(r.month) + '</b></td><td class="num">' + r.count + '</td><td class="num">' + fmt(r.total) + '</td><td class="num">' + fmt(r.vat) + '</td></tr>'; }).join("") + '</tbody></table></div><p class="note" style="margin:10px 0 0">Total VAT: ' + fmt(vatRows.reduce(function(a, r){ return a + r.vat; }, 0)) + ' · Delivered total: ' + fmt(vatRows.reduce(function(a, r){ return a + r.total; }, 0)) + '</p><div style="margin-top:10px"><button class="btn ghost" type="button" id="vatExport">⬇ VAT CSV</button></div>' : '<p class="note">Ekhono kono order Delivered hoy ni — VAT ৳0. Delivered order asle mas onujayi ekhane VAT dekhabe.</p>')
+    + '<div class="card" style="margin-top:16px"><h3>🧾 VAT report — ' + settings.vatRate + '% (price er moddhe included)</h3><p class="hint">Shudhu Delivered non-refunded order er goods net theke hisab — VAT = goods net × ' + settings.vatRate + '/' + (100 + settings.vatRate) + '. Month onujayi breakdown.</p>' /* FINAL AUDIT FIX (2026-11-29, MON-M5): VAT base is goods net, not delivered total. */
+    + (vatRows.length ? '<div class="table-card"><table><thead><tr><th>Month</th><th>Delivered orders</th><th>Delivered total</th><th>VAT (' + settings.vatRate + '%)</th></tr></thead><tbody>' + vatRows.map(function(r){ return '<tr><td><b>' + esc(r.month) + '</b></td><td class="num">' + r.count + '</td><td class="num">' + fmt(r.total) + '</td><td class="num">' + fmt(r.vat) + '</td></tr>'; }).join("") + '</tbody></table></div><p class="note" style="margin:10px 0 0">Total VAT: ' + fmt(vatRows.reduce(function(a, r){ return a + r.vat; }, 0)) + ' · Delivered goods net: ' + fmt(vatRows.reduce(function(a, r){ return a + r.total; }, 0)) + '</p><div style="margin-top:10px"><button class="btn ghost" type="button" id="vatExport">⬇ VAT CSV</button></div>' : '<p class="note">Ekhono kono order Delivered hoy ni — VAT ৳0. Delivered order asle mas onujayi ekhane VAT dekhabe.</p>') /* FINAL AUDIT FIX (2026-11-29, MON-M5): the 'total' summed above is now goods net (subtotal - discount), non-refunded. */
     + '</div>';
   Array.prototype.forEach.call(el.querySelectorAll("[data-fin-pay]"), function(b){ b.addEventListener("click", function(){ var s=sellers.filter(function(x){return String(x.id)===String(b.getAttribute("data-fin-pay"));})[0]; if(!s) return; /* P1-23 (2026-11-26): payout pay — Super Admin only. */ if (!canDo("payout")) return denyAction("payout"); var amt=derivedPayoutDue(s); askConfirm("Pay "+fmt(amt)+" to "+s.shop+"?", "Via "+maskPayoutMethod(s.payoutMethod)+" · Commission "+fmt(sellerDeliveredLedger(s).commission)+" already deducted.", async function(){
     /* P1-8 (2026-11-26): verified insert — data-seller-pay er motoi:
        insert verify holei due zero + history + "✓ Paid" toast. */
     if (!sbReady()){ toast("⚠ Supabase connect hoy ni — payout save hoy ni."); return; }
-    /* P1-21 (2026-11-26): age khula request gulo paid mark koro, tarpor
-       SHUDHU baki taka-r jonno paid row — nahole ek taka duibar kata
-       jeto (request row + full-due row). History-te marked request gulo
-       helper-i unshift kore, ekhane shudhu remainder-er entry. */
-    var marked = await anboMarkOpenRequestsPaid(s, amt);
-    var remainder = Math.max(0, amt - marked.markedTotal);
+    /* FINAL AUDIT FIX (2026-11-29, MON-H5 reserve model): amt = due = owed -
+       open requests, so the WHOLE amt is the unreserved remainder — pay it
+       as ONE paid row. Do NOT mark open requests paid here: due already
+       excludes them, so marking one paid inside the same payment would
+       double-count (due' would become the marked amount again and the
+       request would be payable twice). Open requests stay open and are paid
+       via their own Mark Paid, which re-checks owed - otherOpen immediately
+       before the update. */
+    var remainder = amt;
     if (remainder > 0){
       var r;
       try { r = await sb.from("payouts").insert({ shop_id: s.supabaseId || s.id, amount: remainder, method: payoutMethodKind(s.payoutMethod), status: "paid", paid_at: new Date().toISOString() }).select("id"); }
       catch(e){ r = { error: e }; }
       if (!r || r.error || !r.data || r.data.length !== 1){
-        /* Marked request gulo sotti-i paid — oi ongsho due theke bad dao,
-           jate retry shudhu baki taka pay kore, puro due abar na. */
-        if (marked.markedTotal > 0) payoutPaidAdjustments[s.id]=(payoutPaidAdjustments[s.id]||0)+marked.markedTotal;
         if (r && r.error) sbSaveFailed("payouts", r.error); else toast("⚠ Payout er baki "+fmt(remainder)+" save hoy ni — " + esc(s.shop) + " er due ekhono baki ache, abar chesta korun.");
         renderAll(); return;
       }
@@ -5801,7 +5972,7 @@ function renderFinance(){
     payoutPaidAdjustments[s.id]=(payoutPaidAdjustments[s.id]||0)+amt; if (remainder > 0) sellerPayoutHistory.unshift({seller:s.shop, amount:remainder, method:payoutMethodKind(s.payoutMethod), date:nowLabel(), status:"Paid"}); logActivity("Paid out "+fmt(amt)+" to "+s.shop); toast("<span class='lime'>✓ Paid</span> — "+fmt(amt)+" → "+esc(s.shop)); renderAll(); }); }); });
   Array.prototype.forEach.call(el.querySelectorAll("[data-payq-ok]"), function(b){ b.addEventListener("click", function(){ setPaymentStatus(b.getAttribute("data-payq-ok"), "confirmed"); }); });
   Array.prototype.forEach.call(el.querySelectorAll("[data-payq-no]"), function(b){ b.addEventListener("click", function(){ var oid = b.getAttribute("data-payq-no"); var oo = orders.filter(function(x){ return String(x.id)===String(oid); })[0]; var lbl = oo ? (oo.localId || oo.id) : oid; askConfirm("Reject this payment?", "Txn ID jachai e mile ni — order " + lbl + " seller er kache pathano hobe na.", function(){ setPaymentStatus(oid, "rejected"); }); }); });
-  Array.prototype.forEach.call(el.querySelectorAll("[data-payreq-ok]"), function(b){ b.addEventListener("click", async function(){ var pr=payoutRequests[parseInt(b.getAttribute("data-payreq-ok"),10)]; if(!pr) return; /* P1-23 (2026-11-26): payout approve — Super Admin only. */ if (!canDo("payout")) return denyAction("payout"); var sx=sellerOfShop(pr.shop); if(sx && pr.amount>derivedPayoutDue(sx)){ toast("⚠ Balance er beshi — approve hobe na"); return; } if (!sbReady()){ toast("⚠ Supabase connect hoy ni — approve save hoy ni."); return; }
+  Array.prototype.forEach.call(el.querySelectorAll("[data-payreq-ok]"), function(b){ b.addEventListener("click", async function(){ var pr=payoutRequests[parseInt(b.getAttribute("data-payreq-ok"),10)]; if(!pr) return; /* P1-23 (2026-11-26): payout approve — Super Admin only. */ if (!canDo("payout")) return denyAction("payout"); var sx=sellerOfShop(pr.shop); /* FINAL AUDIT FIX (2026-11-29, MON-H5): approve gate must reserve OTHER open requests too — amount + sum(other open) <= owed (total owed incl. open requests). The old gate compared against the unreserved due only. */ if(sx){ var _ledA = sellerDeliveredLedger(sx); var _othA = openPayoutReserve(sx, pr); if (pr.amount + _othA > _ledA.owed){ toast("⚠ Approve kora jabe na: ei request ৳"+(+pr.amount||0)+" + onno khula request ৳"+_othA+" = ৳"+(pr.amount+_othA)+", kintu seller er moat owed ৳"+_ledA.owed+"."); return; } } if (!sbReady()){ toast("⚠ Supabase connect hoy ni — approve save hoy ni."); return; }
     /* P1-8 (2026-11-26): verified write — age local flip + "✓ Approved"
        toast dito, kintu 0-row update-e reload-e request Requested-i
        thakto. */
@@ -5819,6 +5990,7 @@ function renderFinance(){
     if (!r || r.error || !r.data || r.data.length !== 1){ if (r && r.error) sbSaveFailed("payouts", r.error); else toast("⚠ Hold save hoy ni — " + esc(pr.id) + " ekhono Requested, abar chesta korun."); return; }
     pr.status="On hold"; logActivity("Held payout "+pr.id); toast("⏸ On hold — <b>"+esc(pr.id)+"</b>"); renderAll(); }); });
   Array.prototype.forEach.call(el.querySelectorAll("[data-payreq-paid]"), function(b){ b.addEventListener("click", async function(){ var pr=payoutRequests[parseInt(b.getAttribute("data-payreq-paid"),10)]; if(!pr) return; /* P1-23 (2026-11-26): payout mark paid — Super Admin only. */ if (!canDo("payout")) return denyAction("payout"); if (!sbReady()){ toast("⚠ Supabase connect hoy ni — payout save hoy ni."); return; }
+    /* FINAL AUDIT FIX (2026-11-29, MON-H5): re-check IMMEDIATELY before the update. NOTE — the check is amount <= owed - sum(OTHER open requests), NOT amount <= derivedPayoutDue: due already subtracts THIS request, so the literal formula would refuse every legitimate payment (owed 330, request 330 -> due 0 -> 330 <= 0 fails forever). owed - otherOpen is the amount genuinely available to this request. */ var _sx0=sellerOfShop(pr.shop); if(_sx0){ var _led0=sellerDeliveredLedger(_sx0); var _oth0=openPayoutReserve(_sx0, pr); if (pr.amount > Math.max(0, _led0.owed - _oth0)){ toast("⚠ Paid kora jabe na: ei request ৳"+(+pr.amount||0)+" seller er available payout ৳"+Math.max(0, _led0.owed - _oth0)+" er beshi (moat owed ৳"+_led0.owed+", onno khula request ৳"+_oth0+")."); return; } }
     /* P1-8 (2026-11-26): verified write — age due agei zero kore + "✓ Paid"
        toast dito, kintu update fail korle row "approved"-i thakto ar due
        haray jeto. paid_at-o ekhane set hoy (age null thakto, tai seller
@@ -5829,7 +6001,7 @@ function renderFinance(){
     if (!r || r.error || !r.data || r.data.length !== 1){ if (r && r.error) sbSaveFailed("payouts", r.error); else toast("⚠ Paid save hoy ni — " + esc(pr.id) + " ekhono Approved, abar chesta korun."); return; }
     var sx=sellerOfShop(pr.shop); if(sx) payoutPaidAdjustments[sx.id]=(payoutPaidAdjustments[sx.id]||0)+pr.amount; pr.status="Paid"; sellerPayoutHistory.unshift({seller:pr.shop, amount:pr.amount, method:payoutMethodKind(pr.method), date:nowLabel(), status:"Paid"}); logActivity("Paid "+pr.id+" "+fmt(pr.amount)); toast("<span class='lime'>✓ Paid</span> — "+esc(pr.id)); renderAll(); }); });
   Array.prototype.forEach.call(el.querySelectorAll("[data-fin-stmt]"), function(b){ b.addEventListener("click", function(){ var s=sellers.filter(function(x){return String(x.id)===String(b.getAttribute("data-fin-stmt"));})[0]; if(!s) return; var rows=[["Order","Customer","Status","Subtotal","Discount","Commission","Seller earning"]]; orders.filter(function(o){ return sellerShopsForOrder(o).indexOf(s.shop)!==-1; }).forEach(function(o){ var so2=subOrderForShop(o,s.shop); if(so2) rows.push([so2.id+" (master "+o.id+")",o.customer,o.status,so2.subtotal,so2.discount,so2.commission,so2.earning]); }); rows.push(["TOTAL","","", "", "", sellerCommission(s), sellerNet(s)]); downloadCSV("statement-"+s.id+".csv", rows.map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(","); }).join("\n")); }); });
-  var vx=$("#vatExport"); if(vx) vx.addEventListener("click", function(){ var rows=[["Month","Delivered orders","Delivered total (BDT)","VAT (BDT)"]]; vatReportRows().forEach(function(r){ rows.push([r.month, r.count, r.total, Math.round(r.vat * 100) / 100]); }); downloadCSV("anbobd-vat-" + todayStamp() + ".csv", csvRows(rows)); });
+  var vx=$("#vatExport"); if(vx) vx.addEventListener("click", function(){ var rows=[["Month","Delivered orders","Delivered goods net (BDT)","VAT (BDT)"]]; /* FINAL AUDIT FIX (2026-11-29, MON-M5): VAT export base is goods net. */ vatReportRows().forEach(function(r){ rows.push([r.month, r.count, r.total, Math.round(r.vat * 100) / 100]); }); downloadCSV("anbobd-vat-" + todayStamp() + ".csv", csvRows(rows)); });
 }
 
 /* ==================== RETURNS ==================== */
