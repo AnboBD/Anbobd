@@ -70,6 +70,11 @@ header.site{position:sticky;top:0;z-index:60;background:color-mix(in srgb, var(-
 .catnav::-webkit-scrollbar{display:none}
 .catnav button{white-space:nowrap;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 16px;font-weight:600;font-size:.9rem;min-height:2.25rem}
 .catnav button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* Nav strip (2026-11-30, user decision): ALL 14 categories + Flash fit in
+   ONE row at 1920px — the header wrap widens and the pills tighten, so
+   nothing is cut off. Below 1500px the strip keeps its horizontal scroll
+   as a fallback (smaller screens keep the 640px wrap rule). */
+@media (min-width:1500px){ header.site .wrap{max-width:1760px} .catnav{gap:6px} .catnav button{padding:7px 12px;font-size:.85rem} }
 
 /* ---------- Hero 3D ---------- */
 .hero{background:var(--hero-bg);color:#f2fbf0;position:relative;overflow:hidden}
@@ -995,7 +1000,7 @@ body.cmpbar-on .toast:not(.show){transform:translate(-50%,250px)}
     </div>
     <div class="stage" id="stage">
       <div class="stage-inner" id="stageInner">
-        <div class="stage-img" id="stageFallback"><img src="/assets/hero-3d.webp" alt="3D স্টাইলে ভাসমান শপিং ব্যাগ, মোবাইল, হেডফোন, জুতা ও গিফট বক্স" fetchpriority="high" /></div>
+        <div class="stage-img" id="stageFallback"><img src="/assets/hero-3d.webp" data-i18n-alt="heroAlt" alt="3D স্টাইলে ভাসমান শপিং ব্যাগ, মোবাইল, হেডফোন, জুতা ও গিফট বক্স" fetchpriority="high" /></div>
         <div class="stage-items" id="stageItems"></div>
         <div class="chip c3" data-i18n="heroChip">🚚 <b style="display:inline">24–72 ঘণ্টায়</b> ডেলিভারি</div>
       </div>
@@ -1292,7 +1297,7 @@ body.cmpbar-on .toast:not(.show){transform:translate(-50%,250px)}
     </div>
     <div class="items" id="cartItems"></div>
     <div class="savedbox" id="savedBox"><h4><span data-i18n="savedTitle">💾 Save for Later</span> (<span id="savedCount">0</span>)</h4><div id="savedItems" style="display:grid;gap:10px"></div></div>
-    <div class="promo"><input id="promoInput" placeholder="প্রোমো / ভাউচার কোড" data-i18n-ph="promoPh" aria-label="প্রোমো কোড" /><button id="promoBtn" data-i18n="promoApply">অ্যাপ্লাই</button></div>
+    <div class="promo"><input id="promoInput" placeholder="প্রোমো / ভাউচার কোড" data-i18n-ph="promoPh" data-i18n-aria="promoAria" aria-label="প্রোমো কোড" /><button id="promoBtn" data-i18n="promoApply">অ্যাপ্লাই</button></div>
     <div class="promohint" data-i18n="promoHint">💡 <b>ANBO10</b> = 10% ছাড় (সর্বোচ্চ ৳500) • <b>MEGA150</b> = ৳150 ছাড় (৳1,500+) • <b>FREEDEL</b> = ফ্রি ডেলিভারি</div>
     <footer>
       <div class="trow"><span data-i18n="subtotal">সাবটোটাল</span><span id="subTotal">৳0</span></div>
@@ -1339,6 +1344,7 @@ body.cmpbar-on .toast:not(.show){transform:translate(-50%,250px)}
         <label><input type="radio" name="pay" value="Rocket"><span>🚀 Rocket <span data-i18n="payManualSuffix">— ম্যানুয়াল পেমেন্ট</span><small data-i18n="payManualSub">টাকা পাঠিয়ে Transaction ID দিন — Admin যাচাই করে কনফার্ম করবে</small></span></label>
         <label class="disabled"><input type="radio" name="pay" value="কার্ড" disabled><span><span data-i18n="payCardLbl">💳 ডেবিট/ক্রেডিট কার্ড</span><small data-i18n="payCardSub">অনলাইন কার্ড গেটওয়ে এখনো চালু হয়নি — এই মাধ্যমটি এখন ব্যবহার করা যাবে না</small></span></label>
       </div>
+      <p class="notice" id="codOffNote" style="display:none;margin:10px 0 0"></p>
     </div>
     <div class="manualpay" id="manualPayBox" style="display:none">
       <div class="manualnote" data-i18n="coManualNote">📱 <b>ম্যানুয়াল পেমেন্টের নিয়ম:</b> (1) নিচে দেখানো অফিসিয়াল নম্বরে মোট টাকা <b>Send Money</b> করুন — Cash Out বা Payment করবেন না। (2) যে নম্বর থেকে টাকা পাঠিয়েছেন তা ও <b>Transaction ID</b> দিন — TrxID ছাড়া অর্ডার কনফার্ম হবে না। Admin ট্রান্সাকশন যাচাই করে কনফার্ম না করা পর্যন্ত অর্ডারটি <b>Admin যাচাইয়ের অপেক্ষায়</b> থাকবে। ভুল নম্বরে টাকা গেলে বা ভুল TrxID দিলে অর্ডার কনফার্ম হবে না।</div>
@@ -1647,16 +1653,16 @@ var ANBOBD_STORE = {
   settings:{ freeShipThreshold:2000, dhakaFee:60, outsideFee:120, lowStockThreshold:5, freeDeliveryMode:"dhaka" },
   categories:[
     {id:"electronics", label:"ইলেকট্রনিক্স", icon:"🎧", bg:"#d9f2e4", note:"গ্যাজেট, মোবাইল, অডিও", note_en:"Gadgets, mobiles, audio", img:"/assets/headphones.jpg", grad:"linear-gradient(135deg,#0e7c6f,#07332f)"},
-    {id:"mobile", label:"মোবাইল ও অ্যাকসেসরিজ", icon:"📱", bg:"#e0f2fe", note:"মোবাইল, চার্জার, কভার", note_en:"Phones, chargers, covers", img:"/assets/phone.webp", grad:"linear-gradient(135deg,#0ea5e9,#0c4a6e)"},
+    {id:"mobile", label:"মোবাইল ও অ্যাকসেসরিজ", icon:"📱", bg:"#e0f2fe", note:"মোবাইল, চার্জার, কভার", note_en:"Phones, chargers, covers", img:"/assets/hero-3d.webp", grad:"linear-gradient(135deg,#0ea5e9,#0c4a6e)"},
     {id:"fashion", label:"ফ্যাশন", icon:"👕", bg:"#ffe3d6", note:"পোশাক, শাড়ি, সানগ্লাস", note_en:"Clothing, sarees, sunglasses", img:"/assets/saree.jpg", grad:"linear-gradient(135deg,#ff6b4a,#b93a1e)"},
     {id:"shoesbags", label:"জুতা ও ব্যাগ", icon:"👟", bg:"#e2e9ff", note:"স্নিকার্স, হ্যান্ডব্যাগ", note_en:"Sneakers, handbags", img:"/assets/sneakers.webp", grad:"linear-gradient(135deg,#2456c8,#122f6e)"},
     {id:"home", label:"হোম ও কিচেন", icon:"🏠", bg:"#fff3c4", note:"ঘরের সব প্রয়োজনীয়", note_en:"Everything for your home", img:"/assets/airfryer.jpg", grad:"linear-gradient(135deg,#b07d10,#6e4d00)"},
     {id:"beauty", label:"বিউটি", icon:"💄", bg:"#ffd9ec", note:"স্কিনকেয়ার, পারফিউম", note_en:"Skincare, perfumes", img:"/assets/cream.webp", grad:"linear-gradient(135deg,#c22e7a,#7c1450)"},
     {id:"grocery", label:"গ্রোসারি", icon:"🧺", bg:"#dcf5d2", note:"মধু ও বাজার-সদাই", note_en:"Honey & daily groceries", img:"/assets/grocery.jpg", grad:"linear-gradient(135deg,#3d7a1e,#1e4d0c)"},
     {id:"sports", label:"স্পোর্টস", icon:"🏅", bg:"#e8f0ff", note:"খেলাধুলার সামগ্রী", note_en:"Sports gear", img:"/assets/hero-3d.webp", grad:"linear-gradient(135deg,#2456c8,#122f6e)"},
-    {id:"kids", label:"শিশু ও বেবি", icon:"🧸", bg:"#fce7f3", note:"বেবি কেয়ার ও শিশুদের পণ্য", note_en:"Baby care & kids' products", img:"/assets/backpack.jpg", grad:"linear-gradient(135deg,#ec4899,#831843)"},
-    {id:"health", label:"হেলথ ও কেয়ার", icon:"💊", bg:"#d1fae5", note:"ভিটামিন ও ফার্স্ট এইড", note_en:"Vitamins & first aid", img:"/assets/serum.jpg", grad:"linear-gradient(135deg,#10b981,#064e3b)"},
-    {id:"jewellery", label:"জুয়েলারি ও ঘড়ি", icon:"💎", bg:"#fef3c7", note:"গয়না, ঘড়ি ও অর্নামেন্ট", note_en:"Jewellery, watches & ornaments", img:"/assets/watch.jpg", grad:"linear-gradient(135deg,#b45309,#451a03)"},
+    {id:"kids", label:"শিশু ও বেবি", icon:"🧸", bg:"#fce7f3", note:"বেবি কেয়ার ও শিশুদের পণ্য", note_en:"Baby care & kids' products", img:"/assets/hero-3d.webp", grad:"linear-gradient(135deg,#ec4899,#831843)"},
+    {id:"health", label:"হেলথ ও কেয়ার", icon:"💊", bg:"#d1fae5", note:"ভিটামিন ও ফার্স্ট এইড", note_en:"Vitamins & first aid", img:"/assets/hero-3d.webp", grad:"linear-gradient(135deg,#10b981,#064e3b)"},
+    {id:"jewellery", label:"জুয়েলারি ও ঘড়ি", icon:"💎", bg:"#fef3c7", note:"গয়না, ঘড়ি ও অর্নামেন্ট", note_en:"Jewellery, watches & ornaments", img:"/assets/hero-3d.webp", grad:"linear-gradient(135deg,#b45309,#451a03)"},
     {id:"automotive", label:"অটোমোটিভ", icon:"🚗", bg:"#e0e7ff", note:"গাড়ি ও বাইকের যন্ত্রাংশ", note_en:"Car & bike parts", img:"/assets/hero-3d.webp", grad:"linear-gradient(135deg,#4f46e5,#1e1b4b)"},
     {id:"books", label:"বই ও স্টেশনারি", icon:"📚", bg:"#ede9fe", note:"বই, খাতা ও কলম", note_en:"Books, notebooks & pens", img:"/assets/hero-3d.webp", grad:"linear-gradient(135deg,#7c3aed,#2e1065)"},
     {id:"toys", label:"খেলনা ও গেমস", icon:"🧩", bg:"#fef9c3", note:"খেলনা ও গেমস", note_en:"Toys & games", img:"/assets/hero-3d.webp", grad:"linear-gradient(135deg,#eab308,#713f12)"},
@@ -1716,8 +1722,8 @@ function P(id){ return PRODUCTS.filter(function(x){return String(x.id)===String(
 function SL(id){ return ANBOBD_STORE.sellers.filter(function(x){return x.id===id;})[0]; }
 function CAT(id){ return CATS.filter(function(x){return x.id===id;})[0]; }
 function fmt(n){ return "৳" + Math.round(n).toLocaleString("en-IN"); }
-function escHtml(x){ return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
-var CAT_FALLBACK = {electronics:"/assets/headphones.jpg", mobile:"/assets/phone.webp", fashion:"/assets/saree.jpg", shoesbags:"/assets/sneakers.webp", home:"/assets/airfryer.jpg", beauty:"/assets/cream.webp", grocery:"/assets/grocery.jpg", sports:"/assets/hero-3d.webp", kids:"/assets/backpack.jpg", health:"/assets/serum.jpg", jewellery:"/assets/watch.jpg", automotive:"/assets/hero-3d.webp", books:"/assets/hero-3d.webp", toys:"/assets/hero-3d.webp", flash:"/assets/speaker.jpg"};
+function escHtml(x){ return String(x==null?"":x).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
+var CAT_FALLBACK = {electronics:"/assets/headphones.jpg", mobile:"/assets/hero-3d.webp", fashion:"/assets/saree.jpg", shoesbags:"/assets/sneakers.webp", home:"/assets/airfryer.jpg", beauty:"/assets/cream.webp", grocery:"/assets/grocery.jpg", sports:"/assets/hero-3d.webp", kids:"/assets/hero-3d.webp", health:"/assets/hero-3d.webp", jewellery:"/assets/hero-3d.webp", automotive:"/assets/hero-3d.webp", books:"/assets/hero-3d.webp", toys:"/assets/hero-3d.webp", flash:"/assets/speaker.jpg"};
 /* Categories (2026-11-29): built-in presentation per slug — tile bg/grad/
    img/note for the 14 built-in categories. DB-loaded categories reuse
    their built-in presentation when the slug is known; a brand-new Admin
@@ -1768,10 +1774,22 @@ function deliveryLabelOf(p){ if(!p) return null; var s = (p.deliveryLabel!=null 
    its own "ডেলিভারি:" prefix, or the page shows the word twice. Bare
    values ("48-120") pass through unchanged — the display cannot invent a unit. */
 function cleanDelLabel(s){ if(s==null) return null; s = String(s).trim(); s = s.replace(/^(ডেলিভারি|Delivery)\s*[:\-–—]?\s*/i, ""); s = s.trim(); return s ? s : null; }
+/* EN-mode delivery labels (2026-11-29): seller-entered labels are Bengali
+   data ("10–15 দিন") — in EN mode translate just the unit word so the
+   separate-delivery line reads "10–15 days". Numbers/dashes untouched. */
+function anboDelLabelText(label){
+  var s = cleanDelLabel(label); if(!s) return s;
+  if(ANBO_LANG !== "en") return s;
+  return s.replace(/সপ্তাহ/g, "weeks").replace(/ঘণ্টা|ঘন্টা/g, "hours").replace(/দিন/g, "days");
+}
 /* Slowest-label rule (cart/checkout summary, all items labelled): parse a day
    count from the free text when possible — "2–3 দিন" → 3 days, "24h" → 1 day,
    "48–72 ঘণ্টা" → 3 days, "1 সপ্তাহ" → 7 days; a bare number reads as days.
    Ties, or labels that do not parse, fall back to the first distinct label. */
+/* Search alias (2026-11-29): "hunny" is the shop's honey brand name — a
+   customer typing "honey" must find it and vice versa. Normalise both the
+   query and the haystack so the match is symmetric. */
+function anboNormSearch(s){ return String(s||"").toLowerCase().replace(/hunny/g, "honey"); }
 function anboLabelDays(label){
   var s = String(label||""), m = s.match(/\d+(?:[.,]\d+)?/g);
   if(!m) return null;
@@ -1779,6 +1797,10 @@ function anboLabelDays(label){
   var mx = Math.max.apply(null, vals);
   if(/সপ্তাহ|week/i.test(s)) return Math.ceil(mx*7);
   if(/ঘণ্টা|ঘন্টা|hour/i.test(s) || /\dh/i.test(s)) return Math.max(1, Math.ceil(mx/24));
+  if(/দিন|day/i.test(s)) return Math.ceil(mx);
+  /* MON-L1 (2026-11-29): a bare "N-M" with NO unit is hours when the numbers
+     are > 31 — legacy "48-120" is 120 hours = 5 days, not 120 days. */
+  if(mx > 31) return Math.max(1, Math.ceil(mx/24));
   return Math.ceil(mx);
 }
 function anboSlowestLabel(labels){
@@ -1997,6 +2019,30 @@ auForgotFail:"রিসেট ইমেইল পাঠানো যায়ন
 auForgotSent:"✅ রিসেট লিংক পাঠানো হয়েছে {email}-এ — ইমেইল খুলে লিংকে চাপ দিন, নতুন পাসওয়ার্ড দিন, তারপর সেই পাসওয়ার্ড দিয়ে সাইন ইন করুন। (ইনবক্স না থাকলে বা মেইল সেটআপ না থাকলে লিংক পৌঁছাবে না।)",
 auForgotErr:"রিসেট ইমেইল পাঠানো যায়নি — আবার চেষ্টা করুন।",
 promoHint:"💡 <b>ANBO10</b> = 10% ছাড় (সর্বোচ্চ ৳500) • <b>MEGA150</b> = ৳150 ছাড় (৳1,500+) • <b>FREEDEL</b> = ফ্রি ডেলিভারি",
+promoAria:"প্রোমো কোড",
+heroAlt:"3D স্টাইলে ভাসমান শপিং ব্যাগ, মোবাইল, হেডফোন, জুতা ও গিফট বক্স",
+metaDesc:"AnboBD — বাংলাদেশের 3D স্টাইল অনলাইন মার্কেটপ্লেস। ইলেকট্রনিক্স, ফ্যাশন, হোম, বিউটি ও গ্রোসারি — সবকিছু এক ঠিকানায়, ক্যাশ অন ডেলিভারি ও সারা দেশে হোম ডেলিভারিসহ।",
+ogTitle:"AnboBD — সবকিছু, এক ঠিকানায়",
+ogDesc:"3D স্টাইলে ঘুরিয়ে দেখে কেনাকাটা করুন। ফ্ল্যাশ সেল, ক্যাশ অন ডেলিভারি, 7 দিনের সহজ রিটার্ন।",
+ldDesc:"বাংলাদেশের 3D স্টাইল অনলাইন মার্কেটপ্লেস — ইলেকট্রনিক্স, ফ্যাশন, হোম, বিউটি ও গ্রোসারি।",
+dispFiledResolved:"✅ এই অর্ডারের Dispute সমাধান হয়েছে — Admin জানিয়েছে।",
+dispFiledRejected:"❌ এই অর্ডারের Dispute খারিজ হয়েছে — বিস্তারিত জানতে Admin-এর সঙ্গে যোগাযোগ করুন।",
+msgProofStale:"⏰ আগের অর্ডারটির যাচাইকরণের মেয়াদ শেষ হয়ে গেছে — অনুগ্রহ করে অর্ডারটি আবার দিন।",
+coEtaOvrFee:" • {shop} — দোকানের ডেলিভারি চার্জ {fee}",
+modalDelOvrBox:"🚚 <b>ডেলিভারি তথ্য:</b> {shop} — দোকানের নিজস্ব ডেলিভারি চার্জ {fee}",
+retTypeLbl:"রিটার্নের ধরন",
+retTypeFull:"পুরো অর্ডার রিটার্ন",
+retTypeFullSub:"সব পণ্য ফেরত — ডেলিভারি চার্জ বাদে পুরো টাকা ফেরত পাবেন",
+retTypePartial:"আংশিক রিটার্ন — কিছু পণ্য",
+retTypePartialSub:"শুধু যে পণ্যগুলো ফেরত দিচ্ছেন সেগুলো বেছে নিন",
+retPickLbl:"ফেরত দিতে চান এমন পণ্য ও পরিমাণ বেছে নিন",
+retPrevTitle:"ফেরতের হিসাব (পূর্বাভাস)",
+retPrevLines:"ফেরত পণ্যের মূল্য",
+retPrevDelFee:"ডেলিভারি চার্জ (আপনার খরচ — ফেরত থেকে কাটা হবে)",
+retPrevTotal:"আনুমানিক ফেরত",
+retServerNote:"দেখানো টাকাটা হিসাবের পূর্বাভাস — সার্ভার/Admin চূড়ান্ত ফেরতের টাকা নির্ধারণ করবে।",
+retNoItems:"আংশিক রিটার্নের জন্য অন্তত একটি পণ্য বেছে নিন।",
+codOffNote:"⚠️ {shop} দোকানে ক্যাশ অন ডেলিভারি বন্ধ আছে — অনুগ্রহ করে bKash / Nagad / Rocket দিয়ে পেমেন্ট করুন।",
 coManualNote:"📱 <b>ম্যানুয়াল পেমেন্টের নিয়ম:</b> (1) নিচে দেখানো অফিসিয়াল নম্বরে মোট টাকা <b>Send Money</b> করুন — Cash Out বা Payment করবেন না। (2) যে নম্বর থেকে টাকা পাঠিয়েছেন তা ও <b>Transaction ID</b> দিন — TrxID ছাড়া অর্ডার কনফার্ম হবে না। Admin ট্রান্সাকশন যাচাই করে কনফার্ম না করা পর্যন্ত অর্ডারটি <b>Admin যাচাইয়ের অপেক্ষায়</b> থাকবে। ভুল নম্বরে টাকা গেলে বা ভুল TrxID দিলে অর্ডার কনফার্ম হবে না।",
 coErrName:"নাম লিখুন (কমপক্ষে 3 অক্ষর)।",
 coErrPhone:"সঠিক 11 ডিজিটের মোবাইল নম্বর দিন (01 দিয়ে শুরু)।",
@@ -2196,7 +2242,7 @@ wishSharedTitle:"💝 শেয়ার করা উইশলিস্ট",
 wishSharedSub:"এটি অন্য কারো শেয়ার করা উইশলিস্ট — শুধু দেখা ও কার্টে নেওয়া যাবে। শেয়ার করা পণ্য লাইভ না থাকলে এখানে দেখাবে না।",
 myShop:"আমার দোকান",
 auAcct:"অ্যাকাউন্ট",
-auTagline:"আপনার অর্ডার, উইশলিস্ট আর কার্ট শুধু আপনার অ্যাকাউন্টেই থাকবে।",
+auTagline:"অ্যাকাউন্ট ছাড়াই গেস্ট হিসেবে কার্ট ও উইশলিস্ট ব্যবহার করুন — অর্ডার ট্র্যাক করতে সাইন ইন করুন।",
 auTrust:"নিরাপদ পেমেন্ট <i>•</i> দ্রুত ডেলিভারি <i>•</i> সহজ রিটার্ন",
 auSupaNotice:"⚠️ অ্যাকাউন্ট এখন শুধু এই ব্রাউজারে সংরক্ষিত থাকছে।",
 auTabsAria:"সাইন ইন / সাইন আপ",
@@ -2561,6 +2607,30 @@ auForgotFail:"The reset email could not be sent — please check the email and t
 auForgotSent:"✅ A reset link has been sent to {email} — open the email, tap the link, set a new password, then sign in with it. (If there's no inbox or mail isn't set up, the link won't arrive.)",
 auForgotErr:"The reset email could not be sent — please try again.",
 promoHint:"💡 <b>ANBO10</b> = 10% off (max ৳500) • <b>MEGA150</b> = ৳150 off (৳1,500+) • <b>FREEDEL</b> = Free delivery",
+promoAria:"Promo code",
+heroAlt:"3D-style floating shopping bags, phone, headphones, shoes and gift boxes",
+metaDesc:"AnboBD — Bangladesh's 3D-style online marketplace. Electronics, fashion, home, beauty and groceries — everything in one place, with cash on delivery and home delivery across the country.",
+ogTitle:"AnboBD — Everything, in one place",
+ogDesc:"Spin and see products in 3D before you buy. Flash sale, cash on delivery, easy 7-day returns.",
+ldDesc:"Bangladesh's 3D-style online marketplace — electronics, fashion, home, beauty and groceries.",
+dispFiledResolved:"✅ The dispute for this order has been resolved.",
+dispFiledRejected:"❌ The dispute for this order was rejected — contact Admin for details.",
+msgProofStale:"⏰ The verification for your earlier order has expired — please place the order again.",
+coEtaOvrFee:" • {shop} — shop delivery charge {fee}",
+modalDelOvrBox:"🚚 <b>Delivery info:</b> {shop} — the shop's own delivery charge is {fee}",
+retTypeLbl:"Return type",
+retTypeFull:"Return the whole order",
+retTypeFullSub:"Return everything — full refund minus the delivery charge",
+retTypePartial:"Partial return — some items",
+retTypePartialSub:"Pick only the items you are returning",
+retPickLbl:"Choose the items and quantities you want to return",
+retPrevTitle:"Refund estimate",
+retPrevLines:"Returned items' value",
+retPrevDelFee:"Delivery charge (borne by you — deducted from the refund)",
+retPrevTotal:"Estimated refund",
+retServerNote:"The amount shown is an estimate — the server/Admin confirms the final refund.",
+retNoItems:"Pick at least one item for a partial return.",
+codOffNote:"⚠️ Cash on Delivery is off for {shop} — please pay with bKash / Nagad / Rocket instead.",
 coManualNote:"📱 <b>Manual payment rules:</b> (1) Send the total amount via <b>Send Money</b> to the official number shown below — do NOT use Cash Out or Payment. (2) Give the number you sent from and the <b>Transaction ID</b> — the order cannot be confirmed without a TrxID. The order stays <b>pending Admin verification</b> until Admin verifies the transaction and confirms. If money goes to a wrong number or the TrxID is wrong, it will not be confirmed.",
 coErrName:"Please enter your name (at least 3 characters).",
 coErrPhone:"Please enter a valid 11-digit mobile number (starts with 01).",
@@ -2760,7 +2830,7 @@ wishSharedTitle:"💝 Shared wishlist",
 wishSharedSub:"This is someone else's shared wishlist — you can view it and add items to your cart. Shared products that aren't live won't show here.",
 myShop:"My Shop",
 auAcct:"Account",
-auTagline:"Your orders, wishlist and cart live only in your account.",
+auTagline:"Use the cart and wishlist as a guest, no account needed — sign in to track your orders.",
 auTrust:"Secure payment <i>•</i> Fast delivery <i>•</i> Easy returns",
 auSupaNotice:"⚠️ Your account is currently saved only in this browser.",
 auTabsAria:"Sign in / Sign up",
@@ -3022,6 +3092,13 @@ function applyLang(){
   document.querySelectorAll("[data-i18n-alt]").forEach(function(el){ el.setAttribute("alt", t(el.getAttribute("data-i18n-alt"))); });
   document.querySelectorAll("[data-i18n-title]").forEach(function(el){ el.setAttribute("title", t(el.getAttribute("data-i18n-title"))); });
   document.title = t("pageTitle");
+  /* COMP-L4 (2026-11-29): meta/OG/ld+json stay Bengali in EN mode — localise
+     them on toggle, like the visible copy. */
+  var _md = document.querySelector('meta[name="description"]'); if(_md) _md.setAttribute("content", t("metaDesc"));
+  var _ogt = document.querySelector('meta[property="og:title"]'); if(_ogt) _ogt.setAttribute("content", t("ogTitle"));
+  var _ogd = document.querySelector('meta[property="og:description"]'); if(_ogd) _ogd.setAttribute("content", t("ogDesc"));
+  var _ld = document.querySelector('script[type="application/ld+json"]');
+  if(_ld){ try{ var _lj = JSON.parse(_ld.textContent); _lj.description = t("ldDesc"); _ld.textContent = JSON.stringify(_lj); }catch(e){} }
   /* Interactive 3D hero stage: countdown chip-er bhasha bodlate stage-o abar render hobe. */
   if(typeof renderHeroStage === "function") renderHeroStage();
   /* Passtoggle button-er label input-er type onujayi Show/Hide. */
@@ -3162,6 +3239,15 @@ function anboShopDeliveryOverride(){
   if(!s || (s.deliveryFee==null && s.freeDeliveryThreshold==null)) return null;
   return { shopId:s.id, shopName:s.name||"", fee:(s.deliveryFee!=null ? +s.deliveryFee : null), threshold:(s.freeDeliveryThreshold!=null ? +s.freeDeliveryThreshold : null) };
 }
+/* COMP-M5 (2026-11-29): a shop's own delivery-fee override, for one shop's
+   product page / modal promise — the platform ৳60/৳120 figures must not be
+   shown for that shop. Absent override → null (platform fees apply). */
+function anboShopFeeOverrideFor(sellerId){
+  if(!sellerId) return null;
+  var s = SL(sellerId);
+  if(!s || s.deliveryFee == null) return null;
+  return { shopId: s.id, shopName: s.name || "", fee: +s.deliveryFee };
+}
 function anboFreeThreshold(){
   var ovr = anboShopDeliveryOverride();
   if(ovr && ovr.threshold!=null && !isNaN(ovr.threshold)) return ovr.threshold;
@@ -3199,14 +3285,14 @@ function stockLine(p){
 /* Pack label: "500 g · Jar" — shudhu ja set kora ache tai dekhay; khali thakle "" (kichu dekhabe na). */
 function packLabel(p){ if(!p) return ""; var parts=[]; if(p.packSize!=null && p.packSize!=="" && +p.packSize>0){ parts.push(String(p.packSize)+(p.unit?" "+p.unit:"")); } else if(p.unit){ parts.push(p.unit); } if(p.packaging){ parts.push(p.packaging); } return parts.join(" · "); }
 function cardHTML(p, flash){
-  /* Product page (2026-11-21): card-er chhobi + nam /product.html?id=<id>-e
+  /* Product page (2026-11-21): card-er chhobi + nam /product?id=<id>-e
      jay — alada product page. data-view modal ar khole na; #product-<id>
      hash link ekhono modal khole (openProductFromHash, backward compat). */
   var h = '<article class="pcard">' +
-    '<a class="pimg" href="/product.html?id='+encodeURIComponent(p.id)+'" aria-label="'+escHtml(p.name)+' — '+t("cardDetails")+'"><img loading="lazy" decoding="async" src="'+safeImgFor(p)+'"'+imgFallbackAttr(p)+' alt="'+escHtml(p.name)+' — '+escHtml(p.bn)+'">'+(offPct(p)>0?'<span class="badge">−'+offPct(p)+'%</span>':'')+'<span class="soldtag">'+t("cardSold", {n:soldFmt(p.soldCount)})+'</span></a>' +
+    '<a class="pimg" href="/product?id='+encodeURIComponent(p.id)+'" aria-label="'+escHtml(p.name)+' — '+t("cardDetails")+'"><img loading="lazy" decoding="async" src="'+safeImgFor(p)+'"'+imgFallbackAttr(p)+' alt="'+escHtml(p.name)+' — '+escHtml(p.bn)+'">'+(offPct(p)>0?'<span class="badge">−'+offPct(p)+'%</span>':'')+'<span class="soldtag">'+t("cardSold", {n:soldFmt(p.soldCount)})+'</span></a>' +
     '<button class="wishbtn'+(wishlist[p.id]?' on':'')+'" data-wish="'+escHtml(p.id)+'" aria-label="'+(wishlist[p.id]?t("wishRemove"):t("wishAdd"))+'">'+(wishlist[p.id]?'❤️':'🤍')+'</button>' +
     '<button class="cmpbtn'+(isComparing(p.id)?' on':'')+'" data-compare="'+escHtml(p.id)+'" aria-label="'+t("cmpCardAdd")+'">'+t("cmpCard")+'</button>' +
-    '<div class="pbody"><div class="pcat">'+escHtml(catLabel(p.categoryId))+' • '+shopNameHtml(p)+'</div><h3 class="pname"><a href="/product.html?id='+encodeURIComponent(p.id)+'">'+escHtml(p.name)+'</a></h3>' +
+    '<div class="pbody"><div class="pcat">'+escHtml(catLabel(p.categoryId))+' • '+shopNameHtml(p)+'</div><h3 class="pname"><a href="/product?id='+encodeURIComponent(p.id)+'">'+escHtml(p.name)+'</a></h3>' +
     (packLabel(p)?'<div class="pmeta"><span>📦 '+escHtml(packLabel(p))+'</span></div>':'') +
     '<div>'+(p.isNew?' <span style="display:inline-flex;align-items:center;gap:4px;background:#fff3c4;color:#7a5b00;font-size:.7rem;font-weight:800;border-radius:99px;padding:2px 8px">NEW</span>':'')+'</div>' +
     '<div class="stars">'+(p.reviewCount>0 ? stars(p.rating)+' <span>• '+t("cardReviews", {n:p.reviewCount, s:(p.reviewCount===1?"":"s")})+'</span>' : t("modalNoReview"))+'</div>' +
@@ -3233,7 +3319,7 @@ function filteredList(){
     if(extraFilter==="instock" && p.stockQty<=0) return false;
     if(extraFilter==="lowstock" && (p.stockQty>5 || p.stockQty<=0)) return false;
     /* P2 (2026-11-23): search matches name + description + SKU + seller/shop name. Category label duitai (BN + EN) haystack-e — EN mode-eo Bangla query mile. */
-    if(query){ var sh = SL(p.sellerId); var hay=(p.name+" "+p.bn+" "+(p.desc||"")+" "+(p.sku||"")+" "+catLabel(p.categoryId)+" "+(CAT_LABELS_EN[p.categoryId]||"")+" "+(sh?sh.name:"")).toLowerCase(); if(hay.indexOf(query)<0) return false; }
+    if(query){ var sh = SL(p.sellerId); var hay=(p.name+" "+p.bn+" "+(p.desc||"")+" "+(p.sku||"")+" "+catLabel(p.categoryId)+" "+(CAT_LABELS_EN[p.categoryId]||"")+" "+(sh?sh.name:"")).toLowerCase(); if(anboNormSearch(hay).indexOf(anboNormSearch(query))<0) return false; }
     return true;
   });
   if(sortBy==="low") list.sort(function(a,b){return effPrice(a)-effPrice(b);});
@@ -3316,7 +3402,7 @@ function renderCats(){
     /* 0-product category-r note-e "coming soon" empty state (msgBannerEmpty)
        — agey ei lekha shudhu banner click-er toast-e chilo. */
     var noteTxt = (c.id!=="flash" && n===0) ? t("msgBannerEmpty") : (ANBO_LANG==="en" && c.note_en ? c.note_en : c.note);
-    return '<button class="cat" data-tile="'+c.id+'"><span class="cat-media" style="background:'+(c.grad||'#0e7c6f')+'"><img loading="lazy" src="'+(c.img||'/assets/hero-3d.webp')+'" alt="'+escHtml(catLabel(c.id))+'" onerror="this.style.display=\'none\'"><span class="cat-shade"></span><span class="go">↗</span></span><span class="cat-body"><b>'+escHtml(catLabel(c.id))+'</b><span class="cat-note">'+escHtml(noteTxt)+'</span><span class="cnt">'+cntTxt+'</span></span></button>';
+    return '<button class="cat" data-tile="'+c.id+'"><span class="cat-media" style="background:'+(c.grad||'#0e7c6f')+'"><img loading="lazy" src="'+(c.img||'/assets/hero-3d.webp')+'" alt="'+escHtml(catLabel(c.id))+'" onerror="this.onerror=null;this.src=\'/assets/hero-3d.webp\'"><span class="cat-shade"></span><span class="go">↗</span></span><span class="cat-body"><b>'+escHtml(catLabel(c.id))+'</b><span class="cat-note">'+escHtml(noteTxt)+'</span><span class="cnt">'+cntTxt+'</span></span></button>';
   }).join("");
 }
 /* Re-audit A6/A10 (2026-11-21): promo banners must not advertise categories with 0 live products. A banner hides when its category has no live stock (the whole row hides when none have stock); search placeholder stays static (P1-5, 2026-11-25). */
@@ -3497,6 +3583,18 @@ function syncTopPromo(){
   var c = (ANBOBD_STORE.coupons||[]).filter(function(x){ return x.code==="ANBO10"; })[0];
   w.style.display = (c && c.active && !couponExpired(c)) ? "" : "none";
 }
+/* COMP-M3 (2026-11-29): the cart promoHint advertises MEGA150 — hide the
+   whole hint once that coupon is expired. Generic rule: hide any promoHint
+   whose advertised coupon is past expiry. Coupon data not loaded yet →
+   fall back to the known MEGA150 expiry, 30 Nov 2026 23:59. */
+function syncPromoHint(){
+  var el = document.querySelector(".promohint"); if(!el) return;
+  var c = (typeof findCouponAny === "function") ? findCouponAny("MEGA150") : null;
+  var expired;
+  if(c){ expired = couponExpired(c); }
+  else { expired = Date.now() > new Date(2026, 10, 30, 23, 59, 59).getTime(); }
+  el.style.display = expired ? "none" : "";
+}
 
 /* Free delivery mode (2026-11-21, user decision): Admin Settings decides
    "dhaka" (default) vs "nationwide"; threshold stays 2000. Priority:
@@ -3540,7 +3638,12 @@ function syncModalDelBox(){
   var pays = [];
   if(platformFlag("payCod", true)) pays.push(t("modalPayCod"));
   ["bKash","Nagad","Rocket"].forEach(function(m){ if(platformFlag("pay"+m, true)) pays.push(m+t("modalPayManual")); });
-  box.innerHTML = t("modalDelTitle") + t("modalDelDhaka", {fee:fmt(s.dhakaFee||60)}) + " • " + t("modalDelOutside", {fee:fmt(s.outsideFee||120)}) + " • " + (freeDeliveryMode()==="nationwide" ? t("modalDelFreeNat", {th:fmt(th)}) : t("modalDelFreeDhaka", {th:fmt(th)})) + (pays.length ? " • " + pays.join(" • ") + t("modalPaySuffix") : "") + "<br>" + t("modalReturn", {n:rw});
+  /* COMP-M5: the open product's shop has its own delivery fee → the box
+     shows that fee, not the platform ৳60/৳120. */
+  var _ovr = null;
+  try{ var _mp = (typeof modalId !== "undefined" && modalId) ? P(modalId) : null; if(_mp) _ovr = anboShopFeeOverrideFor(_mp.sellerId); }catch(e){}
+  var _delPart = _ovr ? t("modalDelOvrBox", {shop:_ovr.shopName, fee:fmt(_ovr.fee)}) : (t("modalDelDhaka", {fee:fmt(s.dhakaFee||60)}) + " • " + t("modalDelOutside", {fee:fmt(s.outsideFee||120)}));
+  box.innerHTML = t("modalDelTitle") + _delPart + " • " + (freeDeliveryMode()==="nationwide" ? t("modalDelFreeNat", {th:fmt(th)}) : t("modalDelFreeDhaka", {th:fmt(th)})) + (pays.length ? " • " + pays.join(" • ") + t("modalPaySuffix") : "") + "<br>" + t("modalReturn", {n:rw});
 }
 function promoDiscountApplies(){ var c=findCouponAny(promoCode); if(!c || couponExpired(c)) return false; if(megaStackingBlocked(c)) return false; return (c.sellerId ? couponEligibleSub(c) : cartSubtotal()) >= c.minSpend; }
 function renderBadges(){
@@ -3578,8 +3681,8 @@ function renderCart(){
      instead of the zone ETA; mixed cart → zone ETA + a separate line
      listing the distinct item labels. */
   var _cd = anboCartDelivery();
-  var _cdEta = _cd.allLabelled ? escHtml(_cd.slowest) : etaText(anboCheckoutZone());
-  var _cdMixed = _cd.mixed ? "<br><span class='deldate'>"+t("etaMixedLabels", {labels:_cd.labels.join(", ")})+"</span>" : "";
+  var _cdEta = _cd.allLabelled ? escHtml(anboDelLabelText(_cd.slowest)) : etaText(anboCheckoutZone());
+  var _cdMixed = _cd.mixed ? "<br><span class='deldate'>"+t("etaMixedLabels", {labels:_cd.labels.map(anboDelLabelText).join(", ")})+"</span>" : "";
   document.getElementById("shipBox").innerHTML = freeShipNow
     ? t("shipFreeNow")+"<br><span class='deldate'>"+_cdEta+"</span>" + _cdMixed + ovrNote
     : freeBlockedOutside
@@ -3683,7 +3786,7 @@ function openCompare(){
         { k:"cmpRowRating", fn:function(p){ var a = anboAvgRating(p); return a>0 ? stars(a) : t("cmpNoRating"); } },
         { k:"cmpRowPack", fn:function(p){ return packLabel(p) ? escHtml(packLabel(p)) : "—"; } }
       ];
-      var head = '<tr><th></th>' + ps.map(function(p){ return '<th><img src="'+safeImgFor(p)+'" style="width:56px;height:56px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px" alt=""><a href="/product.html?id='+encodeURIComponent(p.id)+'" style="color:inherit">'+escHtml(p.name)+'</a><br><button class="btn-sec" type="button" data-compare-rm="'+escHtml(p.id)+'" style="margin-top:6px">✕ '+t("cmpRowRemove")+'</button></th>'; }).join("") + '</tr>';
+      var head = '<tr><th></th>' + ps.map(function(p){ return '<th><img src="'+safeImgFor(p)+'" style="width:56px;height:56px;object-fit:cover;border-radius:10px;display:block;margin-bottom:6px" alt=""><a href="/product?id='+encodeURIComponent(p.id)+'" style="color:inherit">'+escHtml(p.name)+'</a><br><button class="btn-sec" type="button" data-compare-rm="'+escHtml(p.id)+'" style="margin-top:6px">✕ '+t("cmpRowRemove")+'</button></th>'; }).join("") + '</tr>';
       var bodyRows = rows.map(function(r){ return '<tr><th>'+t(r.k)+'</th>' + ps.map(function(p){ return '<td>'+r.fn(p)+'</td>'; }).join("") + '</tr>'; }).join("");
       var addRow = '<tr><th></th>' + ps.map(function(p){ return '<td><button class="addbtn" type="button" data-add="'+escHtml(p.id)+'" '+(p.stockQty<=0?'disabled style="opacity:.5"':'')+'>'+t("cmpRowAdd")+'</button></td>'; }).join("") + '</tr>';
       body.innerHTML = '<div style="overflow-x:auto"><table class="compare-table">'+head+bodyRows+addRow+'</table></div>';
@@ -3815,7 +3918,7 @@ function openModal(id){
   var p = P(id); if(!p) return;
   modalId = id; window.__anboModalId = id; modalQty = 1; document.getElementById("mQty").textContent = "1";
   /* P1-15 — hash routing: product khulle URL e #product-<id> boshe.
-     Share button (mShare) ekhon canonical /product.html?id=<id> link
+     Share button (mShare) ekhon canonical /product?id=<id> link
      banay; purono #product- link khulleo modal khulbe
      (openProductFromHash, backward compat). replaceState — hashchange
      fire kore na, tai loop hoy na. */
@@ -3843,7 +3946,7 @@ function openModal(id){
     '<div style="flex:1;min-width:0"><div class="scname">🏪 <a href="/shop?id='+encodeURIComponent(s.id)+'" style="color:inherit;text-decoration:underline;text-underline-offset:2px">'+escHtml(s.name)+'</a></div>' +
     '<div class="scmeta">📍 '+escHtml(s.area||distOf())+' • '+t("modalRatingLbl")+(s.rating||0)+' ★</div>' +
     (p.megaDeal ? '<span class="st st-ship">🔥 MEGA SALE</span>' : '') +
-    (scp ? '<br><button type="button" class="shopcoup-tag" data-voucher="'+scp.code+'">'+t("modalShopCoup", {code:scp.code, label:couponLabel(scp)})+'</button>' : '') +
+    (scp ? '<br><button type="button" class="shopcoup-tag" data-voucher="'+escHtml(scp.code)+'">'+t("modalShopCoup", {code:scp.code, label:couponLabel(scp)})+'</button>' : '') +
     '</div>';
   syncModalWish();
   /* Frequently Bought Together */
@@ -3896,8 +3999,10 @@ function fillCheckoutSummary(){
   /* Dropshipping label (2026-11-29): same rule as the cart summary — all
      labelled → slowest label; mixed → zone ETA + distinct labels line. */
   var _coCd = anboCartDelivery();
-  document.getElementById("coEta").innerHTML = _coCd.allLabelled ? t("etaLabelCo", {label:_coCd.slowest}) : t("etaCo", {t:etaText(anboCheckoutZone())}) + (_coCd.mixed ? "<br>"+t("etaMixedLabels", {labels:_coCd.labels.join(", ")}) : "");
+  document.getElementById("coEta").innerHTML = _coCd.allLabelled ? t("etaLabelCo", {label:anboDelLabelText(_coCd.slowest)}) : t("etaCo", {t:etaText(anboCheckoutZone())}) + (_coCd.mixed ? "<br>"+t("etaMixedLabels", {labels:_coCd.labels.map(anboDelLabelText).join(", ")}) : "") + ((tt.shipOverride && tt.shipOverride.fee!=null) ? "<br>"+t("coEtaOvrFee", {shop:tt.shipOverride.shopName, fee:fmt(tt.shipOverride.fee)}) : "");
   document.getElementById("coTotal").textContent = fmt(tt.total);
+  if(typeof anboLoadLoyaltyLedger === "function") anboLoadLoyaltyLedger(); /* MON-L4: ledger balance for the redeem check. */
+  if(typeof syncCodOption === "function") syncCodOption(); /* COD toggle: re-check on every summary refresh. */
   /* Decision 7 — loyalty redeem checkbox (signed-in customers only, balance
      enough hole; coupon er sathe eksathe cholbe na). */
   var lbx = document.getElementById("loyaltyBox");
@@ -4195,6 +4300,11 @@ function fallbackCopy(t){ try{ var ta=document.createElement("textarea"); ta.val
    Spent: 100 points per order whose promo_code is LOYALTY100. Guests: 0. */
 function loyaltyBalance(){
   var u = window.__anboCurrentUser; if(!u) return { earned:0, spent:0, balance:0 };
+  /* MON-L4 (2026-11-29): the ledger (anboLoadLoyaltyLedger) is the source of
+     truth when it has loaded — the orders-derived balance below is the
+     fallback when the ledger read fails or is empty. Display only; the RPC
+     still enforces from the ledger. */
+  if(window.__anboLoyaltyLedger && window.__anboLoyaltyLedgerUser === u.id) return window.__anboLoyaltyLedger;
   var cfg = loyaltyCfg();
   var mine = ANBOBD_STORE.orders.filter(function(o){ return o.userId === u.id; });
   var earned = 0, spent = 0;
@@ -4203,6 +4313,27 @@ function loyaltyBalance(){
     if(o.promoCode === "LOYALTY100") spent += cfg.points;
   });
   return { earned: earned, spent: spent, balance: Math.max(0, earned - spent) };
+}
+/* MON-L4 (2026-11-29): read the signed-in user's own loyalty_points ledger
+   rows (RLS: select own) and cache the balance for the account view, so
+   orders placed on another device show up. Empty/failed read = no cache,
+   and loyaltyBalance() falls back to the orders-derived balance. */
+window.__anboLoyaltyLedger = null;
+window.__anboLoyaltyLedgerUser = null;
+async function anboLoadLoyaltyLedger(){
+  var u = window.__anboCurrentUser; if(!u || !anboIsUuid(u.id)) return;
+  if(window.__anboLoyaltyLedgerUser === u.id && window.__anboLoyaltyLedger) return;
+  var sb = (window.ANBOBD_DB && ANBOBD_DB.sb) ? ANBOBD_DB.sb() : null;
+  if(!sb) return;
+  try{
+    var r = await sb.from("loyalty_points").select("points,kind").eq("user_id", u.id);
+    if(r.error || !r.data || !r.data.length) return;
+    var earned = 0, spent = 0;
+    r.data.forEach(function(row){ var p = Number(row.points)||0; if(p > 0) earned += p; else spent += -p; });
+    window.__anboLoyaltyLedger = { earned: earned, spent: spent, balance: Math.max(0, earned - spent) };
+    window.__anboLoyaltyLedgerUser = u.id;
+    if(window.renderAccount && document.getElementById("authModal") && document.getElementById("authModal").classList.contains("open")){ try{ window.renderAccount(); }catch(e){} }
+  }catch(e){}
 }
 /* ============ P2 (2026-11-23): Saved payment number (manual only) ============
    Nijer sender number per method (bKash/Nagad/Rocket), per account,
@@ -4284,6 +4415,43 @@ function platformPayEnabled(method){
   if(method==="Card") return !!cfg.payCard;
   return true;
 }
+/* COD toggle (2026-11-30, user decision): a shop can turn COD off for its
+   own shop (shops.cod_enabled, default ON). If ANY cart item is from a
+   COD-off shop, COD is hidden at checkout and a clear note shows which
+   shop. Field absent (view/SQL not landed yet) = COD allowed — defensive
+   default true; the RPC also enforces it server-side. */
+function anboCodOffShops(){
+  var names = [];
+  Object.keys(cart||{}).forEach(function(k){
+    var p = cartProd(k); if(!p) return;
+    var s = SL(p.sellerId);
+    if(s && s.codEnabled === false){ var nm = s.name || ""; if(names.indexOf(nm) === -1) names.push(nm); }
+  });
+  return names;
+}
+function syncCodOption(){
+  var off = anboCodOffShops();
+  var cod = document.querySelector('input[name="pay"][value="ক্যাশ অন ডেলিভারি"]');
+  var note = document.getElementById("codOffNote");
+  if(cod){
+    var label = cod.closest ? cod.closest("label") : null;
+    /* The shop rule only ADDS hiding — it never re-shows a COD that the
+       platform already disabled (syncPaymentMethods owns that). */
+    if(off.length && label){ label.style.display = "none"; if(cod.checked) cod.checked = false; }
+    if(off.length && !document.querySelector('input[name="pay"]:checked')){
+      var first = null;
+      document.querySelectorAll('input[name="pay"]').forEach(function(r){
+        if(!first && !r.disabled && r.closest && r.closest("label") && r.closest("label").style.display !== "none") first = r;
+      });
+      if(first) first.checked = true;
+    }
+  }
+  if(note){
+    if(off.length){ note.style.display = ""; note.textContent = t("codOffNote", {shop: off[0]}); }
+    else { note.style.display = "none"; note.textContent = ""; }
+  }
+  syncManualPay();
+}
 function syncPaymentMethods(){
   var map = { "ক্যাশ অন ডেলিভারি":"COD", "bKash":"bKash", "Nagad":"Nagad", "Rocket":"Rocket", "কার্ড":"Card" };
   var firstVisible = null, checkedVisible = false;
@@ -4296,7 +4464,7 @@ function syncPaymentMethods(){
     if(on){ if(!firstVisible) firstVisible = r; if(r.checked) checkedVisible = true; }
   });
   if(firstVisible && !checkedVisible) firstVisible.checked = true;
-  syncManualPay();
+  syncCodOption();
 }
 /* Blocked customer guard — Admin profiles.status 'blocked'/'suspended' hole
    customer checkout korte parbe na; guest checkout unaffected. fetchProfile
@@ -4490,6 +4658,7 @@ async function checkoutSubmit(e){
   var _tsProof = await anboTurnstileProof(phone);
   if(!_tsProof){ __coUnlock(); toast(t("tsVerifyFail")); return; }
   order.turnstileProof = _tsProof;
+  order.turnstileProofAt = Date.now();
   ANBOBD_STORE.orders.push(order);
   /* সাকসেস স্ক্রিন দেখানোর আগেই অনলাইনে সেভের চেষ্টা শেষ করা হয় এবং
      ফলাফলটা সাকসেস স্ক্রিনেই সত্যি করে জানানো হয়। সেভ না হলে অর্ডারটি
@@ -4698,10 +4867,10 @@ function renderTracking(order){
       html += '<p style="color:var(--muted);font-weight:700;margin-top:14px">'+t("retOff")+'</p>';
     }
     /* P2 (2026-11-23): Dispute — Delivered order-e Admin-er kache abedon (disputes table; Admin side alada builder). */
-    var _filed = window.__anboDisputesFiled && (window.__anboDisputesFiled[order.id] || (order.supabaseId && window.__anboDisputesFiled[order.supabaseId]));
+    var _filed = anboDisputeStatus(order);
     html += '<div id="dispBox" style="margin-top:14px;border-top:1.5px dashed var(--line);padding-top:12px">'
       + '<b>'+t("myDispute")+'</b><p style="color:var(--muted);margin:6px 0 10px;line-height:1.6">'+t("dispIntro")+'</p>'
-      + (_filed ? '<p style="color:var(--teal);font-weight:800">'+t("dispFiled")+'</p>'
+      + (_filed ? '<p style="color:var(--teal);font-weight:800">'+anboDisputeFiledText(order)+'</p>'
       : '<button class="btn-sec" type="button" id="dispStartBtn">'+t("dispStartBtn")+'</button><div id="dispFormWrap" style="margin-top:10px"></div>')
       + '</div>';
   }
@@ -4727,6 +4896,20 @@ function renderTracking(order){
    value ke "Requested" hisebe dekhay; memory onujayi DB default o 'requested').
    returns INSERT policy SQL e unverified — insert reject hole asol error
    dekhano hobe, kokhono fake success na. */
+/* MON-H2 (2026-11-30): returns insert carries return_type ('full' /
+   'partial') + return_lines [{product_id, qty}] so the server can recompute
+   the refund per line. Those columns land with the returns SQL — if the
+   insert fails because the columns do not exist yet, retry with the base
+   payload only so the return still reaches Admin. */
+async function anboInsertReturn(sb, payload){
+  var r = await sb.from("returns").insert(payload).select("id");
+  if(r.error && /column|schema cache/i.test(String((r.error && r.error.message) || ""))){
+    var base = { order_id: payload.order_id, refund_amount: payload.refund_amount, reason: payload.reason, status: payload.status };
+    if(payload.shop_id) base.shop_id = payload.shop_id;
+    r = await sb.from("returns").insert(base).select("id");
+  }
+  return r;
+}
 async function anboStartReturn(order){
   var wrap = document.getElementById("retFormWrap");
   var btn = document.getElementById("retStartBtn");
@@ -4769,13 +4952,95 @@ async function anboStartReturn(order){
     wrap.innerHTML = '<p style="color:var(--danger);font-weight:700">'+t("retExpired", {n:retWindow, d:days})+'</p>';
     return;
   }
+  /* MON-H2 return types (2026-11-30, user decision): BOTH types stay —
+     (a) FULL return → full order amount refunded; (b) PARTIAL → only the
+     returned items' value refunded. The delivery charge is borne by the
+     CUSTOMER on any return: it is deducted from the refund, never paid
+     back, and the seller is never charged it. The preview below is the
+     client-side estimate — the server recomputes the amounts (a DB trigger
+     overrides client-sent amounts); the client value is never trusted. */
+  var _retLines = (order.items||[]).filter(function(it){ return it && !it.meta; });
+  var _retSub = (order.amounts && order.amounts.subtotal!=null) ? Number(order.amounts.subtotal)||0 : _retLines.reduce(function(s,it){ return s + (Number(it.lineTotal)||0); }, 0);
+  var _retDisc = (order.amounts && order.amounts.discount!=null) ? Number(order.amounts.discount)||0 : 0;
+  var _retFee = (order.amounts && order.amounts.deliveryFee!=null) ? Number(order.amounts.deliveryFee)||0 : 0;
+  var _retTotal = (order.amounts && order.amounts.total!=null) ? Number(order.amounts.total)||0 : Math.max(0, _retSub - _retDisc + _retFee);
+  /* Discount split for the per-line net: a SHOP coupon's discount is
+     allocated only across that shop's lines; a PLATFORM coupon / loyalty
+     discount is allocated pro-rata across all lines by value. */
+  var _retCode = String(order.promoCode||"").toUpperCase();
+  var _retCoupon = (_retCode && _retCode !== "LOYALTY100") ? findCouponAny(_retCode) : null;
+  var _retShopDisc = (_retCoupon && _retCoupon.sellerId) ? _retDisc : 0;
+  var _retShopSeller = (_retCoupon && _retCoupon.sellerId) ? String(_retCoupon.sellerId) : null;
+  var _retPlatDisc = _retDisc - _retShopDisc;
+  var _retShopSub = 0;
+  if(_retShopSeller){ _retLines.forEach(function(it){ if(String(it.sellerId)===_retShopSeller) _retShopSub += (Number(it.lineTotal)||0); }); }
+  /* Exact arithmetic (preview): per returned line, lineNet = price×qty −
+     allocated shop-coupon discount − pro-rata platform/loyalty discount.
+     FULL refund = order total − delivery fee. PARTIAL refund =
+     max(0, Σ returned lineNet − delivery fee). Every line fully returned
+     counts as 'full'. */
+  function anboRetCalc(){
+    var typeEl = document.querySelector('input[name="retType"]:checked');
+    var type = typeEl ? typeEl.value : "full";
+    var picked = [];
+    _retLines.forEach(function(it, idx){
+      var inp = document.getElementById("retQty"+idx);
+      var q = inp ? Math.max(0, Math.min(it.qty, parseInt(inp.value||"0", 10)||0)) : 0;
+      if(q>0) picked.push({ it:it, qty:q });
+    });
+    var allFull = picked.length === _retLines.length && picked.every(function(p){ return p.qty === p.it.qty; });
+    if(type === "partial" && allFull) type = "full";
+    var netSum = 0, lineNets = [];
+    if(type === "full"){ netSum = Math.max(0, _retSub - _retDisc); }
+    else {
+      picked.forEach(function(p){
+        var gross = (Number(p.it.unitPrice)||0) * p.qty, shopA = 0, platA = 0;
+        if(_retShopDisc > 0 && _retShopSub > 0 && String(p.it.sellerId) === _retShopSeller) shopA = _retShopDisc * (gross / _retShopSub);
+        if(_retPlatDisc > 0 && _retSub > 0) platA = _retPlatDisc * (gross / _retSub);
+        var ln = Math.max(0, gross - shopA - platA);
+        lineNets.push({ it:p.it, qty:p.qty, net:ln }); netSum += ln;
+      });
+    }
+    var refund = (type === "full") ? Math.max(0, _retTotal - _retFee) : Math.max(0, netSum - _retFee);
+    return { type:type, picked:picked, lineNets:lineNets, netSum:netSum, fee:_retFee, refund:refund };
+  }
+  function anboRetPreview(){
+    var pv = document.getElementById("retPreview"); if(!pv) return;
+    var c = anboRetCalc();
+    var rows = "";
+    if(c.type === "full"){
+      rows = _retLines.map(function(it){ return "<div style=\"display:flex;justify-content:space-between;gap:8px\"><span>"+escHtml(it.name)+" × "+it.qty+"</span><span>"+fmt(Number(it.lineTotal)||0)+"</span></div>"; }).join("");
+    } else {
+      rows = c.lineNets.length ? c.lineNets.map(function(ln){ return "<div style=\"display:flex;justify-content:space-between;gap:8px\"><span>"+escHtml(ln.it.name)+" × "+ln.qty+"</span><span>"+fmt(ln.net)+"</span></div>"; }).join("") : "<div style=\"color:var(--muted)\">"+t("retNoItems")+"</div>";
+    }
+    pv.innerHTML = "<b>"+t("retPrevTitle")+"</b>" + rows
+      + "<div style=\"display:flex;justify-content:space-between;gap:8px;margin-top:6px\"><span>"+t("retPrevLines")+"</span><span>"+fmt(c.netSum)+"</span></div>"
+      + "<div style=\"display:flex;justify-content:space-between;gap:8px\"><span>"+t("retPrevDelFee")+"</span><span>−"+fmt(c.fee)+"</span></div>"
+      + "<div style=\"display:flex;justify-content:space-between;gap:8px;font-weight:800;border-top:1.5px solid var(--line);padding-top:6px;margin-top:6px\"><span>"+t("retPrevTotal")+"</span><span>"+fmt(c.refund)+"</span></div>"
+      + "<p style=\"font-size:.82rem;color:var(--muted);margin:8px 0 0;line-height:1.6\">"+t("retServerNote")+"</p>";
+  }
   wrap.innerHTML = '<form id="retForm" style="display:grid;gap:10px">'
+    + '<div class="fld"><label>'+t("retTypeLbl")+'</label>'
+    + '<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400"><input type="radio" name="retType" value="full" checked> <span><b>'+t("retTypeFull")+'</b><br><span style="font-size:.85rem;color:var(--muted)">'+t("retTypeFullSub")+'</span></span></label>'
+    + '<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:6px"><input type="radio" name="retType" value="partial"> <span><b>'+t("retTypePartial")+'</b><br><span style="font-size:.85rem;color:var(--muted)">'+t("retTypePartialSub")+'</span></span></label></div>'
+    + '<div id="retPicker" style="display:none"><div class="fld"><label>'+t("retPickLbl")+'</label><div style="display:grid;gap:8px">'
+    + _retLines.map(function(it, idx){ return '<div style="display:flex;align-items:center;gap:10px"><span style="flex:1;min-width:0">'+escHtml(it.name)+' <span style="color:var(--muted);font-size:.85rem">('+fmt(Number(it.unitPrice)||0)+' × '+it.qty+')</span></span><input id="retQty'+idx+'" type="number" min="0" max="'+it.qty+'" value="0" style="width:74px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit" aria-label="'+escHtml(it.name)+'"></div>'; }).join("")
+    + '</div></div></div>'
+    + '<div id="retPreview" style="background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:4px;font-size:.92rem"></div>'
     + '<div class="fld"><label for="retReason">'+t("retReasonLbl")+'</label><select id="retReason" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;font:inherit;background:var(--surface);color:var(--ink)">'
     + '<option value="ত্রুটিপূর্ণ পণ্য">'+t("retOptDefect")+'</option><option value="ভুল পণ্য এসেছে">'+t("retOptWrong")+'</option><option value="ভাঙা পণ্য">'+t("retOptBroken")+'</option><option value="ছবির সঙ্গে মেলেনি">'+t("retOptMismatch")+'</option><option value="অন্যান্য">'+t("retOptOther")+'</option></select></div>'
     + '<div class="fld"><label for="retNote">'+t("retNoteLbl")+'</label><textarea id="retNote" rows="3" placeholder="'+t("retNotePh")+'" style="width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;font:inherit;background:var(--surface);color:var(--ink)"></textarea></div>'
     + '<div class="login-err" id="retErr"></div>'
     + '<div><button class="checkout" type="submit" style="margin:0">'+t("retSubmit")+'</button></div>'
     + '<p style="font-size:.85rem;color:var(--muted);margin:0;line-height:1.6">'+t("retFootnote")+'</p></form>';
+  function anboRetSyncType(){
+    var typeEl = document.querySelector('input[name="retType"]:checked');
+    var pk = document.getElementById("retPicker"); if(pk) pk.style.display = (typeEl && typeEl.value === "partial") ? "" : "none";
+    anboRetPreview();
+  }
+  document.querySelectorAll('input[name="retType"]').forEach(function(r){ r.addEventListener("change", anboRetSyncType); });
+  _retLines.forEach(function(it, idx){ var inp = document.getElementById("retQty"+idx); if(inp) inp.addEventListener("input", anboRetPreview); });
+  anboRetPreview();
   document.getElementById("retForm").addEventListener("submit", async function(e){
     e.preventDefault();
     var errEl = document.getElementById("retErr");
@@ -4783,10 +5048,15 @@ async function anboStartReturn(order){
     var note = String(document.getElementById("retNote").value || "").trim();
     var reason = reasonSel + (note ? " — " + note : "");
     errEl.textContent = "";
-    var payload = { order_id: supId, refund_amount: Number(order.amounts.total) || 0, reason: reason, status: "requested" };
+    var calc = anboRetCalc();
+    if(calc.type === "partial" && !calc.picked.length){ errEl.textContent = t("retNoItems"); return; }
+    var sendLines = calc.type === "full"
+      ? _retLines.map(function(it){ return { product_id: it.productId, qty: it.qty }; })
+      : calc.picked.map(function(p){ return { product_id: p.it.productId, qty: p.qty }; });
+    var payload = { order_id: supId, refund_amount: calc.refund, reason: reason, status: "requested", return_type: calc.type, return_lines: sendLines };
     if(shopId) payload.shop_id = shopId;
     try{
-      var r = await sb.from("returns").insert(payload).select("id");
+      var r = await anboInsertReturn(sb, payload);
       if(r.error){ console.warn("return insert rejected:", r.error); errEl.textContent = t("retFail", {m:(r.error.message || t("auErrTryAgain"))}); return; }
       /* P1-8: insert verify — .select("id") na thakle 0-row return-o "success" dekhabe. */
       if(!r.data || !r.data.length){ console.warn("return insert rejected: no row returned"); errEl.textContent = t("retFail", {m:t("auErrTryAgain")}); return; }
@@ -4800,6 +5070,22 @@ async function anboStartReturn(order){
    disputes table-e insert: order_id, customer_id, shop_id, reason,
    status "open". Table na thakle (42P01) honest "not available yet" note —
    kokhono fake success na. */
+/* SEO-L4 (2026-11-29): the Track dialog said "Admin is reviewing it" for
+   every filed dispute, even a resolved one. __anboDisputesFiled now stores
+   the dispute's actual status ("open"/"resolved"/"rejected"/...) instead of
+   just `true`, and the copy follows the status. */
+function anboDisputeStatus(order){
+  if(!window.__anboDisputesFiled || !order) return null;
+  var v = window.__anboDisputesFiled[order.id] || (order.supabaseId && window.__anboDisputesFiled[order.supabaseId]);
+  if(v === true) return "open";
+  return (typeof v === "string" && v) ? v : null;
+}
+function anboDisputeFiledText(order){
+  var st = String(anboDisputeStatus(order) || "open").toLowerCase();
+  if(st === "resolved" || st === "closed" || st === "done") return t("dispFiledResolved");
+  if(st === "rejected" || st === "denied" || st === "cancelled") return t("dispFiledRejected");
+  return t("dispFiled");
+}
 window.__anboDisputesFiled = window.__anboDisputesFiled || {};
 async function anboStartDispute(order){
   var wrap = document.getElementById("dispFormWrap");
@@ -4819,7 +5105,7 @@ async function anboStartDispute(order){
       var ex = await sb.from("disputes").select("id,status").eq("order_id", supId).limit(1);
       if(!ex.error && ex.data && ex.data.length){
         wrap.innerHTML = '<p style="color:var(--teal);font-weight:800">'+t("dispExists")+'</p>';
-        window.__anboDisputesFiled[order.id] = true; if(order.supabaseId) window.__anboDisputesFiled[order.supabaseId] = true;
+        window.__anboDisputesFiled[order.id] = (ex.data[0].status || "open"); if(order.supabaseId) window.__anboDisputesFiled[order.supabaseId] = (ex.data[0].status || "open");
         return;
       }
     }catch(e){}
@@ -4850,7 +5136,7 @@ async function anboStartDispute(order){
       if(r.error) throw r.error;
       /* P1-8: insert verify — 0-row return manei row toiri hoy ni. */
       if(!r.data || !r.data.length) throw new Error(t("auDbFail"));
-      window.__anboDisputesFiled[order.id] = true; if(order.supabaseId) window.__anboDisputesFiled[order.supabaseId] = true;
+      window.__anboDisputesFiled[order.id] = "open"; if(order.supabaseId) window.__anboDisputesFiled[order.supabaseId] = "open";
       wrap.innerHTML = '<p style="color:var(--teal);font-weight:800">'+t("dispOk") + escHtml(order.id) + '</p>';
       if(btn) btn.style.display = "none";
       if(window.renderAccount && window.__anboCurrentUser) renderAccount();
@@ -4880,8 +5166,8 @@ function showSuggest(){
     /* P2: seller-name search — haystack-e dokan-er naam-o ache; query
        dokan-er naam-e mile gele dokan-er row-o dekhabe (/shop?id=).
        Haystack: name + description + SKU + category (BN + EN) + shop name. */
-    var m = PRODUCTS.filter(function(p){ if(p.status!=="active") return false; if(!catEnabled(p.categoryId)) return false; var sh=SL(p.sellerId); return (p.name+" "+p.bn+" "+(p.desc||"")+" "+(p.sku||"")+" "+catLabel(p.categoryId)+" "+(CAT_LABELS_EN[p.categoryId]||"")+" "+(sh?sh.name:"")).toLowerCase().indexOf(q)>-1; }).slice(0,6);
-    var shops = ANBOBD_STORE.sellers.filter(function(s){ return s && anboIsUuid(s.id) && (s.status||"approved")==="approved" && !s._placeholder && (s.name||"").toLowerCase().indexOf(q)>-1; }).slice(0,2);
+    var m = PRODUCTS.filter(function(p){ if(p.status!=="active") return false; if(!catEnabled(p.categoryId)) return false; var sh=SL(p.sellerId); return anboNormSearch(p.name+" "+p.bn+" "+(p.desc||"")+" "+(p.sku||"")+" "+catLabel(p.categoryId)+" "+(CAT_LABELS_EN[p.categoryId]||"")+" "+(sh?sh.name:"")).indexOf(anboNormSearch(q))>-1; }).slice(0,6);
+    var shops = ANBOBD_STORE.sellers.filter(function(s){ return s && anboIsUuid(s.id) && (s.status||"approved")==="approved" && !s._placeholder && anboNormSearch(s.name||"").indexOf(anboNormSearch(q))>-1; }).slice(0,2);
     if(!m.length && !shops.length){ hideSuggest(); return; }
     html = (shops.length ? '<div class="shead">'+t("sugShops")+'</div>' + shops.map(function(s){ return '<button type="button" data-shopsug="'+escHtml(s.id)+'"><span style="flex:1;min-width:0"><span class="sn">🏪 '+escHtml(s.name)+'</span><span class="sp">'+escHtml(s.area||distOf())+'</span></span><span class="stag">'+t("sugShopTag")+'</span></button>'; }).join("") : "") +
       (m.length ? '<div class="shead">'+t("sugProducts")+'</div>' + m.map(function(p){ return '<button type="button" data-sug="'+p.id+'"><img src="'+safeImg(p.img)+'" alt=""><span style="flex:1;min-width:0"><span class="sn">'+escHtml(p.name)+'</span><span class="sp">'+fmt(p.price)+'</span> <s style="color:var(--muted);font-size:.8rem">'+fmt(p.oldPrice)+'</s></span><span class="stag">'+catLabel(p.categoryId)+'</span></button>'; }).join("") : "");
@@ -4895,7 +5181,7 @@ document.addEventListener("click", function(e){
   var add = e.target.closest("[data-add]"); if(add){ addToCart(add.dataset.add); return; }
   var buy = e.target.closest("[data-buy]"); if(buy){ addToCart(buy.dataset.buy); openCart(); return; }
   var wish = e.target.closest("[data-wish]"); if(wish){ toggleWish(wish.dataset.wish); return; }
-  var view = e.target.closest("[data-view]"); if(view){ location.href = "/product.html?id=" + encodeURIComponent(view.dataset.view); return; } /* Product page (2026-11-21): recent/recommended-er data-view click-o alada product page-e jay; modal khole shudhu #product- hash link-e. */
+  var view = e.target.closest("[data-view]"); if(view){ location.href = "/product?id=" + encodeURIComponent(view.dataset.view); return; } /* Product page (2026-11-21): recent/recommended-er data-view click-o alada product page-e jay; modal khole shudhu #product- hash link-e. */
   var inc = e.target.closest("[data-inc]"); if(inc){ var ik=inc.dataset.inc; cart[ik]=Math.min((cart[ik]||0)+1, cartVariantStock(ik)||99); renderCart(); return; }
   var dec = e.target.closest("[data-dec]"); if(dec){ var id=dec.dataset.dec; cart[id]--; if(cart[id]<=0) delete cart[id]; renderCart(); return; }
   var rm = e.target.closest("[data-rm]"); if(rm){ delete cart[rm.dataset.rm]; renderCart(); return; }
@@ -5135,7 +5421,7 @@ document.getElementById("mImgWrap").addEventListener("pointermove", function(e){
 /* share: পণ্যের লিংক কপি (লাইভ সাইটের ঠিকানা — এই প্রিভিউর নিজের URL নয়) */
 document.getElementById("mShare").addEventListener("click", function(){
   if(!modalId) return;
-  var link = "https://anbobd-azure.vercel.app/product.html?id=" + encodeURIComponent(modalId);
+  var link = "https://anbobd-azure.vercel.app/product?id=" + encodeURIComponent(modalId);
   function copied(){ toast(t("msgLinkCopied")); }
   function failed(){ toast(t("msgCopyFail", {link: link})); }
   function fallbackCopy(){
@@ -5264,7 +5550,7 @@ function renderHeroStage(){
       var daysLeft = Math.round((endDay.getTime() - today.getTime()) / 86400000);
       count = '<span class="si-count">' + (daysLeft <= 0 ? t("heroDealEndsToday") : (daysLeft === 1 ? t("heroDealEnds1") : t("heroDealEndsN", {d: daysLeft}))) + '</span>';
     }
-    return '<a class="stage-item sl' + si + (si === 4 ? ' si-big' : '') + '" href="/product.html?id=' + encodeURIComponent(p.id) + '" style="--z:' + sl.z + 'px;--d:' + sl.d + '" aria-label="' + escHtml(p.name) + ' — ' + t("cardDetails") + '">' +
+    return '<a class="stage-item sl' + si + (si === 4 ? ' si-big' : '') + '" href="/product?id=' + encodeURIComponent(p.id) + '" style="--z:' + sl.z + 'px;--d:' + sl.d + '" aria-label="' + escHtml(p.name) + ' — ' + t("cardDetails") + '">' +
       '<img loading="lazy" decoding="async" src="' + safeImgFor(p) + '"' + imgFallbackAttr(p) + ' alt="">' + badge + count +
       '<span class="si-name">' + escHtml(p.name) + '</span>' +
       '<span class="si-price">' + fmt(effPrice(p)) + '</span></a>';
@@ -5284,7 +5570,7 @@ function syncHeroText(){
   if(t && typeof st.heroTitle === "string" && st.heroTitle.trim()) t.textContent = st.heroTitle.trim();
   if(l && typeof st.heroLead === "string" && st.heroLead.trim()) l.textContent = st.heroLead.trim();
 }
-window.__anboRender = function(){ syncFreeDeliveryText(); syncHeroText(); syncCatNav(); syncTopPromo(); renderCats(); renderBanners(); renderVouchers(); renderFlash(); renderProducts(); renderHeroStage(); renderUnder(); renderNewArrivals(); renderBestSellers(); renderTopRated(); renderCart(); renderRecent(); renderNotifs(); /* Buy Now drawer fix 2 (2026-11-21): catalog ele recent row-o abar render hobe — na hole guard-er jonno prothom load-e row khali theke jeto. */ if(window.renderShopCoupons) window.renderShopCoupons(); if(window.renderMega) window.renderMega(); var pcs = document.getElementById("prodCountStat"); if(pcs) pcs.textContent = (typeof catalogLoading !== "undefined" && catalogLoading) ? "…" : (PRODUCTS.filter(function(p){ return p.status==="active" && catEnabled(p.categoryId); }).length + "+"); if(window.renderFeatured) renderFeatured(); };
+window.__anboRender = function(){ syncFreeDeliveryText(); syncHeroText(); syncCatNav(); syncTopPromo(); syncPromoHint(); renderCats(); renderBanners(); renderVouchers(); renderFlash(); renderProducts(); renderHeroStage(); renderUnder(); renderNewArrivals(); renderBestSellers(); renderTopRated(); renderCart(); renderRecent(); renderNotifs(); /* Buy Now drawer fix 2 (2026-11-21): catalog ele recent row-o abar render hobe — na hole guard-er jonno prothom load-e row khali theke jeto. */ if(window.renderShopCoupons) window.renderShopCoupons(); if(window.renderMega) window.renderMega(); var pcs = document.getElementById("prodCountStat"); if(pcs) pcs.textContent = (typeof catalogLoading !== "undefined" && catalogLoading) ? "…" : (PRODUCTS.filter(function(p){ return p.status==="active" && catEnabled(p.categoryId); }).length + "+"); if(window.renderFeatured) renderFeatured(); };
 window.__anboRender();
 applyLang(); /* P2: language switcher — prothom load-e saved choice apply. */
 </script>
@@ -5653,11 +5939,19 @@ var ANBOBD_DB = {
       (shr.data||[]).forEach(function(r){
         if(r.id==null) return;
         if(String(r.status||"approved")!=="approved") return;
-        var entry = { id:r.id, supabaseId:r.id, name:r.shop_name||(ANBO_LANG==="en"?"Shop":"দোকান"), logoUrl:r.logo_url||"", area:r.district||(ANBO_LANG==="en"?"Bangladesh":"বাংলাদেশ"), rating:0, status:r.status||"approved", deliveryFee:(r.delivery_fee!=null?Number(r.delivery_fee):null), freeDeliveryThreshold:(r.free_delivery_threshold!=null?Number(r.free_delivery_threshold):null), ownerId:r.owner_id||null, createdAt:r.created_at||"" };
+        var entry = { id:r.id, supabaseId:r.id, name:r.shop_name||(ANBO_LANG==="en"?"Shop":"দোকান"), logoUrl:r.logo_url||"", area:r.district||(ANBO_LANG==="en"?"Bangladesh":"বাংলাদেশ"), rating:0, status:r.status||"approved", deliveryFee:(r.delivery_fee!=null?Number(r.delivery_fee):null), freeDeliveryThreshold:(r.free_delivery_threshold!=null?Number(r.free_delivery_threshold):null), codEnabled:(r.cod_enabled==null ? true : !!r.cod_enabled), ownerId:r.owner_id||null, createdAt:r.created_at||"" };
         var ex = ANBOBD_STORE.sellers.filter(function(s){ return String(s.id)===String(r.id); })[0];
         if(ex){ for(var k in entry) ex[k]=entry[k]; } else ANBOBD_STORE.sellers.push(entry);
       });
     }catch(e){ anboDbErr("দোকানের তালিকা অনলাইন থেকে লোড করা যায়নি", e); } })(),
+    /* COD toggle (2026-11-30): shops.cod_enabled is exposed via public_shops
+       once the view/SQL lands — until then this select fails and is ignored,
+       and every shop defaults to COD allowed (defensive default true). */
+    (async function(){ try{
+      var cr2 = await sb.from('public_shops').select('id,cod_enabled');
+      if(cr2.error) throw cr2.error;
+      (cr2.data||[]).forEach(function(r){ var ex = ANBOBD_STORE.sellers.filter(function(s){ return String(s.id)===String(r.id); })[0]; if(ex) ex.codEnabled = (r.cod_enabled==null ? true : !!r.cod_enabled); });
+    }catch(e){ /* view has no cod_enabled yet — COD stays allowed everywhere */ } })(),
     /* products — DB row থাকলে hardcoded fallback-এর বদলে DB row-ই লাইভ ক্যাটালগ */
     (async function(){ try{
       var pr = await sb.from('products').select('*').eq('status', 'approved'); /* P0-2: only Admin-approved products ever reach the storefront. */
@@ -5699,6 +5993,11 @@ var ANBOBD_DB = {
           if(ex){ for(var k in c) ex[k] = c[k]; } else ANBOBD_STORE.coupons.push(c);
         });
         ANBOBD_STORE.shopCoupons.length = 0; shopC.forEach(function(c){ ANBOBD_STORE.shopCoupons.push(c); });
+        if(typeof syncPromoHint === "function") syncPromoHint();
+        /* Promo persistence revalidation: coupons are loaded now, so a
+           restored promo that truly does not exist is dropped (never
+           silently kept). A still-valid restored promo stays. */
+        if(promoCode && !findCouponAny(promoCode)){ promoCode = null; var _pi2 = document.getElementById("promoInput"); if(_pi2) _pi2.value = ""; }
       }
     }catch(e){ anboDbErr("কুপন অনলাইন থেকে লোড করা যায়নি", e); } })(),
     /* P0-3: real reviews only — read the reviews table once; a row is kept
@@ -5851,6 +6150,19 @@ var ANBOBD_DB = {
     var pending = ANBOBD_STORE.orders.filter(function(o){ return !o.supabaseId && !o.onlineSaved && !o.permanentFail; });
     var savedCount = 0, markedCount = 0;
     for(var i=0;i<pending.length;i++){
+      /* SEC-L7 (2026-11-29): a Turnstile proof is one-time and expires after
+         ~5 minutes — never replay a stored proof older than ~4 minutes. A
+         stale pending order is cleared with a clear message asking the
+         customer to place the order again, never a silent permanentFail.
+         (No timestamp on record = cannot prove freshness = treat as stale.) */
+      var _age = pending[i].turnstileProofAt ? (Date.now() - pending[i].turnstileProofAt) : Infinity;
+      if(pending[i].turnstileProof && _age > 4*60*1000){
+        var _idx = ANBOBD_STORE.orders.indexOf(pending[i]);
+        if(_idx !== -1) ANBOBD_STORE.orders.splice(_idx, 1);
+        markedCount++;
+        toast(t("msgProofStale"));
+        continue;
+      }
       var saved = await this.saveOrder(pending[i]);
       /* P0-6: business error — this payload can never succeed; mark it so
          it is never retried again, and keep going (it must not block the
@@ -6296,7 +6608,7 @@ function anboAdoptDbShop(user, row){
   if(!user || !row || row.id==null) return;
   var placeholderId = "shop-"+user.id;
   ANBOBD_STORE.sellers = ANBOBD_STORE.sellers.filter(function(s){ return !(String(s.id)===placeholderId && String(row.id)!==placeholderId); });
-  var entry = { id:row.id, supabaseId:row.id, name:row.shop_name || row.name || t("myShop"), logoUrl:row.logo_url || "", area:row.district || (ANBO_LANG==="en"?"Bangladesh":"বাংলাদেশ"), rating:Number(row.rating||0), email:user.email, phone:row.phone || user.mobile, payoutMethod:row.payout_method || "bKash", payoutNo:row.payout_account || user.mobile, status:row.status || "approved", ownerId:user.id, deliveryFee:(row.delivery_fee!=null?Number(row.delivery_fee):null), freeDeliveryThreshold:(row.free_delivery_threshold!=null?Number(row.free_delivery_threshold):null) };
+  var entry = { id:row.id, supabaseId:row.id, name:row.shop_name || row.name || t("myShop"), logoUrl:row.logo_url || "", area:row.district || (ANBO_LANG==="en"?"Bangladesh":"বাংলাদেশ"), rating:Number(row.rating||0), email:user.email, phone:row.phone || user.mobile, payoutMethod:row.payout_method || "bKash", payoutNo:row.payout_account || user.mobile, status:row.status || "approved", ownerId:user.id, deliveryFee:(row.delivery_fee!=null?Number(row.delivery_fee):null), freeDeliveryThreshold:(row.free_delivery_threshold!=null?Number(row.free_delivery_threshold):null), codEnabled:(row.cod_enabled==null ? true : !!row.cod_enabled) };
   var ex = ANBOBD_STORE.sellers.filter(function(s){ return String(s.id)===String(row.id); })[0];
   if(ex){ for(var k in entry) ex[k]=entry[k]; } else ANBOBD_STORE.sellers.push(entry);
   user.sellerId = row.id;
@@ -6440,7 +6752,7 @@ function flowLabel(st){ if(ANBO_LANG!=="en") return (FLOW_META[st]||{}).label ||
 /* Batch C2 (2026-11-25): track-view timeline labels — BN mode-e ager motoi Bangla text, EN mode-e English. */
 function trackLabel(st){ if(ANBO_LANG==="en") return flowLabel(st); var bn = {AwaitingAdmin:"অর্ডার গৃহীত — Admin যাচাইয়ে আছে", AdminConfirmed:"Admin কনফার্ম করেছে — Seller-এর কাছে পাঠানো হয়েছে", Packed:"Seller প্যাক করেছে", Shipped:"Seller পাঠিয়ে দিয়েছে — কুরিয়ারের পথে", Delivered:"Delivered — ডেলিভারি সম্পন্ন"}; return bn[st] || st; }
 function trackSubLabel(st){ if(ANBO_LANG==="en"){ var en = {AwaitingAdmin:"AnboBD Admin is verifying the order", AdminConfirmed:"The seller has received the order", Packed:"The seller has packed the product and it's ready", Shipped:"The courier will call you", Delivered:"You've received the product"}; return en[st] || st; } var bn = {AwaitingAdmin:"AnboBD Admin অর্ডারটি যাচাই করছে", AdminConfirmed:"Seller অর্ডারটি পেয়ে গেছে", Packed:"Seller পণ্য প্যাক করে প্রস্তুত করেছে", Shipped:"কুরিয়ার ফোন করবে", Delivered:"পণ্য হাতে পেয়েছেন"}; return bn[st] || st; }
-function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 
 /* Seed ডেটা নেই — অর্ডার শুধু আসল চেকআউট থেকেই তৈরি হয়, Mega ডিল শুধু
    রেজিস্টার্ড Seller-এর আবেদন Admin Approve করলেই লাইভ হয়। */
@@ -6471,7 +6783,7 @@ function renderShopCoupons(){
   if(!list.length){ grid.innerHTML = ""; return; }
   grid.innerHTML = list.map(function(c){
     var sh = SL(c.sellerId), got = !!collected[c.code];
-    return '<div class="voucher" style="border-color:var(--coral)"><span class="st st-ship">'+t("shopCoupBadge")+'</span><b style="margin-top:7px">'+esc(couponLabel(c))+'</b><span style="font-weight:700;font-size:.86rem;color:var(--ink)">'+(sh?esc(sh.name):"")+'</span><br><span class="vcode">'+esc(c.code)+'</span><p>'+shopCouponDesc(c)+'</p><button data-voucher="'+c.code+'" class="'+(got?'got':'')+'" style="background:var(--coral)">'+(got?t("vouchGot"):t("shopCoupCollect"))+'</button></div>';
+    return '<div class="voucher" style="border-color:var(--coral)"><span class="st st-ship">'+t("shopCoupBadge")+'</span><b style="margin-top:7px">'+esc(couponLabel(c))+'</b><span style="font-weight:700;font-size:.86rem;color:var(--ink)">'+(sh?esc(sh.name):"")+'</span><br><span class="vcode">'+esc(c.code)+'</span><p>'+shopCouponDesc(c)+'</p><button data-voucher="'+esc(c.code)+'" class="'+(got?'got':'')+'" style="background:var(--coral)">'+(got?t("vouchGot"):t("shopCoupCollect"))+'</button></div>';
   }).join("");
 }
 window.renderShopCoupons = renderShopCoupons;
@@ -6543,7 +6855,7 @@ if(window.ANBOBD_DB && ANBOBD_DB.configured()){ ANBOBD_DB.fetchPlatformSettings(
        শুধু মেমরিতে থাকত, তাই reload বা নতুন সেশনে Admin 0 অর্ডার দেখত।
        অনলাইনে সেভ হওয়া অর্ডার এখানে রাখা হয় না, সেগুলো DB থেকে আসে। */
     var localOrders = (window.ANBOBD_STORE ? ANBOBD_STORE.orders : []).filter(function(o){ return !o.supabaseId; });
-    STATE_STORE[stateKey] = { cart:cart, wishlist:wishlist, savedLater:savedLater, collected:collected, recent:recent, lastOrder:lastOrder, orders:localOrders };
+    STATE_STORE[stateKey] = { cart:cart, wishlist:wishlist, savedLater:savedLater, collected:collected, recent:recent, lastOrder:lastOrder, orders:localOrders, promo:promoCode };
     try{ localStorage.setItem(LS_PREFIX + stateKey, JSON.stringify(STATE_STORE[stateKey])); }catch(e){}
   }
   window.__anboPersistState = snapshotState;
@@ -6556,6 +6868,20 @@ if(window.ANBOBD_DB && ANBOBD_DB.configured()){ ANBOBD_DB.fetchPlatformSettings(
     st = st || { cart:{}, wishlist:{}, savedLater:{}, collected:{}, recent:[], lastOrder:null };
     STATE_STORE[key] = st;
     cart = st.cart || {}; wishlist = st.wishlist || {}; savedLater = st.savedLater || {}; collected = st.collected || {}; recent = st.recent || []; lastOrder = st.lastOrder || null;
+    /* Promo persistence (2026-11-29): the applied promo rides with the cart
+       state — it survives reload/navigation, but it is NEVER auto-applied:
+       only a code the user applied in this state comes back, and only while
+       it is still valid. Unknown yet (coupons still loading) = keep for now;
+       the post-load revalidation below drops it if it truly does not exist. */
+    promoCode = (st.promo && typeof st.promo === "string") ? st.promo.toUpperCase() : null;
+    if(promoCode){
+      var _pc = (typeof findCouponAny === "function") ? findCouponAny(promoCode) : null;
+      if(_pc){
+        var _pok = !!(_pc.active && !couponExpired(_pc) && (cartCount()===0 || ((_pc.sellerId ? couponEligibleSub(_pc) : cartSubtotal()) >= (_pc.minSpend||0))));
+        if(!_pok) promoCode = null;
+      }
+      if(promoCode){ var _pi = document.getElementById("promoInput"); if(_pi) _pi.value = promoCode; }
+    }
     /* এই ডিভাইসে রাখা (অনলাইনে সেভ না-হওয়া) অর্ডারগুলো ফিরিয়ে আনা —
        যাতে Admin এই ব্রাউজারে সেগুলো দেখতে পায় এবং retry সেগুলোকে
        আবার অনলাইনে পাঠাতে পারে */
@@ -6631,6 +6957,7 @@ if(window.ANBOBD_DB && ANBOBD_DB.configured()){ ANBOBD_DB.fetchPlatformSettings(
     var msgEl = document.getElementById("auMessages");
     if(msgEl){ msgEl.innerHTML = '<p style="color:var(--muted);margin:0">'+t("auLoading")+'</p>'; loadCustomerMessages(u); }
     loadMyDisputes(u); /* P2: Dispute file kora order-der button state. */
+    if(typeof anboLoadLoyaltyLedger === "function") anboLoadLoyaltyLedger(); /* MON-L4: ledger balance for the account view. */
     var sf2 = document.getElementById("auSupportForm"); if(sf2 && !sf2.__bound){ sf2.__bound = true; sf2.addEventListener("submit", function(e){ e.preventDefault(); submitSupportTicket(u); }); }
     var ef2 = document.getElementById("auEditForm"); if(ef2 && !ef2.__bound){ ef2.__bound = true; ef2.addEventListener("submit", function(e){ e.preventDefault(); saveProfileEdit(u); }); }
     var pf2 = document.getElementById("auPassForm"); if(pf2 && !pf2.__bound){ pf2.__bound = true; pf2.addEventListener("submit", function(e){ e.preventDefault(); changeAccountPassword(u); }); }
@@ -6751,14 +7078,14 @@ if(window.ANBOBD_DB && ANBOBD_DB.configured()){ ANBOBD_DB.fetchPlatformSettings(
     var sb = (window.ANBOBD_DB && ANBOBD_DB.sb) ? ANBOBD_DB.sb() : null;
     if(!sb) return;
     try{
-      var r = await sb.from("disputes").select("order_id").eq("customer_id", u.id);
+      var r = await sb.from("disputes").select("order_id,status").eq("customer_id", u.id);
       if(r.error || !r.data) return;
       var marked = false;
       (r.data||[]).forEach(function(row){
-        if(row.order_id && !window.__anboDisputesFiled[row.order_id]){ window.__anboDisputesFiled[row.order_id] = true; marked = true; }
+        if(row.order_id && !window.__anboDisputesFiled[row.order_id]){ window.__anboDisputesFiled[row.order_id] = (row.status || "open"); marked = true; }
       });
       if(marked){
-        ANBOBD_STORE.orders.forEach(function(o){ if(o.supabaseId && window.__anboDisputesFiled[o.supabaseId]) window.__anboDisputesFiled[o.id] = true; });
+        ANBOBD_STORE.orders.forEach(function(o){ if(o.supabaseId && window.__anboDisputesFiled[o.supabaseId]) window.__anboDisputesFiled[o.id] = window.__anboDisputesFiled[o.supabaseId]; });
         var mine = document.getElementById("auMyOrders");
         if(mine && window.__anboCurrentUser) renderAccount();
       }
