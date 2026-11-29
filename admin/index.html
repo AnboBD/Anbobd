@@ -3866,8 +3866,11 @@ function renderCoupons(){
    count, so a not-yet-loaded product list cannot slip a delete through).
    Slug is immutable once created (products + commission maps key on it). */
 var catEditSlug = null;
+/* Cat fix (2026-11-29): hyphens are kept — "test-category" stays
+   "test-category". Spaces and other separators become ONE "-", and
+   leading/trailing "-" are trimmed. */
 function catSlugify(s){
-  return String(s||"").toLowerCase().trim().replace(/&/g,"").replace(/[^a-z0-9]+/g,"").replace(/^-+|-+$/g,"");
+  return String(s||"").toLowerCase().trim().replace(/&/g,"").replace(/[^a-z0-9]+/g,"-").replace(/-+/g,"-").replace(/^-+|-+$/g,"");
 }
 function renderCategories(){
   var el = $("#view-categories");
