@@ -103,28 +103,40 @@ header.site{position:sticky;top:0;z-index:60;background:color-mix(in srgb, var(-
 @keyframes floaty{0%,100%{transform:translateZ(70px) translateY(0)}50%{transform:translateZ(70px) translateY(-9px)}}
 .chip{animation:floaty 5s ease-in-out infinite}
 .chip.c2{animation-delay:1.2s}.chip.c3{animation-delay:2.1s}
+/* Cat fix (2026-11-29): the delivery pill (.chip.c3) sits at the bottom of
+   the stage and touches the bottom row of product cards once they load —
+   hide it while the cards are live. It still shows over the fallback
+   illustration (0 products / loading); the delivery promise is also in
+   the services strip below the hero. */
+.stage-items.on ~ .chip.c3{display:none}
 @media (prefers-reduced-motion: reduce){.chip{animation:none}.stage-inner{transition:none}.stage-item{animation:none}}
 /* Interactive 3D hero stage (2026-11-29, polished 2026-11-29, 5-card
    2026-11-29): real products float at different depths in slightly
    tilted boxes — no slider, no auto-rotation. Up to 5 products (deals
    first, then newest) in a 2-row staggered layout (3 top + 2 centred
    below); the fallback image stays until products load; zero products
-   = fallback forever. Names clamp at 3 lines so long names show fully. */
+   = fallback forever. Names clamp at 4 lines so long names show fully
+   (cat fix 2026-11-29: 3 lines still cut the 57-char Sneakers name, and
+   at the real card widths it needs 4 lines even at .76rem — the name
+   font was .86rem, now .76rem desktop / .70rem mobile so the longest
+   name fits 4 lines at every stage width. Cards are 27% wide (was 28%)
+   so the tilted corners + badge/count chips of neighbouring cards never
+   touch at the narrowest desktop stage.) */
 .stage{touch-action:pan-y}
-.stage-inner{min-height:480px}
+.stage-inner{min-height:540px}
 .stage-img{position:absolute;inset:0;display:flex;align-items:center}
 .stage-items{position:absolute;inset:0;display:none;transform-style:preserve-3d}
 .stage-items.on{display:block}
-.stage-item{position:absolute;width:28%;max-width:148px;background:#fff;color:#10201c;border-radius:18px;padding:10px 10px 12px;box-shadow:0 24px 48px rgba(0,0,0,.45);text-decoration:none;transform:translateZ(var(--z,50px)) rotateZ(var(--r,0deg));animation:heroFloat 5.5s ease-in-out infinite;animation-delay:var(--d,0s)}
+.stage-item{position:absolute;width:27%;max-width:148px;background:#fff;color:#10201c;border-radius:18px;padding:10px 10px 12px;box-shadow:0 24px 48px rgba(0,0,0,.45);text-decoration:none;transform:translateZ(var(--z,50px)) rotateZ(var(--r,0deg));animation:heroFloat 5.5s ease-in-out infinite;animation-delay:var(--d,0s)}
 .stage-item:hover,.stage-item:focus-visible{box-shadow:0 30px 60px rgba(0,0,0,.55);outline:2px solid var(--lime);outline-offset:2px}
 .stage-item img{width:100%;height:104px;object-fit:cover;border-radius:12px;display:block;background:#eef3ea}
-.stage-item .si-name{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:3.9em;font-weight:700;font-size:.86rem;line-height:1.3;margin-top:8px;color:#10201c}
+.stage-item .si-name{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;min-height:5.2em;font-weight:700;font-size:.76rem;line-height:1.3;margin-top:8px;color:#10201c}
 .stage-item .si-price{display:block;font-weight:800;font-size:.98rem;color:#0e7c6f;margin-top:2px}
 .stage-item .si-badge{position:absolute;top:-9px;right:-7px;background:#ff6b4a;color:#fff;font-weight:800;font-size:.78rem;border-radius:999px;padding:3px 9px;box-shadow:0 6px 14px rgba(0,0,0,.35)}
 .stage-item .si-badge.mega{background:#a8e10c;color:#243b00}
 .stage-item .si-count{position:absolute;left:-6px;bottom:-11px;background:#10201c;color:#fff;font-weight:700;font-size:.72rem;border-radius:999px;padding:4px 9px;box-shadow:0 8px 16px rgba(0,0,0,.4);white-space:nowrap}
 .stage-item.si-big{width:33%;max-width:172px}
-.stage-item.sl0{top:0;left:1%;--r:-4deg}.stage-item.sl1{top:0;left:36%;--r:5deg}.stage-item.sl2{top:0;right:1%;--r:-4.5deg}.stage-item.sl3{top:52%;left:17%;--r:5.5deg}.stage-item.sl4{top:52%;left:51%;--r:-4deg}
+.stage-item.sl0{top:0;left:3%;--r:-4deg}.stage-item.sl1{top:0;left:36%;--r:5deg}.stage-item.sl2{top:0;right:3%;--r:-4.5deg}.stage-item.sl3{top:52%;left:17%;--r:5.5deg}.stage-item.sl4{top:52%;left:51%;--r:-4deg}
 @keyframes heroFloat{0%,100%{transform:translateZ(var(--z,50px)) rotateZ(var(--r,0deg)) translateY(0)}50%{transform:translateZ(var(--z,50px)) rotateZ(var(--r,0deg)) translateY(-7px)}}
 
 /* ---------- Service strip ---------- */
@@ -451,11 +463,11 @@ section[id]{scroll-margin-top:150px}
   .stage-item{width:29%;max-width:150px;padding:8px 8px 10px}
   .stage-item.si-big{width:33%;max-width:172px}
   .stage-item img{height:76px}
-  .stage-item .si-name{font-size:.78rem}
+  .stage-item .si-name{font-size:.70rem}
   .stage-item .si-price{font-size:.88rem}
-  .stage-item.sl0{top:0;left:0;right:auto;--r:-2.5deg}
+  .stage-item.sl0{top:0;left:1.5%;right:auto;--r:-2.5deg}
   .stage-item.sl1{top:0;left:35.5%;right:auto;--r:2.5deg}
-  .stage-item.sl2{top:0;left:70%;right:auto;--r:-2deg}
+  .stage-item.sl2{top:0;left:69%;right:auto;--r:-2deg}
   .stage-item.sl3{top:52%;left:16%;right:auto;--r:2deg}
   .stage-item.sl4{top:52%;left:51%;right:auto;--r:-2.5deg}
   .chip.c1{left:2px}.chip.c2{right:2px}
@@ -940,12 +952,19 @@ body.cmpbar-on .toast:not(.show){transform:translate(-50%,250px)}
     <nav class="catnav" id="catNav" data-i18n-aria="navCats" aria-label="ক্যাটাগরি">
       <button data-cat="all" class="on" data-i18n="catAll">সব পণ্য</button>
       <button data-cat="electronics">ইলেকট্রনিক্স</button>
+      <button data-cat="mobile">মোবাইল ও অ্যাকসেসরিজ</button>
       <button data-cat="fashion">ফ্যাশন</button>
       <button data-cat="shoesbags">জুতা ও ব্যাগ</button>
       <button data-cat="home">হোম ও কিচেন</button>
       <button data-cat="beauty">বিউটি</button>
       <button data-cat="grocery">গ্রোসারি</button>
       <button data-cat="sports">স্পোর্টস</button>
+      <button data-cat="kids">শিশু ও বেবি</button>
+      <button data-cat="health">হেলথ ও কেয়ার</button>
+      <button data-cat="jewellery">জুয়েলারি ও ঘড়ি</button>
+      <button data-cat="automotive">অটোমোটিভ</button>
+      <button data-cat="books">বই ও স্টেশনারি</button>
+      <button data-cat="toys">খেলনা ও গেমস</button>
     </nav>
   </div>
 </header>
@@ -3276,16 +3295,23 @@ function renderTopRated(){
 function renderCats(){
   /* A2 (2026-11-25): load howar age kono asol category tile noy — shudhu
      skeleton tile; ager code loading-e sob enabled category dekhiye 8 ta
-     tile flash korto. Load sesh hole shudhu ≥1 live product-er tile. */
+     tile flash korto.
+     Cat fix (2026-11-29): load sesh hole SOB enabled category-r tile —
+     0-product category-o tile pay ("coming soon" empty state niye). Agey
+     liveCatCount()>0 filter 0-product category gulo-ke tile thekei soriye
+     dito, tai homepage-e shudhu 2 ta tile dekhacchilo. */
   if(typeof catalogLoading !== "undefined" && catalogLoading){ document.getElementById("catTiles").innerHTML = catSkelHTML(4); return; }
   document.getElementById("catTiles").innerHTML = CATS.filter(function(c){
     if(c.id==="flash") return flashList().length>0;
-    return catEnabled(c.id) && liveCatCount(c.id)>0;
+    return catEnabled(c.id);
   }).map(function(c){
     var n = c.id==="flash" ? flashList().length : PRODUCTS.filter(function(p){return p.categoryId===c.id && p.status==="active";}).length;
     /* P1 follow-up (2026-11-23): catalog load howar age PRODUCTS khali — "0টি পণ্য" dekhale vul tothyo hoy. Load na howa porjonto "…" dekhabe. */
     var cntTxt = (typeof catalogLoading !== "undefined" && catalogLoading) ? "…" : t("catCount", {n:n});
-    return '<button class="cat" data-tile="'+c.id+'"><span class="cat-media" style="background:'+(c.grad||'#0e7c6f')+'"><img loading="lazy" src="'+(c.img||'/assets/hero-3d.webp')+'" alt="'+escHtml(catLabel(c.id))+'" onerror="this.style.display=\'none\'"><span class="cat-shade"></span><span class="go">↗</span></span><span class="cat-body"><b>'+escHtml(catLabel(c.id))+'</b><span class="cat-note">'+escHtml(ANBO_LANG==="en" && c.note_en ? c.note_en : c.note)+'</span><span class="cnt">'+cntTxt+'</span></span></button>';
+    /* 0-product category-r note-e "coming soon" empty state (msgBannerEmpty)
+       — agey ei lekha shudhu banner click-er toast-e chilo. */
+    var noteTxt = (c.id!=="flash" && n===0) ? t("msgBannerEmpty") : (ANBO_LANG==="en" && c.note_en ? c.note_en : c.note);
+    return '<button class="cat" data-tile="'+c.id+'"><span class="cat-media" style="background:'+(c.grad||'#0e7c6f')+'"><img loading="lazy" src="'+(c.img||'/assets/hero-3d.webp')+'" alt="'+escHtml(catLabel(c.id))+'" onerror="this.style.display=\'none\'"><span class="cat-shade"></span><span class="go">↗</span></span><span class="cat-body"><b>'+escHtml(catLabel(c.id))+'</b><span class="cat-note">'+escHtml(noteTxt)+'</span><span class="cnt">'+cntTxt+'</span></span></button>';
   }).join("");
 }
 /* Re-audit A6/A10 (2026-11-21): promo banners must not advertise categories with 0 live products. A banner hides when its category has no live stock (the whole row hides when none have stock); search placeholder stays static (P1-5, 2026-11-25). */
@@ -3434,11 +3460,28 @@ function shopNameHtml(p){ var s = SL(p.sellerId); if(!s) return "No brand"; var 
 function syncCatNav(){
   /* A2 (2026-11-25): load sesh na howa porjonto "সব পণ্য" chara kono nav
      button noy — ager code loading-e sob enabled category dekhiye 8 ta
-     button flash korto. */
+     button flash korto.
+     Cat fix (2026-11-29): nav buttons are built from CATS (DB list or the
+     built-in 14), so Admin-added categories appear and 0-product
+     categories keep their nav entry — the old liveCatCount()>0 rule hid
+     every empty category from the nav (top nav-e shudhu 2 ta category
+     dekhacchilo). Static HTML-e 14 ta button-i thake (first paint); JS
+     CATS theke set-ta miliye ney. */
+  var nav = document.getElementById("catNav"); if(!nav) return;
   var loading = (typeof catalogLoading !== "undefined" && catalogLoading);
-  document.querySelectorAll("#catNav button").forEach(function(b){
-    var id = b.dataset.cat; if(!id || id==="all") return;
-    b.style.display = (!loading && liveCatCount(id)>0) ? "" : "none";
+  var ids = CATS.filter(function(c){ return c.id!=="flash" && catEnabled(c.id); }).map(function(c){ return c.id; });
+  var want = ["all"].concat(ids);
+  var have = Array.prototype.map.call(nav.querySelectorAll("button"), function(b){ return b.dataset.cat; });
+  if(want.join("|") !== have.join("|")){
+    var html = '<button data-cat="all" class="'+(activeCat==="all"?"on":"")+'" data-i18n="catAll">'+escHtml(t("catAll"))+'</button>';
+    ids.forEach(function(id){ html += '<button data-cat="'+id+'" class="'+(activeCat===id?"on":"")+'">'+escHtml(catLabel(id))+'</button>'; });
+    nav.innerHTML = html;
+  }
+  nav.querySelectorAll("button").forEach(function(b){
+    var id = b.dataset.cat; if(!id) return;
+    if(id==="all"){ b.style.display = ""; b.classList.toggle("on", activeCat==="all"); var allLbl = t("catAll"); if(allLbl && b.textContent !== allLbl) b.textContent = allLbl; return; }
+    b.style.display = loading ? "none" : "";
+    b.classList.toggle("on", activeCat===id);
     var lbl = catLabel(id); if(lbl && b.textContent !== lbl) b.textContent = lbl;
   });
 }
