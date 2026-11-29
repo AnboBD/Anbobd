@@ -1130,8 +1130,68 @@
      (Admin ledger is the source of truth: Grocery 8, Electronics 10,
      Fashion 12, Home 10, Beauty 10, Sports 10). The old map showed wrong
      rates (Grocery 5) — displays now call adminCatRate() directly. */
-  var COMMISSION = { "Electronics": 10, "Fashion": 12, "Home & Living": 10, "Beauty": 10, "Grocery": 8, "Sports": 10, "Shoes & Bags": 11 };
-  var CAT_COLORS = { "Electronics":"#2563eb", "Fashion":"#db2777", "Home & Living":"#0b7a55", "Beauty":"#7c4dff", "Grocery":"#e8862e", "Sports":"#0891b2" };
+  var COMMISSION = { "Electronics": 10, "Mobile & Accessories": 10, "Fashion": 12, "Shoes & Bags": 11, "Home & Kitchen": 10, "Beauty": 10, "Grocery": 8, "Sports": 10, "Kids & Babies": 10, "Health & Care": 10, "Jewellery & Watches": 10, "Automotive": 10, "Books & Stationery": 10, "Toys & Games": 10 };
+  /* Categories (2026-11-29): built-in 14 — DB categories table theke ele
+     loadSellerCategories() ei list-takei bodle dey (display name + rate);
+     table na thakle ba offline thakle ei list-i chole. Display name-i
+     products.category / shops.category te save hoy, tai option value =
+     name_en. */
+  var CATEGORIES_FALLBACK = [
+    {slug:"electronics", name_bn:"ইলেকট্রনিক্স", name_en:"Electronics", icon:"🎧", rate:10},
+    {slug:"mobile", name_bn:"মোবাইল ও অ্যাকসেসরিজ", name_en:"Mobile & Accessories", icon:"📱", rate:10},
+    {slug:"fashion", name_bn:"ফ্যাশন", name_en:"Fashion", icon:"👕", rate:12},
+    {slug:"shoesbags", name_bn:"জুতা ও ব্যাগ", name_en:"Shoes & Bags", icon:"👟", rate:11},
+    {slug:"home", name_bn:"হোম ও কিচেন", name_en:"Home & Kitchen", icon:"🏠", rate:10},
+    {slug:"beauty", name_bn:"বিউটি", name_en:"Beauty", icon:"💄", rate:10},
+    {slug:"grocery", name_bn:"গ্রোসারি", name_en:"Grocery", icon:"🧺", rate:8},
+    {slug:"sports", name_bn:"স্পোর্টস", name_en:"Sports", icon:"🏅", rate:10},
+    {slug:"kids", name_bn:"শিশু ও বেবি", name_en:"Kids & Babies", icon:"🧸", rate:10},
+    {slug:"health", name_bn:"হেলথ ও কেয়ার", name_en:"Health & Care", icon:"💊", rate:10},
+    {slug:"jewellery", name_bn:"জুয়েলারি ও ঘড়ি", name_en:"Jewellery & Watches", icon:"💎", rate:10},
+    {slug:"automotive", name_bn:"অটোমোটিভ", name_en:"Automotive", icon:"🚗", rate:10},
+    {slug:"books", name_bn:"বই ও স্টেশনারি", name_en:"Books & Stationery", icon:"📚", rate:10},
+    {slug:"toys", name_bn:"খেলনা ও গেমস", name_en:"Toys & Games", icon:"🧩", rate:10}
+  ];
+  var SELLER_CATS = CATEGORIES_FALLBACK.slice(); /* DB load hole bodle jay */
+  var SELLER_CAT_RATES = {}; /* slug -> rate, DB theke; na ele COMMISSION theke */
+  CATEGORIES_FALLBACK.forEach(function(c){ SELLER_CAT_RATES[c.slug] = c.rate; });
+  function sellerCatNames(){ return SELLER_CATS.map(function(c){ return c.name_en; }); }
+  function sellerCatSlug(v){
+    var s = String(v==null?"":v).toLowerCase().trim();
+    if(!s) return "";
+    var hit = SELLER_CATS.filter(function(c){ return c.name_en.toLowerCase()===s || c.name_bn===String(v).trim() || c.slug===s; })[0];
+    if(hit) return hit.slug;
+    var map = {"electronics":"electronics", "mobile & accessories":"mobile", "mobile":"mobile", "fashion":"fashion", "shoes & bags":"shoesbags", "shoes":"shoesbags", "bags":"shoesbags", "home & kitchen":"home", "home & living":"home", "home":"home", "beauty":"beauty", "grocery":"grocery", "groceries":"grocery", "sports":"sports", "kids & babies":"kids", "kids":"kids", "health & care":"health", "health":"health", "jewellery & watches":"jewellery", "jewellery":"jewellery", "jewelry & watches":"jewellery", "jewelry":"jewellery", "automotive":"automotive", "books & stationery":"books", "books":"books", "toys & games":"toys", "toys":"toys"};
+    return map[s] || "";
+  }
+  async function loadSellerCategories(){
+    if (!supabaseConnected || !supabase) return;
+    try{
+      var r = await supabase.from("categories").select("slug,name_bn,name_en,icon,commission_rate,sort_order,is_active").eq("is_active", true).order("sort_order", {ascending:true});
+      if (r.error || !r.data || !r.data.length) return;
+      var list = r.data.filter(function(row){ return row && row.slug; }).map(function(row){
+        return { slug:String(row.slug), name_bn:row.name_bn||row.name_en||row.slug, name_en:row.name_en||row.slug, icon:row.icon||"🏷️", rate:(row.commission_rate!=null?Number(row.commission_rate):10) };
+      });
+      if(!list.length) return;
+      SELLER_CATS = list;
+      SELLER_CAT_RATES = {};
+      list.forEach(function(c){ SELLER_CAT_RATES[c.slug] = c.rate; });
+      fillRegCat(); fillProdCatFilter();
+    }catch(e){}
+  }
+  function fillRegCat(){
+    var sel = document.getElementById("regCat"); if(!sel) return;
+    var cur = sel.value;
+    sel.innerHTML = sellerCatNames().map(function(n){ return "<option" + (cur===n ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("");
+    if(cur && sellerCatNames().indexOf(cur)===-1) sel.value = sellerCatNames()[0] || "";
+  }
+  function fillProdCatFilter(){
+    var sel = document.getElementById("prodCatFilter"); if(!sel) return;
+    var cur = sel.value;
+    sel.innerHTML = "<option value=\"\">All categories</option>" + sellerCatNames().map(function(n){ var o=document.createElement("option"); o.textContent=n; return o.outerHTML; }).join("");
+    if(cur) sel.value = cur;
+  }
+  var CAT_COLORS = { "Electronics":"#2563eb", "Mobile & Accessories":"#0284c7", "Fashion":"#db2777", "Shoes & Bags":"#1d4ed8", "Home & Kitchen":"#0b7a55", "Beauty":"#7c4dff", "Grocery":"#e8862e", "Sports":"#0891b2", "Kids & Babies":"#db2777", "Health & Care":"#059669", "Jewellery & Watches":"#b45309", "Automotive":"#4f46e5", "Books & Stationery":"#7c3aed", "Toys & Games":"#ca8a04" };
   /* P1 (2026-11-23): campaign dates come from the Admin settings table
      (keys mega_campaign_<1..3>_<name|start|end|min_discount> — same key
      names the Admin panel writes). Defaults below apply until Admin sets
@@ -1230,7 +1290,7 @@
     PLATFORM_COURIERS = list.length ? list : COURIER_DEFAULTS.filter(function(c){ return c.on; }).map(function(c){ return c.name; });
     return PLATFORM_COURIERS;
   }
-  var COUPON_SCOPES = ["Shop-wide (sob product)", "Electronics only", "Fashion only", "Beauty only", "Home & Living only", "Grocery only", "Sports only", "Shoes & Bags only"];
+  var COUPON_SCOPES = ["Shop-wide (sob product)", "Electronics only", "Mobile & Accessories only", "Fashion only", "Shoes & Bags only", "Home & Kitchen only", "Beauty only", "Grocery only", "Sports only", "Kids & Babies only", "Health & Care only", "Jewellery & Watches only", "Automotive only", "Books & Stationery only", "Toys & Games only"];
   /* Notification toggle er type — sellerNotifItems() er item gulor sathe mile. */
   var NOTIF_TYPES = [
     { key: "new_order", label: "Notun order" },
@@ -1368,11 +1428,20 @@
   function catIcon(cat){
     var paths = {
       "Electronics":'<path d="M4 17l6-6-6-6M12 19h8"/>',
+      "Mobile & Accessories":'<rect x="7" y="2" width="10" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/>',
       "Fashion":'<path d="M9 3L4 7l2 3 2-1v12h8V9l2 1 2-3-5-4a3 3 0 0 1-6 0z"/>',
+      "Shoes & Bags":'<path d="M3 11l9-8 9 8M5 9.5V21h14V9.5"/>',
+      "Home & Kitchen":'<path d="M3 11l9-8 9 8M5 9.5V21h14V9.5"/>',
       "Home & Living":'<path d="M3 11l9-8 9 8M5 9.5V21h14V9.5"/>',
       "Beauty":'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>',
       "Grocery":'<circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/><path d="M3 3h2l2.4 12h10.4l2-8H6"/>',
-      "Sports":'<circle cx="12" cy="12" r="9"/><path d="M5.5 5.5c3 2 4 4 4.5 6.5M18.5 5.5c-3 2-4 4-4.5 6.5M8 20.5c2.5-1.5 5.5-1.5 8 0"/>'
+      "Sports":'<circle cx="12" cy="12" r="9"/><path d="M5.5 5.5c3 2 4 4 4.5 6.5M18.5 5.5c-3 2-4 4-4.5 6.5M8 20.5c2.5-1.5 5.5-1.5 8 0"/>',
+      "Kids & Babies":'<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>',
+      "Health & Care":'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+      "Jewellery & Watches":'<circle cx="12" cy="12" r="6"/><polyline points="12 10 12 12 13 13"/>',
+      "Automotive":'<path d="M5 11l1.5-4.5A2 2 0 0 1 8.4 5h7.2a2 2 0 0 1 1.9 1.5L19 11"/><rect x="3" y="11" width="18" height="6" rx="1"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/>',
+      "Books & Stationery":'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+      "Toys & Games":'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>'
     };
     return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(paths[cat]||paths["Electronics"])+'</svg>';
   }
@@ -1487,6 +1556,11 @@ function anboImageFileError(f){
      summary) ekhon ei function tai bebohar kore — COMMISSION map sudhu
      category list hisabe thake, ar tar value gulo ei rate er sathe milano. */
   function adminCatRate(cat){
+    /* Categories (2026-11-29): DB categories table-er rate age — Admin
+       Categories panel-e bodlale ekhanei mile. Na pele niche hardcoded
+       keyword logic (ager motoi), tarpor global defaultCommission. */
+    var slug = sellerCatSlug(cat);
+    if (slug && SELLER_CAT_RATES && SELLER_CAT_RATES[slug] != null) return SELLER_CAT_RATES[slug];
     var k = String(cat || "").toLowerCase().replace(/[^a-z]/g, "");
     if (k.indexOf("grocer") > -1) return 8;
     if (k.indexOf("electronic") > -1) return 10;
@@ -1759,6 +1833,7 @@ function anboImageFileError(f){
     syncShopUI();
     applyStaffNav();
     loadSellerSettings(); /* P1: payout day + campaign dates Admin settings theke */
+    loadSellerCategories(); /* Categories (2026-11-29): DB categories table theke */
     initSellerMfa(); sellerRefreshMfaStatus();
     refreshKycDocs();
     try { renderAll(); } catch (err) { /* render e somossa holeo panel khola thakbe */ }
@@ -2916,6 +2991,7 @@ async function tryLoginInner(){
             var nm = get("name");
             if (!nm) { failRows.push("Row " + rowNo + ": name khali"); continue; }
             var ct = get("category");
+            if (ct.toLowerCase() === "home & living") ct = "Home & Kitchen"; /* Categories (2026-11-29): purono naam CSV-te ele canonical naam-e map */
             var catMatch = cats.filter(function(c){ return c.toLowerCase() === ct.toLowerCase(); })[0];
             if (!catMatch) { failRows.push("Row " + rowNo + " (" + nm + "): category vul — " + ct); continue; }
             var pr = parseFloat(get("price"));
@@ -2986,7 +3062,7 @@ async function tryLoginInner(){
     var s = me(); if (!s) return;
     var isEdit = !!p; p = p || { name:"", sku:"", cat:"", price:"", oldPrice:"", stock:"", desc:"", packSize:"", unit:"", packaging:"", variants: [], saleStart: "", saleEnd: "", deliveryLabel: "" };
     /* P1-16: category beche nitei hobe — kono silent Electronics default nei. Edit e saved category preselect thake. */
-    var catOpts = '<option value="">— Category beche nin —</option>' + Object.keys(COMMISSION).map(function(c){ return '<option ' + (p.cat===c ? "selected" : "") + '>' + c + '</option>'; }).join("");
+    var catOpts = '<option value="">— Category beche nin —</option>' + sellerCatNames().map(function(c){ return '<option ' + (p.cat===c ? "selected" : "") + '>' + esc(c) + '</option>'; }).join("");
     var unitOpts = ["", "g", "kg", "ml", "L", "pcs"].map(function(u){ return '<option value="' + u + '"' + (String(p.unit || "") === u ? " selected" : "") + '>' + (u === "" ? "— একক বাছুন —" : (u === "pcs" ? "pcs (পিস)" : u)) + '</option>'; }).join("");
     var packOpts = ["", "Jar", "Bottle", "Packet", "Box", "Piece", "Other"].map(function(k){ return '<option value="' + k + '"' + (String(p.packaging || "") === k ? " selected" : "") + '>' + (k === "" ? "— প্যাকেজিং বাছুন —" : k) + '</option>'; }).join("");
     openModal(
@@ -4668,8 +4744,8 @@ async function tryLoginInner(){
   /* ================= INIT ================= */
   function renderAll(){ var s = me(); if (s) recomputeWallet(s); renderDashboard(); renderProducts(); renderOrders(); renderReviews(); renderCoupons(); renderCampaigns(); renderReturns(); renderPayouts(); renderTeam(); renderAnalytics(); renderKycRerequest(); }
   (function init(){
-    var sel = $("prodCatFilter");
-    Object.keys(COMMISSION).forEach(function(c){ var o = document.createElement("option"); o.textContent = c; sel.appendChild(o); });
+    fillRegCat(); /* Categories (2026-11-29): reg form-e DB list, fallback 14 */
+    fillProdCatFilter(); /* Categories (2026-11-29): filter-e DB list, fallback 14 */
     initSupabase();
     if (supabaseConnected && supabase) {
       /* Social login (2026-11-24): OAuth callback-e error hole asol karon loginErr-e dekhao. */
