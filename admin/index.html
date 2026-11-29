@@ -492,6 +492,8 @@ footer.foot{padding:0 28px 30px;color:var(--muted);font-size:12.5px;max-width:12
         <section class="view" id="view-orders"></section>
         <!-- PRODUCTS -->
         <section class="view" id="view-products"></section>
+        <!-- Categories (2026-11-29): Categories panel — renderCategories() fills it -->
+        <section class="view" id="view-categories"></section>
         <!-- INVENTORY -->
         <section class="view" id="view-inventory"></section>
         <!-- CUSTOMERS -->
@@ -586,7 +588,7 @@ footer.foot{padding:0 28px 30px;color:var(--muted);font-size:12.5px;max-width:12
         <div class="field"><label for="selEmail">Email</label><input id="selEmail" type="email" required placeholder="shop@example.com" /></div>
         <div class="field"><label for="selDistrict">District</label><input id="selDistrict" required placeholder="Dhaka" /></div>
         <div class="field"><label for="selCat">Main category</label>
-          <select id="selCat"><option>Electronics</option><option>Fashion</option><option>Shoes &amp; Bags</option><option>Home &amp; Kitchen</option><option>Beauty</option><option>Grocery</option></select></div>
+          <select id="selCat"><option>Electronics</option><option>Mobile &amp; Accessories</option><option>Fashion</option><option>Shoes &amp; Bags</option><option>Home &amp; Kitchen</option><option>Beauty</option><option>Grocery</option><option>Sports</option><option>Kids &amp; Babies</option><option>Health &amp; Care</option><option>Jewellery &amp; Watches</option><option>Automotive</option><option>Books &amp; Stationery</option><option>Toys &amp; Games</option></select></div>
         <div class="field"><label for="selLicense">Trade licence no.</label><input id="selLicense" placeholder="TRAD/DHA/2026-XXXX" /></div>
         <div class="field"><label for="selCommission">Commission %</label><input id="selCommission" type="number" min="0" max="30" value="10" /></div>
         <div class="field"><label for="selPassword">Temporary password *</label><input id="selPassword" type="password" required minlength="6" placeholder="Seller ke dite hobe — min 6 character" /></div>
@@ -989,6 +991,11 @@ async function sbLoadAll(){
     }).filter(function(m){ return !!m.role; });
   }
   var shopRows = await fetchTable("shops");
+  /* Categories (2026-11-29): DB categories table — Admin panel-e ja
+     banano/bodlano hoy, tai live. Table na thakle (SQL ekhono choleni)
+     fetchTable null dey, built-in 14-i thake. */
+  var catRows = await fetchTable("categories");
+  if (catRows && catRows.length) applyDbCategories(catRows);
   var shopNameById = {};
   var shopById = {};
   var ownerProfileById = {};
@@ -1518,7 +1525,7 @@ initSupabase();
 /* ==================== DATA — starts EMPTY. Nothing is seeded: every figure in
    this panel is derived from records the owner, sellers and customers actually
    create. Empty stores simply render 0 / empty states. ==================== */
-var CATS = {electronics:"Electronics", fashion:"Fashion", shoesbags:"Shoes & Bags", home:"Home & Kitchen", beauty:"Beauty", grocery:"Grocery", sports:"Sports"};
+var CATS = {electronics:"Electronics", mobile:"Mobile & Accessories", fashion:"Fashion", shoesbags:"Shoes & Bags", home:"Home & Kitchen", beauty:"Beauty", grocery:"Grocery", sports:"Sports", kids:"Kids & Babies", health:"Health & Care", jewellery:"Jewellery & Watches", automotive:"Automotive", books:"Books & Stationery", toys:"Toys & Games"};
 /* P1-9 (2026-11-21): ONE category normaliser. Seller writes "Fashion" /
    "Home & Living" / "Shoes & Bags" (mixed case, spaces, "&"), Admin CATS keys
    are lowercase slugs — without this, CATS[raw] is undefined. DB values are
@@ -1532,6 +1539,13 @@ function anboCatNorm(v){
   if(!s) return "";
   if(s==="home & living" || s==="home and living" || s==="home & kitchen" || s==="home and kitchen") return "home";
   if(s==="shoes & bags" || s==="shoes" || s==="bags") return "shoesbags";
+  if(s==="mobile & accessories" || s==="mobile") return "mobile";
+  if(s==="kids & babies" || s==="kids") return "kids";
+  if(s==="health & care" || s==="health") return "health";
+  if(s==="jewellery & watches" || s==="jewellery" || s==="jewelry & watches" || s==="jewelry") return "jewellery";
+  if(s==="automotive") return "automotive";
+  if(s==="books & stationery" || s==="books") return "books";
+  if(s==="toys & games" || s==="toys") return "toys";
   if(CATS[s]) return s;
   return s;
 }
@@ -1564,11 +1578,50 @@ function sellerShopsForOrder(o){ if(o && o._realSubs && o._realSubs.length){ var
 /* Seller shop coupons — created ONLY in Seller Center. ADMIN NEVER CREATES OR EDITS a seller coupon code/value here; admin can only Approve / Pause / Remove. Each coupon carries its own rules: min-spend, expiryISO, maxCap, total limit, per-customer limit. couponCheck() enforces all of them on that seller's subtotal only. */
 var sellerCoupons = [];
 /* Commission rules — three layers (Daraz/Amazon style): Global default → Per-category → Per-seller override. Effective rate = seller override if set, else category rate, else global. History is kept so past settlements never change retroactively. */
-var CATEGORY_COMMISSION = {electronics:10, fashion:12, shoesbags:11, home:10, beauty:10, grocery:8, sports:10};
+var CATEGORY_COMMISSION = {electronics:10, mobile:10, fashion:12, shoesbags:11, home:10, beauty:10, grocery:8, sports:10, kids:10, health:10, jewellery:10, automotive:10, books:10, toys:10};
+/* Categories (2026-11-29): DB-backed category list. categoriesDb = the
+   categories table rows (all rows, incl. inactive) once sbLoadAll runs;
+   null = table not loaded yet (SQL not run / offline). The built-in
+   CATS / CATEGORY_* maps above stay the fallback — the panel, the
+   commission lookup and the product-edit select all read through
+   adminCategories() below, which prefers DB rows and falls back. */
+var categoriesDb = null;
+function adminCategories(){
+  if (categoriesDb && categoriesDb.length) return categoriesDb;
+  return Object.keys(CATS).map(function(slug, i){
+    return { slug:slug, name_bn:CATEGORY_LABELS[slug]||CATS[slug], name_en:CATS[slug], icon:"🏷️", commission_rate:CATEGORY_COMMISSION[slug]!=null?CATEGORY_COMMISSION[slug]:10, sort_order:i+1, is_active:true };
+  });
+}
+function applyDbCategories(rows){
+  if(!rows || !rows.length) return false;
+  categoriesDb = rows.slice().sort(function(a,b){ return (a.sort_order||0)-(b.sort_order||0); });
+  /* Keep the built-in maps in sync so every existing lookup (commission,
+     labels, product-edit select, coupon scopes) sees the DB values —
+     including a brand-new Admin category, which gets its display name,
+     rate and BN label from the row. */
+  categoriesDb.forEach(function(r){
+    if(!r || !r.slug) return;
+    var slug = String(r.slug);
+    CATS[slug] = r.name_en || r.name_bn || slug;
+    if(r.name_bn) CATEGORY_LABELS[slug] = String(r.name_bn);
+    if(r.commission_rate != null) CATEGORY_COMMISSION[slug] = Number(r.commission_rate);
+    if(r.is_active === false){ CATEGORY_ENABLED[slug] = false; } else { CATEGORY_ENABLED[slug] = true; }
+  });
+  return true;
+}
+function categoryProductCount(slug){
+  var name = CATS[slug] || slug;
+  var n = 0;
+  (products || []).forEach(function(p){
+    var c = anboCatNorm(p.category || p.cat || "");
+    if(c === slug || String(p.category||"").toLowerCase() === String(name).toLowerCase()) n++;
+  });
+  return n;
+}
 /* P1 (2026-11-23): category management — Bengali labels + enabled flags,
    synced to the settings table (contract with the storefront). */
-var CATEGORY_LABELS = {electronics:"ইলেকট্রনিক্স", fashion:"ফ্যাশন", shoesbags:"জুতা ও ব্যাগ", home:"হোম ও কিচেন", beauty:"বিউটি", grocery:"গ্রোসারি", sports:"স্পোর্টস"};
-var CATEGORY_ENABLED = {electronics:true, fashion:true, shoesbags:true, home:true, beauty:true, grocery:true, sports:true};
+var CATEGORY_LABELS = {electronics:"ইলেকট্রনিক্স", mobile:"মোবাইল ও অ্যাকসেসরিজ", fashion:"ফ্যাশন", shoesbags:"জুতা ও ব্যাগ", home:"হোম ও কিচেন", beauty:"বিউটি", grocery:"গ্রোসারি", sports:"স্পোর্টস", kids:"শিশু ও বেবি", health:"হেলথ ও কেয়ার", jewellery:"জুয়েলারি ও ঘড়ি", automotive:"অটোমোটিভ", books:"বই ও স্টেশনারি", toys:"খেলনা ও গেমস"};
+var CATEGORY_ENABLED = {electronics:true, mobile:true, fashion:true, shoesbags:true, home:true, beauty:true, grocery:true, sports:true, kids:true, health:true, jewellery:true, automotive:true, books:true, toys:true};
 /* P1 (2026-11-23): campaign dates — Admin sets them here; the Seller
    Center reads the same settings keys. Dates are YYYY-MM-DD or "". */
 var MEGA_CAMPAIGNS = [{name:"Mega Sale", start:"", end:"", minDiscount:20}, {name:"Mega Discount", start:"", end:"", minDiscount:15}, {name:"Daily Flash Sale", start:"", end:"", minDiscount:25}];
@@ -1769,6 +1822,20 @@ var SETTINGS_SYNC_DEFS = [
   { key:"category_grocery_enabled",      get:function(){ return !!CATEGORY_ENABLED.grocery; },       set:function(v){ CATEGORY_ENABLED.grocery = !!v; } },
   { key:"category_sports_label",         get:function(){ return CATEGORY_LABELS.sports || ""; },      set:function(v){ if(typeof v==="string" && v) CATEGORY_LABELS.sports = v; } },
   { key:"category_sports_enabled",       get:function(){ return !!CATEGORY_ENABLED.sports; },        set:function(v){ CATEGORY_ENABLED.sports = !!v; } },
+  { key:"category_mobile_label",         get:function(){ return CATEGORY_LABELS.mobile || ""; },      set:function(v){ if(typeof v==="string" && v) CATEGORY_LABELS.mobile = v; } },
+  { key:"category_mobile_enabled",       get:function(){ return !!CATEGORY_ENABLED.mobile; },        set:function(v){ CATEGORY_ENABLED.mobile = !!v; } },
+  { key:"category_kids_label",           get:function(){ return CATEGORY_LABELS.kids || ""; },        set:function(v){ if(typeof v==="string" && v) CATEGORY_LABELS.kids = v; } },
+  { key:"category_kids_enabled",         get:function(){ return !!CATEGORY_ENABLED.kids; },          set:function(v){ CATEGORY_ENABLED.kids = !!v; } },
+  { key:"category_health_label",         get:function(){ return CATEGORY_LABELS.health || ""; },      set:function(v){ if(typeof v==="string" && v) CATEGORY_LABELS.health = v; } },
+  { key:"category_health_enabled",       get:function(){ return !!CATEGORY_ENABLED.health; },        set:function(v){ CATEGORY_ENABLED.health = !!v; } },
+  { key:"category_jewellery_label",      get:function(){ return CATEGORY_LABELS.jewellery || ""; },   set:function(v){ if(typeof v==="string" && v) CATEGORY_LABELS.jewellery = v; } },
+  { key:"category_jewellery_enabled",    get:function(){ return !!CATEGORY_ENABLED.jewellery; },     set:function(v){ CATEGORY_ENABLED.jewellery = !!v; } },
+  { key:"category_automotive_label",     get:function(){ return CATEGORY_LABELS.automotive || ""; },  set:function(v){ if(typeof v==="string" && v) CATEGORY_LABELS.automotive = v; } },
+  { key:"category_automotive_enabled",   get:function(){ return !!CATEGORY_ENABLED.automotive; },    set:function(v){ CATEGORY_ENABLED.automotive = !!v; } },
+  { key:"category_books_label",          get:function(){ return CATEGORY_LABELS.books || ""; },       set:function(v){ if(typeof v==="string" && v) CATEGORY_LABELS.books = v; } },
+  { key:"category_books_enabled",        get:function(){ return !!CATEGORY_ENABLED.books; },         set:function(v){ CATEGORY_ENABLED.books = !!v; } },
+  { key:"category_toys_label",           get:function(){ return CATEGORY_LABELS.toys || ""; },        set:function(v){ if(typeof v==="string" && v) CATEGORY_LABELS.toys = v; } },
+  { key:"category_toys_enabled",         get:function(){ return !!CATEGORY_ENABLED.toys; },          set:function(v){ CATEGORY_ENABLED.toys = !!v; } },
   { key:"mega_campaign_1_name",          get:function(){ return MEGA_CAMPAIGNS[0].name || ""; },      set:function(v){ if(typeof v==="string" && v) MEGA_CAMPAIGNS[0].name = v; } },
   { key:"mega_campaign_1_start",         get:function(){ return MEGA_CAMPAIGNS[0].start || ""; },     set:function(v){ if(typeof v==="string") MEGA_CAMPAIGNS[0].start = v; } },
   { key:"mega_campaign_1_end",           get:function(){ return MEGA_CAMPAIGNS[0].end || ""; },       set:function(v){ if(typeof v==="string") MEGA_CAMPAIGNS[0].end = v; } },
@@ -1999,7 +2066,7 @@ var ROLE_PERMS = {
   "Support": ["Dashboard","Notifications","Orders","Customers","Support","Returns"],
   "Warehouse": ["Dashboard","Notifications","Orders","Products","Inventory","Logistics"]
 };
-var VIEW_PERM = {dashboard:"Dashboard", notifications:"Dashboard", orders:"Orders", products:"Products", inventory:"Inventory", customers:"Customers", staff:"Staff", sellers:"Sellers", campaigns:"Mega Sale", coupons:"Coupons", finance:"Finance", returns:"Returns", logistics:"Logistics", support:"Support", activity:"Activity", reports:"Reports", pages:"Website Pages", settings:"Settings"};
+var VIEW_PERM = {dashboard:"Dashboard", notifications:"Dashboard", orders:"Orders", products:"Products", categories:"Products", inventory:"Inventory", customers:"Customers", staff:"Staff", sellers:"Sellers", campaigns:"Mega Sale", coupons:"Coupons", finance:"Finance", returns:"Returns", logistics:"Logistics", support:"Support", activity:"Activity", reports:"Reports", pages:"Website Pages", settings:"Settings"};
 var currentUserName = "Admin", currentUserRole = "Super Admin", currentUserEmail = "";
 function canSee(viewId){ var need = VIEW_PERM[viewId]; if(!need) return true; return (ROLE_PERMS[currentUserRole]||[]).indexOf(need)!==-1; }
 /* P1-23 (2026-11-26): per-action role enforcement. canSee gates VIEWS;
@@ -2018,6 +2085,9 @@ var ROLE_ACTIONS = {
   "product_moderate": ["Super Admin", "Manager"],
   "mega_decide": ["Super Admin", "Manager"],
   "coupon_write": ["Super Admin", "Manager"],
+  /* Categories (2026-11-29): Admin Categories panel add/edit/delete —
+     same roles as coupon_write (Super Admin + Manager). */
+  "category_write": ["Super Admin", "Manager"],
   "seller_decide": ["Super Admin", "Manager"],
   "staff_manage": ["Super Admin"],
   "settings_save": ["Super Admin"],
@@ -2358,6 +2428,7 @@ var NAV = [
  {id:"orders", label:"Orders", badge:function(){ return pendingCount(); }, icon:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>'},
  {id:"notifications", label:"Notifications", badge:function(){ return computeNotifItems().length; }, icon:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>'},
  {id:"products", label:"Products", icon:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.3 7 12 12 20.7 7"/><line x1="12" y1="22" x2="12" y2="12"/></svg>'},
+ {id:"categories", label:"Categories", icon:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>'},
  {id:"inventory", label:"Inventory", badge:function(){ return lowStock().length; }, badgeClass:"lime", icon:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5"/><path d="m7.5 4.2 9 5.3"/></svg>'},
  {id:"customers", label:"Customers", icon:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'},
  {id:"staff", label:"Staff", icon:'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/><circle cx="12" cy="13" r="2"/><path d="M12 15v2"/></svg>'},
@@ -2379,7 +2450,7 @@ var NAV = [
    customer-facing); Notifications sits under Orders; Reports right after
    Returns & Refunds; Website Pages inside System. */
 var NAV_GROUPS = ["Operations","Catalogue","People","Money","System"];
-var NAV_GROUP_OF = {dashboard:"Operations", orders:"Operations", notifications:"Operations", inventory:"Operations", logistics:"Operations", products:"Catalogue", campaigns:"Catalogue", coupons:"Catalogue", sellers:"People", customers:"People", staff:"People", support:"People", finance:"Money", returns:"Money", reports:"Money", activity:"System", pages:"System", settings:"System"};
+var NAV_GROUP_OF = {dashboard:"Operations", orders:"Operations", notifications:"Operations", inventory:"Operations", logistics:"Operations", products:"Catalogue", categories:"Catalogue", campaigns:"Catalogue", coupons:"Catalogue", sellers:"People", customers:"People", staff:"People", support:"People", finance:"Money", returns:"Money", reports:"Money", activity:"System", pages:"System", settings:"System"};
 var currentView = "dashboard";
 function renderNav(){
   var visible = NAV.filter(function(n){ return canSee(n.id); });
@@ -2426,7 +2497,7 @@ function showView(id){
   window.scrollTo({top:0});
 }
 function renderCurrent(){
-  ({dashboard:renderDashboard, notifications:renderNotifications, orders:renderOrders, products:renderProducts, inventory:renderInventory, customers:renderCustomers, staff:renderStaff, sellers:renderSellers, campaigns:renderCampaigns, coupons:renderCoupons, finance:renderFinance, returns:renderReturns, logistics:renderLogistics, support:renderSupport, activity:renderActivity, reports:renderReports, pages:renderWebsitePages, settings:renderSettings})[currentView]();
+  ({dashboard:renderDashboard, notifications:renderNotifications, orders:renderOrders, products:renderProducts, categories:renderCategories, inventory:renderInventory, customers:renderCustomers, staff:renderStaff, sellers:renderSellers, campaigns:renderCampaigns, coupons:renderCoupons, finance:renderFinance, returns:renderReturns, logistics:renderLogistics, support:renderSupport, activity:renderActivity, reports:renderReports, pages:renderWebsitePages, settings:renderSettings})[currentView]();
 }
 function renderAll(){ renderNav(); renderCurrent(); }
 
@@ -3780,6 +3851,142 @@ function renderCoupons(){
     catch(e){ r = { error: e }; }
     if (!r || r.error || !r.data || r.data.length !== 1){ if (r && r.error) sbSaveFailed("coupons", r.error); else toast("⚠ Delete save hoy ni — coupon ta roye geche, abar chesta korun."); return; }
     logActivity("Removed seller coupon " + c.code); sellerCoupons=sellerCoupons.filter(function(x){return x!==c;}); toast("🗑 Seller coupon removed — <b>"+esc(c.code)+"</b>"); renderAll(); }); }); });
+}
+
+/* ==================== CATEGORIES ==================== */
+/* Categories (2026-11-29): Admin Categories panel — list / add / edit /
+   delete, DB-backed (categories table). The panel reads through
+   adminCategories() (DB rows when loaded, built-in 14 fallback). Writes
+   use the admin Supabase session (RLS admin-only) with the verified-write
+   check (.select("slug") + data.length === 1) — a blocked write must
+   never toast success. NOTE: categories has NO "id" column (slug is the
+   PK), so the sbUpdate/sbDelete helpers (which .select("id")) must NOT
+   be used here — the calls below select "slug" directly. Delete is
+   refused when products use the category (local count + a live DB
+   count, so a not-yet-loaded product list cannot slip a delete through).
+   Slug is immutable once created (products + commission maps key on it). */
+var catEditSlug = null;
+function catSlugify(s){
+  return String(s||"").toLowerCase().trim().replace(/&/g,"").replace(/[^a-z0-9]+/g,"").replace(/^-+|-+$/g,"");
+}
+function renderCategories(){
+  var el = $("#view-categories");
+  var list = adminCategories();
+  var dbLive = !!(categoriesDb && categoriesDb.length);
+  var canWrite = canDo("category_write");
+  var editing = catEditSlug ? list.filter(function(c){ return String(c.slug)===String(catEditSlug); })[0] : null;
+  if (catEditSlug && !editing) catEditSlug = null;
+  var formHtml = '<div class="card"><h3>' + (editing ? "Edit category — " + esc(editing.name_en) : "Add new category") + '</h3>'
+    + '<p class="hint">' + (dbLive ? "Ekhane ja banabe / bodlabe, tai storefront, Seller Center ar commission-e live dekhabe." : "⚠ Categories table ekhono database-e nei — age categories.sql chalate hobe (parent ke bolo). Totokkhon built-in 14 ta category-i dekhabe, add/edit/delete save hobe na.") + '</p>'
+    + '<form id="catForm">'
+    + '<div class="form-grid"><div class="field"><label for="catSlug">Slug (unique, chhoto akkhor — pore bodlano jabe na)</label><input id="catSlug" required placeholder="e.g. mobile" value="' + esc(editing ? editing.slug : "") + '"' + (editing ? " disabled" : "") + ' /></div>'
+    + '<div class="field"><label for="catIcon">Icon (emoji)</label><input id="catIcon" required placeholder="e.g. 📱" value="' + esc(editing ? editing.icon : "") + '" /></div>'
+    + '<div class="field"><label for="catNameBn">Name (Bangla)</label><input id="catNameBn" required placeholder="e.g. মোবাইল ও অ্যাকসেসরিজ" value="' + esc(editing ? editing.name_bn : "") + '" /></div>'
+    + '<div class="field"><label for="catNameEn">Name (English)</label><input id="catNameEn" required placeholder="e.g. Mobile & Accessories" value="' + esc(editing ? editing.name_en : "") + '" /></div>'
+    + '<div class="field"><label for="catRate">Commission % (seller earning theke kate)</label><input id="catRate" type="number" min="0" max="100" step="0.5" value="' + (editing ? (editing.commission_rate != null ? editing.commission_rate : 10) : 10) + '" /></div>'
+    + '<div class="field"><label for="catActive">Website-e dekhabe?</label><select id="catActive"><option value="1"' + ((!editing || editing.is_active !== false) ? " selected" : "") + '>Yes — show</option><option value="0"' + ((editing && editing.is_active === false) ? " selected" : "") + '>No — hide</option></select></div></div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn block" type="submit" style="flex:1;min-width:160px">' + (editing ? "Save changes" : "Add category") + '</button>'
+    + (editing ? '<button class="btn ghost" type="button" id="catCancelEdit">Cancel edit</button>' : "") + '</div></form></div>';
+  var rowsHtml = list.map(function(c){
+    var n = categoryProductCount(c.slug);
+    var rate = (c.commission_rate != null ? Number(c.commission_rate) : (CATEGORY_COMMISSION[c.slug] != null ? CATEGORY_COMMISSION[c.slug] : 10));
+    return '<div class="card" style="margin-bottom:12px"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">'
+      + '<span style="font-size:26px;line-height:1">' + esc(c.icon || "🏷️") + '</span>'
+      + '<div style="flex:1;min-width:200px"><b>' + esc(c.name_bn || c.name_en) + '</b> · ' + esc(c.name_en || "") + '<br /><span class="note">slug: <b>' + esc(c.slug) + '</b> · Commission ' + rate + '% · <b>' + n + ' product' + (n === 1 ? "" : "s") + '</b></span></div>'
+      + (c.is_active === false ? '<span class="badge b-draft">Hidden</span>' : '<span class="badge b-active">Live</span>')
+      + (canWrite ? '<button class="btn sm" type="button" data-cat-edit="' + esc(c.slug) + '">✏️ Edit</button>' : "")
+      + (canWrite ? '<button class="btn danger sm" type="button" data-cat-del="' + esc(c.slug) + '">Delete</button>' : "")
+      + '</div></div>';
+  }).join("");
+  el.innerHTML = '<div class="grid-2b">' + formHtml
+    + '<div class="card"><h3>Categories kivabe kaj kore</h3><p class="hint">Storefront-er category tiles, Seller Center-er shop/product form ar commission — sob ekhanei theke ase.</p>'
+    + '<p class="note" style="margin:0">1) <b>Slug</b> — category-r sthayi porichoy (products ar commission ei slug diye mape); ekbar banale bodlano jay na.<br />2) <b>Commission</b> — oi category-r prottek order theke ei % kate; bodlale porer order thekei notun rate cholbe.<br />3) <b>Delete</b> — kono product oi category use korle delete hobe na (age product-er category bodlate hobe).<br />4) <b>Hide</b> — "No — hide" korle category storefront theke sorbe, kintu ager product gulo thakbe.</p>'
+    + '<p class="note" style="margin:12px 0 0"><b>' + list.length + ' categories</b> · ' + list.reduce(function(a,c){ return a + categoryProductCount(c.slug); }, 0) + ' products categorised</p></div></div>'
+    + '<h3 style="margin:6px 0 12px">All categories</h3>' + (rowsHtml || '<div class="card"><p class="note" style="margin:0">Kono category nei.</p></div>');
+  /* P1-23: form sudhu category_write role-e — na thakle listener attach hoy na. */
+  if (!canWrite){ var fc = el.querySelector("#catForm"); if (fc){ var fcard = fc.closest ? fc.closest(".card") : null; if (fcard) fcard.remove(); } }
+  var slugEl = $("#catSlug"), nameEnEl = $("#catNameEn");
+  if (slugEl && nameEnEl && !editing){
+    var slugTouched = false;
+    slugEl.addEventListener("input", function(){ slugTouched = true; });
+    nameEnEl.addEventListener("input", function(){ if (!slugTouched) slugEl.value = catSlugify(nameEnEl.value); });
+  }
+  var cancelBtn = $("#catCancelEdit");
+  if (cancelBtn) cancelBtn.addEventListener("click", function(){ catEditSlug = null; renderCurrent(); });
+  var cf = $("#catForm");
+  if (cf) cf.addEventListener("submit", async function(e){
+    e.preventDefault();
+    if (!canDo("category_write")) return denyAction("category_write");
+    if (!dbLive || !sbReady()){ toast("⚠ Categories table ekhono database-e nei — age categories.sql chalate hobe, tarpor abar chesta korun."); return; }
+    var slug = catSlugify($("#catSlug").value);
+    var bn = $("#catNameBn").value.trim(), en = $("#catNameEn").value.trim(), icon = $("#catIcon").value.trim() || "🏷️";
+    var rate = parseFloat($("#catRate").value); if (isNaN(rate) || rate < 0 || rate > 100){ toast("⚠ Commission 0–100 er moddhe hote hobe"); return; }
+    var active = $("#catActive").value === "1";
+    if (!slug){ toast("⚠ Slug dite hobe (English naam theke auto hoy)"); return; }
+    if (!bn || !en){ toast("⚠ Bangla + English — duita naam-i dite hobe"); return; }
+    if (editing){
+      var patch = { name_bn: bn, name_en: en, icon: icon, commission_rate: rate, is_active: active };
+      var r;
+      try { r = await sb.from("categories").update(patch).eq("slug", editing.slug).select("slug"); }
+      catch(err){ r = { error: err }; }
+      if (!r || r.error || !r.data || r.data.length !== 1){ if (r && r.error) sbSaveFailed("categories", r.error); else toast("⚠ Category save hoy ni — abar chesta korun."); return; }
+      var row = categoriesDb.filter(function(c){ return String(c.slug) === String(editing.slug); })[0];
+      if (row){ row.name_bn = bn; row.name_en = en; row.icon = icon; row.commission_rate = rate; row.is_active = active; }
+      applyDbCategories(categoriesDb);
+      logActivity("Edited category " + editing.slug + " (" + en + ", " + rate + "%)");
+      catEditSlug = null;
+      toast("✓ Category <b>" + esc(en) + "</b> update hoyeche");
+      renderCurrent();
+      return;
+    }
+    if (list.some(function(c){ return String(c.slug) === slug; })){ toast("⚠ Slug <b>" + esc(slug) + "</b> agei ache — onno naam/slug dao"); return; }
+    var maxOrder = list.reduce(function(a,c){ return Math.max(a, c.sort_order || 0); }, 0);
+    var ins;
+    try { ins = await sb.from("categories").insert({ slug: slug, name_bn: bn, name_en: en, icon: icon, commission_rate: rate, sort_order: maxOrder + 1, is_active: active }).select("slug"); }
+    catch(err){ ins = { error: err }; }
+    if (!ins || ins.error || !ins.data || !ins.data.length){ if (ins && ins.error) sbSaveFailed("categories", ins.error); else toast("⚠ Category save hoy ni — abar chesta korun."); return; }
+    categoriesDb.push({ slug: slug, name_bn: bn, name_en: en, icon: icon, commission_rate: rate, sort_order: maxOrder + 1, is_active: active });
+    applyDbCategories(categoriesDb);
+    logActivity("Added category " + slug + " (" + en + ", " + rate + "%)");
+    toast("✓ Category <b>" + esc(en) + "</b> add hoyeche — storefront-e live");
+    renderCurrent();
+  });
+  Array.prototype.forEach.call(el.querySelectorAll("[data-cat-edit]"), function(b){
+    b.addEventListener("click", function(){
+      if (!canDo("category_write")) return denyAction("category_write");
+      catEditSlug = b.getAttribute("data-cat-edit");
+      renderCurrent();
+      var top = $("#view-categories"); if (top) top.scrollIntoView();
+    });
+  });
+  Array.prototype.forEach.call(el.querySelectorAll("[data-cat-del]"), function(b){
+    b.addEventListener("click", async function(){
+      if (!canDo("category_write")) return denyAction("category_write");
+      var slug = b.getAttribute("data-cat-del");
+      var cat = list.filter(function(c){ return String(c.slug) === slug; })[0]; if (!cat) return;
+      var n = categoryProductCount(slug);
+      if (n > 0){ toast("⚠ <b>" + esc(cat.name_en) + "</b> delete kora jabe na — <b>" + n + " ta product</b> ei category use kore. Age oi product gulo-r category bodle nao."); return; }
+      /* Live DB count — local products list load na holeo delete slip korbe na. */
+      if (sbReady()){
+        try {
+          var live = await sb.from("products").select("id").ilike("category", cat.name_en || cat.slug);
+          if (live && !live.error && live.data && live.data.length){ toast("⚠ <b>" + esc(cat.name_en) + "</b> delete kora jabe na — database-e <b>" + live.data.length + " ta product</b> ei category use kore."); return; }
+        } catch(e){}
+      }
+      if (!dbLive || !sbReady()){ toast("⚠ Categories table ekhono database-e nei — delete ekhono somvob na."); return; }
+      askConfirm("Delete category " + cat.name_en + "?", "Storefront ar Seller Center theke category ta sore jabe. Eta undo kora jabe na.", async function(){
+        var r;
+        try { r = await sb.from("categories").delete().eq("slug", slug).select("slug"); }
+        catch(err){ r = { error: err }; }
+        if (!r || r.error || !r.data || !r.data.length){ if (r && r.error) sbSaveFailed("categories", r.error); else toast("⚠ Delete hoy ni — category ta database-e ekhono ache, abar chesta korun."); return; }
+        categoriesDb = categoriesDb.filter(function(c){ return String(c.slug) !== slug; });
+        delete CATS[slug]; delete CATEGORY_LABELS[slug]; delete CATEGORY_COMMISSION[slug]; delete CATEGORY_ENABLED[slug];
+        logActivity("Deleted category " + slug + " (" + cat.name_en + ")");
+        toast("✓ Category <b>" + esc(cat.name_en) + "</b> delete hoyeche");
+        renderCurrent();
+      });
+    });
+  });
 }
 
 /* ==================== CAMPAIGNS / MEGA SALE ==================== */
