@@ -897,7 +897,7 @@ function sbParseOrderItems(raw){
       var unitPrice = (it.unitPrice != null ? it.unitPrice : (it.price != null ? it.price : null));
       var lineTotal = (it.lineTotal != null ? it.lineTotal : (unitPrice != null ? unitPrice * qty : null));
       result.pairs.push([pid, qty]);
-      result.detailed.push({ productId: pid, sku: it.sku || "", name: it.name || "", qty: qty, unitPrice: unitPrice, lineTotal: lineTotal, sellerId: it.sellerId || it.seller_id || it.shop_id || null });
+      result.detailed.push({ productId: pid, sku: it.sku || "", name: it.name || "", qty: qty, unitPrice: unitPrice, lineTotal: lineTotal, sellerId: it.sellerId || it.seller_id || it.shop_id || null, deliveryLabel: it.deliveryLabel || it.delivery_label || null });
     }
   });
   return result;
@@ -929,7 +929,7 @@ function storedItemDisplay(o, idx, pair){
   var sku = (p && p.sku) || (det && det.sku) || (key ? String(key) : "");
   var unitPrice = (det && det.unitPrice != null) ? det.unitPrice : (p ? p.price : null);
   var lineTotal = (det && det.lineTotal != null) ? det.lineTotal : (unitPrice != null ? unitPrice * qty : (p ? p.price * qty : 0));
-  return { product: p, name: name, sku: sku, qty: qty, unitPrice: unitPrice, lineTotal: lineTotal, sellerId: det ? det.sellerId : null };
+  return { product: p, name: name, sku: sku, qty: qty, unitPrice: unitPrice, lineTotal: lineTotal, sellerId: det ? det.sellerId : null, deliveryLabel: det ? det.deliveryLabel : null };
 }
 function sbDateLabel(v){
   if (!v) return "—";
@@ -1016,7 +1016,7 @@ async function sbLoadAll(){
          null when no reviews. Decision 5: Admin edit keeps these real
          fields (desc/images/shopId) for the Edit drawer. */
       var pImgs = (Array.isArray(rw.images) && rw.images.length) ? rw.images.filter(function(u){ return !!u; }).slice() : (rw.image_url ? [rw.image_url] : []);
-      return { id: pid, supabaseId: pid, sku: rw.sku || ("ANB-" + String(pid).slice(0, 8).toUpperCase()), name: rw.name || "Product", cat: anboCatNorm(rw.category), /* P1-9: normalised at load; DB value untouched. */ price: rw.price || 0, old: (rw.old_price != null ? rw.old_price : rw.price) || 0, rating: null, reviews: 0, sold: rw.sold || 0, stock: rw.stock || 0, status: rw.status || "active", rejectReason: rw.reject_reason || "", img: safeImg(rw.image_url || ""), desc: rw.description || "", packSize: (rw.pack_size != null && rw.pack_size !== "" ? Number(rw.pack_size) : null), unit: rw.unit || "", packaging: rw.packaging || "", images: pImgs, shopId: rw.shop_id || "" };
+      return { id: pid, supabaseId: pid, sku: rw.sku || ("ANB-" + String(pid).slice(0, 8).toUpperCase()), name: rw.name || "Product", cat: anboCatNorm(rw.category), /* P1-9: normalised at load; DB value untouched. */ price: rw.price || 0, old: (rw.old_price != null ? rw.old_price : rw.price) || 0, rating: null, reviews: 0, sold: rw.sold || 0, stock: rw.stock || 0, status: rw.status || "active", rejectReason: rw.reject_reason || "", img: safeImg(rw.image_url || ""), desc: rw.description || "", packSize: (rw.pack_size != null && rw.pack_size !== "" ? Number(rw.pack_size) : null), unit: rw.unit || "", packaging: rw.packaging || "", images: pImgs, shopId: rw.shop_id || "", deliveryLabel: rw.delivery_label || "" };
     });
     sellers.forEach(function(s){
       s.products = products.filter(function(p){ return PRODUCT_SELLER[p.id] === s.shop; }).length;
@@ -3078,7 +3078,7 @@ function vatReportRows(){
    baniye window.print() (Seller label button er motoi, live site e print chole). */
 function printOrderInvoice(o){
   if(!o) return;
-  var rows = (o.items||[]).map(function(it, ii){ var d = storedItemDisplay(o, ii, it); return '<tr><td>'+esc(d.name||d.sku||"Item")+'</td><td style="text-align:center">'+it[1]+'</td><td style="text-align:right">'+fmt(d.lineTotal!=null?d.lineTotal:0)+'</td></tr>'; }).join("");
+  var rows = (o.items||[]).map(function(it, ii){ var d = storedItemDisplay(o, ii, it); return '<tr><td>'+esc(d.name||d.sku||"Item")+(d.deliveryLabel?'<br><span class="note">🚚 '+esc(d.deliveryLabel)+'</span>':'')+'</td><td style="text-align:center">'+it[1]+'</td><td style="text-align:right">'+fmt(d.lineTotal!=null?d.lineTotal:0)+'</td></tr>'; }).join("");
   var track = getSubOrders(o).map(function(so){ return esc(so.id)+" ("+esc(so.shop)+") — "+esc(so.trackingId||"—"); }).join("<br>");
   var w = window.open("", "_blank", "width=720,height=900");
   if(!w){ toast("⚠ Popup block hoyeche — browser e popup allow koro"); return; }
@@ -3088,8 +3088,8 @@ function printOrderInvoice(o){
   + '<table><thead><tr><th>Item</th><th style="text-align:center">Qty</th><th style="text-align:right">Total</th></tr></thead><tbody>' + rows + '</tbody></table>'
   + '<p class="tot">Subtotal: ' + fmt(orderSubtotal(o)) + '<br>Delivery: ' + (orderDelivery(o)===0?"FREE":fmt(orderDelivery(o))) + '<br>Total: ' + fmt(orderTotal(o)) + '</p>'
   + '<p class="muted">Sellers: ' + esc(sellerShopsForOrder(o).join(", ")) + '<br>Tracking: ' + (track || "—") + '</p>'
-  + '<div class="pack"><b>Packing checklist</b><p class="muted">Pack korar somoy prottek item e tick dao.</p>' + (o.items||[]).map(function(it, ii){ var d = storedItemDisplay(o, ii, it); return '<p>☐ ' + esc(d.name||d.sku||"Item") + ' × ' + it[1] + '</p>'; }).join("") + '</div>'
-  + '<p class="muted">AnboBD · Banani, Dhaka 1213 · Hotline 09638-555555 · support@anbobd.com</p>'
+  + '<div class="pack"><b>Packing checklist</b><p class="muted">Pack korar somoy prottek item e tick dao.</p>' + (o.items||[]).map(function(it, ii){ var d = storedItemDisplay(o, ii, it); return '<p>☐ ' + esc(d.name||d.sku||"Item") + ' × ' + it[1] + (d.deliveryLabel ? ' — 🚚 ' + esc(d.deliveryLabel) : '') + '</p>'; }).join("") + '</div>'
+  + '<p class="muted">AnboBD · Banani, Dhaka 1213 · Hotline +8809611869138 · support@anbobd.com</p>'
   + '<script>window.onload=function(){ window.print(); }<\/script></body></html>');
   w.document.close();
   logActivity("Printed invoice/packing slip for " + (o.localId || o.id));
@@ -3151,7 +3151,7 @@ function openOrder(id){
     + '<div class="dispatch-box"><b style="display:block;margin-bottom:4px">Seller dispatch (master)</b><div class="kv" style="border:none;padding:4px 0"><span>Fulfilling seller</span><b>'+esc(sellerShopsForOrder(o).join(", "))+'</b></div><div class="kv" style="border:none;padding:4px 0"><span>Sent to seller?</span><b>'+(orderSentToSeller(o)?"✓ Yes — Seller Center e ache":"✕ Na — Admin confirm korlei jabe")+'</b></div><div class="kv" style="border:none;padding:4px 0"><span>Seller status</span><b>'+esc(sellerStatusDisplay)+'</b></div>' + (canDo("order_confirm") && (effStatus==="confirmed"||effStatus==="ready"||effStatus==="packed"||effStatus==="shipped"||effStatus==="delivered") && !orderSentToSeller(o) && uuidSellerGroups(o).length ? '<p class="note" style="margin:8px 0;color:var(--danger)">⚠ ' + ((!o._realSubs || !o._realSubs.length) ? 'DB te sub-order row nei — seller ekhono ei order dekhte pay ni.' : 'Sub-order row ache kintu ekhono confirm hoy ni — seller ekhono ei order dekhte pay ni.') + '</p><button class="btn sm" type="button" id="drawerSendSubs">Seller ke pathao</button>' : "") + '<p class="note" style="margin:6px 0 0">Seller customer er full address/phone dekhbe na pack korar age porjonto label print er jonno ja lage tai pabe — eta seller er kaj, delivery AnboBD rider diyei hobe.</p></div>'
     + '<h4 style="margin:20px 0 6px">Items</h4>'
     + ((!o.items || !o.items.length) ? '<p class="note">No items recorded for this order.</p>' : "")
-    + o.items.map(function(it, ii){ var d = storedItemDisplay(o, ii, it); var imgSrc = d.product ? safeImg(d.product.img) : "/assets/grocery.jpg"; var priceNote = (d.unitPrice != null ? fmt(d.unitPrice)+" × "+it[1]+" · " : "") + (d.sku ? esc(d.sku) : ""); return '<div class="alert-item"><img src="'+esc(imgSrc)+'" alt="" /><div><div class="nm">'+esc(d.name || d.sku || "Item")+'</div><div class="meta">'+priceNote+'</div></div><b class="num" style="margin-left:auto">'+fmt(d.lineTotal != null ? d.lineTotal : 0)+'</b></div>'; }).join("")
+    + o.items.map(function(it, ii){ var d = storedItemDisplay(o, ii, it); var imgSrc = d.product ? safeImg(d.product.img) : "/assets/grocery.jpg"; var priceNote = (d.unitPrice != null ? fmt(d.unitPrice)+" × "+it[1]+" · " : "") + (d.sku ? esc(d.sku) : ""); return '<div class="alert-item"><img src="'+esc(imgSrc)+'" alt="" /><div><div class="nm">'+esc(d.name || d.sku || "Item")+'</div>'+(d.deliveryLabel ? '<div class="meta">🚚 '+esc(d.deliveryLabel)+'</div>' : '')+'<div class="meta">'+priceNote+'</div></div><b class="num" style="margin-left:auto">'+fmt(d.lineTotal != null ? d.lineTotal : 0)+'</b></div>'; }).join("")
     + '<div class="kv" style="margin-top:8px"><span>Subtotal</span><b class="num">'+fmt(orderSubtotal(o))+'</b></div>'
     + (o.coupon ? '<div class="kv"><span>Coupon '+esc(o.coupon)+(o._amounts ? "" : ' — '+esc(couponCheck(o.coupon,o).reason)+(couponCheck(o.coupon,o).kind==="seller"?" · khoroch seller er":" · khoroch AnboBD er"))+'</span><b class="num" style="color:var(--ok)">'+(orderDiscount(o)?"−"+fmt(orderDiscount(o)):"৳0 — applied hoy ni")+'</b></div>' : (orderDiscount(o) ? '<div class="kv"><span>Discount</span><b class="num" style="color:var(--ok)">−'+fmt(orderDiscount(o))+'</b></div>' : '<div class="kv"><span>Coupon</span><b>None</b></div>'))
     + '<div class="kv"><span>Platform commission (sob sub-order mile)</span><b class="num">−'+fmt(orderCommission(o))+'</b></div>'
@@ -3370,6 +3370,7 @@ function openProductEdit(pid){
     + '<div class="field"><label>Stock</label><input id="peStock" type="number" min="0" value="' + p.stock + '" /></div></div>'
     + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:.8rem"><div class="field"><label>পরিমাণ (Pack size)</label><input id="pePackSize" type="number" min="0" step="any" value="' + (p.packSize != null && p.packSize !== "" ? p.packSize : "") + '" placeholder="e.g. 500" /></div><div class="field"><label>একক (Unit)</label><select id="peUnit">' + ["", "g", "kg", "ml", "L", "pcs"].map(function(u){ return '<option value="' + u + '"' + (String(p.unit || "") === u ? " selected" : "") + '>' + (u === "" ? "— একক বাছুন —" : (u === "pcs" ? "pcs (পিস)" : u)) + '</option>'; }).join("") + '</select></div><div class="field"><label>প্যাকেজিং (Packaging)</label><select id="pePack">' + ["", "Jar", "Bottle", "Packet", "Box", "Piece", "Other"].map(function(k){ return '<option value="' + k + '"' + (String(p.packaging || "") === k ? " selected" : "") + '>' + (k === "" ? "— প্যাকেজিং বাছুন —" : k) + '</option>'; }).join("") + '</select></div></div>'
     + '<div class="field"><label>Product description</label><textarea id="peDesc" rows="3" style="width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px">' + esc(p.desc || "") + '</textarea></div>'
+    + '<div class="field"><label>ডেলিভারি সময় (ঐচ্ছিক)</label><input id="peDelLabel" value="' + esc(p.deliveryLabel || "") + '" placeholder="e.g. ডেলিভারি 2–3 দিন — খালি রাখলে স্বাভাবিক ডেলিভারি দেখাবে" /></div>'
     + '<div class="field"><label>Product images (prothom ta primary)</label><input id="peImages" type="file" accept="image/jpeg,image/png,image/webp" multiple /><div class="hint">Sorbochcho 5 ta chhobi, prottekta sorbochcho 2MB. Notun chhobi na dile ager chhobi-i thakbe.</div><div id="peImgGrid" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div></div>'
     + '<p class="err" id="peErr" style="color:#dc2626;font-size:.88rem"></p>'
     + '<div style="display:flex;gap:.6rem;justify-content:flex-end"><button class="btn ghost" id="peCancel" type="button">Cancel</button><button class="btn" id="peSave" type="button">Save changes</button></div>'
@@ -3382,7 +3383,7 @@ function openProductEdit(pid){
      Inputs are disabled here (UI); the save-time check is the real
      enforcement (below). */
   if (!canDo("product_price")){
-    ["pePrice", "peOld", "peImages", "peName", "peCat", "pePackSize", "peUnit", "pePack", "peDesc"].forEach(function(id){ var el2 = document.getElementById(id); if (el2) el2.disabled = true; });
+    ["pePrice", "peOld", "peImages", "peName", "peCat", "pePackSize", "peUnit", "pePack", "peDesc", "peDelLabel"].forEach(function(id){ var el2 = document.getElementById(id); if (el2) el2.disabled = true; });
   }
   var imgItems = (p.images || []).map(function(u){ return { kind: "url", url: u }; });
   function renderPeImgs(){
@@ -3420,6 +3421,7 @@ function openProductEdit(pid){
     var oldP = +document.getElementById("peOld").value || null;
     var stock = +document.getElementById("peStock").value;
     var desc = document.getElementById("peDesc").value.trim();
+    var peDelLabelVal = document.getElementById("peDelLabel").value.trim();
     var pePackSizeVal = document.getElementById("pePackSize").value.trim();
     var pePackUnitVal = document.getElementById("peUnit").value;
     var pePackVal = document.getElementById("pePack").value;
@@ -3436,7 +3438,8 @@ function openProductEdit(pid){
     var imgsChanged = imgItems.some(function(it){ return it.kind !== "url"; }) || imgItems.map(function(it){ return it.url || ""; }).join("\n") !== (p.images || []).join("\n");
     var packChanged = (pePackSizeVal === "" ? null : +pePackSizeVal) !== (p.packSize != null && p.packSize !== "" ? +p.packSize : null) || pePackUnitVal !== (p.unit || "") || pePackVal !== (p.packaging || "");
     var catChanged = cat !== p.cat && CATS[p.cat] !== undefined;
-    if (!canDo("product_price") && (price !== p.price || oldP !== (p.old || null) || imgsChanged || name !== p.name || catChanged || desc !== (p.desc || "") || packChanged)){ errEl.textContent = "🔒 Tomar role (" + currentUserRole + ") e product record bodlano jabe na — naam, category, description, পরিমাণ, price ba chhobi sudhu Super Admin / Manager bodlate pare; tomar sudhu stock bodlano jabe"; denyAction("product_price"); return; }
+    var delChanged = peDelLabelVal !== (p.deliveryLabel || "");
+    if (!canDo("product_price") && (price !== p.price || oldP !== (p.old || null) || imgsChanged || name !== p.name || catChanged || desc !== (p.desc || "") || packChanged || delChanged)){ errEl.textContent = "🔒 Tomar role (" + currentUserRole + ") e product record bodlano jabe na — naam, category, description, পরিমাণ, price ba chhobi sudhu Super Admin / Manager bodlate pare; tomar sudhu stock bodlano jabe"; denyAction("product_price"); return; }
     var saveBtn = document.getElementById("peSave"); saveBtn.disabled = true; saveBtn.textContent = "Saving…";
     var finalImages = [];
     try{
@@ -3449,8 +3452,19 @@ function openProductEdit(pid){
       errEl.textContent = "Image upload hoy ni: " + (upErr && upErr.message ? upErr.message : "abar chesta korun.");
       return;
     }
-    var patch = { name: name, category: cat, price: price, old_price: oldP, stock: stock, description: desc, images: finalImages, image_url: finalImages.length ? finalImages[0] : null, pack_size: pePackSizeVal === "" ? null : +pePackSizeVal, unit: pePackUnitVal, packaging: pePackVal };
+    var patch = { name: name, category: cat, price: price, old_price: oldP, stock: stock, description: desc, images: finalImages, image_url: finalImages.length ? finalImages[0] : null, pack_size: pePackSizeVal === "" ? null : +pePackSizeVal, unit: pePackUnitVal, packaging: pePackVal, delivery_label: peDelLabelVal || null };
     var r = await sbUpdate("products", "id", p.supabaseId || p.id, patch);
+    /* Dropshipping label (2026-11-29): Admin has no stripped-save pattern
+       (unlike the Seller Center) — if delivery_label is not live yet the
+       42703 retry below saves everything else instead of failing the edit.
+       (sbUpdate already toasted the first error; the note toast clarifies.) */
+    var delLabelSaved = true;
+    if (r && r.error && r.error.code === "42703"){
+      var patchNoDel = {}; for (var _k in patch) if (_k !== "delivery_label") patchNoDel[_k] = patch[_k];
+      r = await sbUpdate("products", "id", p.supabaseId || p.id, patchNoDel);
+      delLabelSaved = false;
+      if (r && !r.error) toast("⚠ ডেলিভারি সময় save হয় নি — delivery_label column এখনো database e নেই; baki sob save হয়েছে।");
+    }
     saveBtn.disabled = false; saveBtn.textContent = "Save changes";
     /* P1-8 residual (2026-11-26): verified write — 0-row guard; on
        .error sbUpdate already showed the reason via sbSaveFailed. */
@@ -3462,10 +3476,11 @@ function openProductEdit(pid){
     if ((p.old || null) !== oldP) diffs.push("old price: ৳" + (p.old || 0) + " → ৳" + (oldP || 0));
     if (p.stock !== stock) diffs.push("stock: " + p.stock + " → " + stock);
     if ((p.desc || "") !== desc) diffs.push("description updated");
+    if (delLabelSaved && (p.deliveryLabel || "") !== peDelLabelVal) diffs.push("delivery label: " + (p.deliveryLabel || "—") + " → " + (peDelLabelVal || "—"));
     if (JSON.stringify(p.images || []) !== JSON.stringify(finalImages)) diffs.push("images updated (" + finalImages.length + " ta)");
     var newPack = { packSize: pePackSizeVal === "" ? null : +pePackSizeVal, unit: pePackUnitVal, packaging: pePackVal };
     if ((packLabel(p) || "") !== (packLabel(newPack) || "")) diffs.push("পরিমাণ: " + (packLabel(p) || "—") + " → " + (packLabel(newPack) || "—"));
-    p.name = name; p.cat = cat; p.price = price; p.old = oldP || price; p.stock = stock; p.desc = desc; p.images = finalImages; p.img = finalImages.length ? finalImages[0] : ""; p.packSize = newPack.packSize; p.unit = newPack.unit; p.packaging = newPack.packaging;
+    p.name = name; p.cat = cat; p.price = price; p.old = oldP || price; p.stock = stock; p.desc = desc; p.images = finalImages; p.img = finalImages.length ? finalImages[0] : ""; p.packSize = newPack.packSize; p.unit = newPack.unit; p.packaging = newPack.packaging; if (delLabelSaved) p.deliveryLabel = peDelLabelVal;
     logActivity("Edited product " + name + " (" + (PRODUCT_SELLER[p.id] || "own") + ") — " + (diffs.length ? diffs.join("; ") : "no field changed"));
     closePe();
     toast("✓ Product update hoyeche — <b>" + esc(name) + "</b> (edit ta activity log e ache)");
