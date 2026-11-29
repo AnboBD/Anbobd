@@ -347,7 +347,7 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding:34px 0 110px;col
     <div>
       <a class="logo" href="/" style="font-size:1.5rem"><span class="an">An</span><span class="bo">bo</span><span class="bd">BD</span></a>
       <p data-i18n="footTag">বাংলাদেশের 3D স্টাইল অনলাইন মার্কেটপ্লেস — সব ধরনের পণ্য, সেরা দামে, আপনার দরজায়।</p>
-      <p data-i18n="footAddr">📍 বনানী, ঢাকা 1213, বাংলাদেশ<br>📞 হটলাইন: <b style="display:inline;color:var(--ink)">09638-555555</b> (সকাল 9টা – রাত 11টা)<br>✉️ support@anbobd.com</p>
+      <p data-i18n="footAddr">📍 বনানী, ঢাকা 1213, বাংলাদেশ<br>📞 হটলাইন: <b style="display:inline;color:var(--ink)">+8809611869138</b> (সকাল 9টা – রাত 11টা)<br>✉️ support@anbobd.com</p>
       <div class="payrow"><span data-i18n="payBkash">bKash (ম্যানুয়াল)</span><span data-i18n="payNagad">Nagad (ম্যানুয়াল)</span><span data-i18n="payRocket">Rocket (ম্যানুয়াল)</span><span>COD</span></div>
       <div class="socialrow"><a href="https://www.facebook.com/anbobdofficial" target="_blank" rel="noopener">Facebook</a><a href="https://www.youtube.com/channel/UCTye1ql6_6xRAYbptsYbPOQ" target="_blank" rel="noopener">YouTube</a></div>
     </div>
@@ -437,6 +437,9 @@ function soldFmt(n){ return n>=1000 ? (n/1000).toFixed(1).replace(".0","")+"k" :
 function stars(r){ var f=Math.round(r), s=""; for(var i=0;i<5;i++) s += i<f?"★":"☆"; return s; }
 function etaDate(days){ var d=new Date(); d.setDate(d.getDate()+days); try{ return d.toLocaleDateString(PD_LANG==="en"?"en-US":"bn-BD",{weekday:"long", day:"numeric", month:"long"}); }catch(e){ return d.toDateString(); } }
 function etaText(zone){ return zone==="dhaka" ? pdT("etaDhaka", {d:etaDate(1)}) : pdT("etaOutside", {d1:etaDate(2), d2:etaDate(3)}); }
+/* Dropshipping delivery label (2026-11-29, step 1): seller-entered free text,
+   shown as-is, never translated. NULL = the default promise. */
+function pdDeliveryLabel(p){ if(!p) return null; var s = (p.deliveryLabel!=null ? p.deliveryLabel : p.delivery_label); if(s==null) return null; s = String(s).trim(); return s ? s : null; }
 function stockLine(p){
   if(p.stockQty<=0) return '<span class="lowstock">'+pdT("stockOut")+'</span>';
   if(p.stockQty<=5) return '<span class="lowstock">'+pdT("stockLow", {n:p.stockQty})+'</span>';
@@ -487,7 +490,7 @@ revTitle:"⭐ কাস্টমার রিভিউ", qaTitle:"❓ প্র�
 fbtTitle:"🛍️ Frequently Bought Together — একসাথে কিনলেই সাশ্রয়",
 relTitle:"🛍️ সম্পর্কিত পণ্য",
 footTag:"বাংলাদেশের 3D স্টাইল অনলাইন মার্কেটপ্লেস — সব ধরনের পণ্য, সেরা দামে, আপনার দরজায়।",
-footAddr:"📍 বনানী, ঢাকা 1213, বাংলাদেশ<br>📞 হটলাইন: <b style=\"display:inline;color:var(--ink)\">09638-555555</b> (সকাল 9টা – রাত 11টা)<br>✉️ support@anbobd.com",
+footAddr:"📍 বনানী, ঢাকা 1213, বাংলাদেশ<br>📞 হটলাইন: <b style=\"display:inline;color:var(--ink)\">+8809611869138</b> (সকাল 9টা – রাত 11টা)<br>✉️ support@anbobd.com",
 footShop:"কেনাকাটা", footFlash:"ফ্ল্যাশ সেল", footAll:"সব পণ্য", footCats:"ক্যাটাগরি", footFaq:"সাধারণ জিজ্ঞাসা", footTrack:"অর্ডার ট্র্যাক করুন",
 footCare:"কাস্টমার কেয়ার", footHelp:"সাহায্য কেন্দ্র (Help Center)", footReturn:"রিটার্ন ও রিফান্ড পলিসি", footDel:"ডেলিভারি তথ্য", footWarr:"ওয়ারেন্টি পলিসি", footPriv:"প্রাইভেসি পলিসি", footContact:"যোগাযোগ করুন",
 footAbout:"আমাদের সম্পর্কে", footSeller:"বিক্রেতা হোন", footTerms:"শর্তাবলী", footCareer:"ক্যারিয়ার",
@@ -495,6 +498,7 @@ footCopy:"© 2026 AnboBD — ঢাকা, বাংলাদেশ। সকল
 navHome:"হোম", navCats:"ক্যাটাগরি", navFlash:"ফ্ল্যাশ সেল", navWish:"উইশলিস্ট", navCart:"কার্ট", navAccount:"অ্যাকাউন্ট",
 etaDhaka:"ঢাকায় পাবেন: {d} (আগামীকাল)", etaOutside:"পাবেন: {d1} – {d2} এর মধ্যে",
 etaModal:"🚚 আজ অর্ডার করলে — {t} • ঢাকার বাইরে {d} এর মধ্যে",
+etaLabel:"🚚 ডেলিভারি: {label}",
 offLbl:"−{n}% ছাড়", sold:"বিক্রি {n}",
 revCount:"{n}টি রিভিউ", noReview:"এখনো কোনো রিভিউ নেই • 0 রিভিউ",
 revNone:"এখনো কোনো রিভিউ নেই — এই পণ্যের জন্য এখনো কোনো আসল রিভিউ জমা হয়নি। (0 রিভিউ)",
@@ -554,7 +558,7 @@ revTitle:"⭐ Customer reviews", qaTitle:"❓ Questions & answers", descTitle:"�
 fbtTitle:"🛍️ Frequently Bought Together — save when you buy together",
 relTitle:"🛍️ Related products",
 footTag:"Bangladesh's 3D-style online marketplace — every kind of product, at the best price, at your door.",
-footAddr:"📍 Banani, Dhaka 1213, Bangladesh<br>📞 Hotline: <b style=\"display:inline;color:var(--ink)\">09638-555555</b> (9 AM – 11 PM)<br>✉️ support@anbobd.com",
+footAddr:"📍 Banani, Dhaka 1213, Bangladesh<br>📞 Hotline: <b style=\"display:inline;color:var(--ink)\">+8809611869138</b> (9 AM – 11 PM)<br>✉️ support@anbobd.com",
 footShop:"Shopping", footFlash:"Flash Sale", footAll:"All products", footCats:"Categories", footFaq:"FAQ", footTrack:"Track your order",
 footCare:"Customer Care", footHelp:"Help Center", footReturn:"Return & Refund Policy", footDel:"Delivery info", footWarr:"Warranty Policy", footPriv:"Privacy Policy", footContact:"Contact us",
 footAbout:"About us", footSeller:"Become a seller", footTerms:"Terms", footCareer:"Careers",
@@ -562,6 +566,7 @@ footCopy:"© 2026 AnboBD — Dhaka, Bangladesh. All prices in Bangladeshi Taka (
 navHome:"Home", navCats:"Categories", navFlash:"Flash Sale", navWish:"Wishlist", navCart:"Cart", navAccount:"Account",
 etaDhaka:"Delivery in Dhaka: {d} (tomorrow)", etaOutside:"Delivery: between {d1} and {d2}",
 etaModal:"🚚 Order today — {t} • outside Dhaka within {d}",
+etaLabel:"🚚 Delivery: {label}",
 offLbl:"−{n}% off", sold:"Sold {n}",
 revCount:"{n} review{s}", noReview:"No reviews yet • 0 reviews",
 revNone:"No reviews yet — no real reviews have been submitted for this product. (0 reviews)",
@@ -737,6 +742,7 @@ function mapProductRow(r){
        thakle null → ajker motoi acharon. */
     variants:(Array.isArray(r.variants) ? r.variants : null),
     saleStart:(r.sale_start || r.saleStart || null), saleEnd:(r.sale_end || r.saleEnd || null),
+    deliveryLabel:(r.delivery_label!=null && String(r.delivery_label).trim()!=="" ? String(r.delivery_label) : (r.deliveryLabel||null)),
     createdAt:typeof r.created_at==="number"?r.created_at:(typeof r.created_at==="string"&&r.created_at?Date.parse(r.created_at)||0:0) };
 }
 
@@ -867,7 +873,8 @@ function renderProduct(){
   if(packLabel(p)) meta.push("<span>📦 " + escHtml(packLabel(p)) + "</span>");
   document.getElementById("pdMeta").innerHTML = meta.join("");
   document.getElementById("pdStock").innerHTML = stockLine(p);
-  document.getElementById("pdEta").textContent = pdT("etaModal", {t:etaText("dhaka"), d:etaDate(3)});
+  var _pdDl = pdDeliveryLabel(p);
+  document.getElementById("pdEta").textContent = _pdDl ? pdT("etaLabel", {label:_pdDl}) : pdT("etaModal", {t:etaText("dhaka"), d:etaDate(3)});
   document.getElementById("pdPack").textContent = packLabel(p) ? pdT("packLbl") + packLabel(p) : "";
   document.getElementById("pdPack").style.display = packLabel(p) ? "" : "none";
   document.getElementById("pdStockNote").textContent = p.stockQty>0 ? pdT("stockNoteHas", {n:p.stockQty}) : pdT("stockNoteNone");
