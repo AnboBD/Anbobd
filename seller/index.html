@@ -560,7 +560,7 @@
         </div>
         <p style="font-size:.85rem;color:var(--muted);margin:.2rem 0 .9rem">Admin আপনার দোকান অনুমোদনের আগে NID যাচাই করবে — ট্রেড লাইসেন্স থাকলে সেটাও যাচাই করা হবে, না থাকলেও অনুমোদন হবে। ভুল তথ্য দিলে আবেদন বাতিল হবে।</p>
 
-        <label class="consent"><input type="checkbox" id="regTerms" /> <span>আমি AnboBD এর <a href="/pages/terms.html" target="_blank" rel="noopener">শর্তাবলী</a> পড়েছি ও মানতে রাজি (আবশ্যক)</span></label>
+        <label class="consent"><input type="checkbox" id="regTerms" /> <span>আমি AnboBD এর <a href="/pages/terms" target="_blank" rel="noopener">শর্তাবলী</a> পড়েছি ও মানতে রাজি (আবশ্যক)</span></label>
 
         <p class="err" id="regErr"></p>
         <button class="btn" id="regSubmitBtn" type="submit" style="width:100%">Admin অনুমোদনের জন্য আবেদন জমা দিন</button>
@@ -568,8 +568,8 @@
         <button class="btn ghost" id="googleRegBtn" type="button" style="width:100%;margin-top:12px">🔵 Google দিয়ে লগইন</button>
       </form>
       <div class="auth-foot">
-        <a href="/" target="_blank" rel="noopener">স্টোরফ্রন্ট</a> · <a href="/pages/contact.html" target="_blank" rel="noopener">সহায়তা</a> · <a href="/pages/terms.html" target="_blank" rel="noopener">শর্তাবলী</a>
-      </div>
+        <a href="/" target="_blank" rel="noopener">স্টোরফ্রন্ট</a> · <a href="/pages/help" target="_blank" rel="noopener">সাহায্য কেন্দ্র</a> · <a href="/pages/return-refund" target="_blank" rel="noopener">রিটার্ন ও রিফান্ড</a> · <a href="/pages/delivery" target="_blank" rel="noopener">ডেলিভারি তথ্য</a> · <a href="/pages/warranty" target="_blank" rel="noopener">ওয়ারেন্টি</a> · <a href="/pages/privacy" target="_blank" rel="noopener">প্রাইভেসি পলিসি</a> · <a href="/pages/contact" target="_blank" rel="noopener">যোগাযোগ</a> · <a href="/pages/about" target="_blank" rel="noopener">আমাদের সম্পর্কে</a> · <a href="/pages/terms" target="_blank" rel="noopener">শর্তাবলী</a> · <a href="/pages/career" target="_blank" rel="noopener">ক্যারিয়ার</a>
+      </div> <!-- SEO-M7 (2026-11-29): storefront-er info-link set (clean URLs) -->
     </div>
   </section>
 
@@ -1402,10 +1402,10 @@
      korle history bodle jeto). _earning thakle setai; na thakle stored
      subtotal − stored commission; na thakle stored subtotal − stored
      rate; kichui na thakle null — display te "—", jog/bioger somoy 0. */
-  function orderEarning(o){ if (o && typeof o._earning === "number") return o._earning; if (o && typeof o._total === "number" && typeof o._commission === "number") return Math.round(o._total - o._commission); if (o && typeof o._total === "number" && typeof o.commissionRate === "number") return Math.round(o._total - o._total*o.commissionRate/100); return null; }
+  function orderEarning(o){ if (o && typeof o._earning === "number") return o._earning; if (o && o._earning == null && typeof o._total === "number") { var cm = anboCanonicalShopMath(o); o._shopDisc = cm.shopDisc; o._commission = cm.commission; o._earning = cm.earning; return cm.earning; } if (o && typeof o._total === "number" && typeof o._commission === "number") return Math.round(o._total - (o._shopDisc || 0) - o._commission); if (o && typeof o._total === "number" && typeof o.commissionRate === "number") return Math.round(o._total - o._total*o.commissionRate/100); return null; }
   function fmtEarn(o){ var e = orderEarning(o); return e == null ? "—" : fmt(e); }
-  function fmtEarnComm(o){ var e = orderEarning(o); if (e == null) return "—"; var t = (o && typeof o._total === "number") ? o._total : orderTotal(o); return fmt(t - e); }
-  function orderCommPctLbl(o){ /* Commission label fix (2026-11-26): show the rate of the AMOUNT displayed, not the stored shop rate — derive it from the actual commission (subtotal − earning) over the subtotal, so the label can never disagree with the amount. Falls back to the stored rate / "category rate" when there is no subtotal. P2-23: earning na thakle (null) 100% dekhabe na — stored rate e fero. */ var t=orderTotal(o); if(t>0) { var e=orderEarning(o); if(e==null) return (typeof o.commissionRate==="number"?o.commissionRate+"%":"category rate"); return Math.round((t-e)/t*100)+"%"; } return (typeof o.commissionRate==="number"?o.commissionRate+"%":"category rate"); }
+  function fmtEarnComm(o){ var e = orderEarning(o); if (e == null) return "—"; var c = orderCommission(o); if (c != null) return fmt(c); var t = (o && typeof o._total === "number") ? o._total : orderTotal(o); return fmt(t - e); }
+  function orderCommPctLbl(o){ /* Commission label fix (2026-11-26): show the rate of the AMOUNT displayed, not the stored shop rate — derive it from the actual commission (subtotal − earning) over the subtotal, so the label can never disagree with the amount. Falls back to the stored rate / "category rate" when there is no subtotal. P2-23: earning na thakle (null) 100% dekhabe na — stored rate e fero. MON-H6 (2026-11-29): commission thakle seta / (subtotal − shopDisc) — shop coupon-er discount rate-e dhukbe na. */ var t=orderTotal(o); if(t>0) { var e=orderEarning(o); if(e==null) return (typeof o.commissionRate==="number"?o.commissionRate+"%":"category rate"); var cc=orderCommission(o); if(cc!=null){ var base=Math.max(0, t - (o._shopDisc||0)); return base>0 ? Math.round(cc/base*100)+"%" : "0%"; } return Math.round((t-e)/t*100)+"%"; } return (typeof o.commissionRate==="number"?o.commissionRate+"%":"category rate"); }
   /* Wallet settlement — single source of truth, derived from the
      seller's OWN orders/payouts/returns (Admin derives it the same
      way). Delivered earning sits in pendingClearance for the payout hold
@@ -1442,6 +1442,11 @@
     (s.payouts || []).forEach(function(p){ var pst = String(p.status || "").toLowerCase(); if (pst === "rejected" || pst === "cancelled" || pst === "failed") return; bal -= Number(p.amount || 0); });
     s.balance = Math.max(0, bal);
     s.pendingClearance = Math.max(0, pend);
+    /* CALC-L1 (2026-11-29): already-paid-out total — Pending clearance
+       line-e "of which ৳X already paid out" dekhate lage. */
+    var paidOut = 0;
+    (s.payouts || []).forEach(function(p){ if (String(p.status || "").toLowerCase() === "paid") paidOut += Number(p.amount || 0); });
+    s.payoutPaidTotal = paidOut;
   }
   function orderItemsText(o){ return (o.items||[]).map(function(it){ var p=prodById(it.pid || it.product_id || it.productId); return p ? (p.name+" × "+(it.qty||1)) : (it.name ? (it.name+" × "+(it.qty||1)) : ""); }).filter(Boolean).join(", "); }
   function initials(name){ return String(name||"S").trim().split(/\s+/).map(function(w){return w[0];}).slice(0,2).join("").toUpperCase(); }
@@ -1623,6 +1628,80 @@ function anboImageFileError(f){
      method na janay sob order ei "Prepaid — Admin verified" dekhato.
      Master na pele (fetch fail) page vangbe na: subtotal theke
      total/earning hisab hobe, customer/items khali thakbe. */
+  /* MON-H6 / MON-H1 (2026-11-29) — CANONICAL shop-order math. Stored
+     snapshot (seller_earning / commission_amount) thakle setai jite; ei
+     branch sudhu legacy row-te chole (stored snapshot nei):
+     per shop group, per line (price×qty, category slug, mega flag):
+     shopSubtotal = Σ price×qty. shopDisc: order coupon ei shop-er SHOP
+     coupon hole eligible = Σ non-Mega lines; discount = coupon value on
+     eligible (percent → round(eligible×pct/100) capped at cap; flat →
+     min(flat, eligible)); pro-rata across non-Mega lines. PLATFORM coupon
+     ba kono coupon na thakle shopDisc = 0 (platform bears it). Per line:
+     netLine = lineSubtotal − allocatedDisc; rate = SELLER_CAT_RATES[slug]
+     (DB) → COMMISSION map → 10; commission_line = round(netLine×rate/100).
+     commission = Σ; earning = (shopSubtotal − shopDisc) − commission.
+     VERIFICATION TARGET: #ANBO426233 (platform ANBO10 −150 on 1,500) →
+     shopDisc 0, commission 120, earning 1,380. */
+  function anboLineIsMega(it, products){
+    if (it && (it.mega === true || it.megaDeal === true || it.mega_deal === true)) return true;
+    var pid = it ? (it.pid || it.product_id || it.productId || it.id) : null;
+    if (pid && products) { for (var i=0;i<products.length;i++){ if (String(products[i].id)===String(pid) && products[i].megaDeal) return true; } }
+    if (pid) { var subs = ownSubs(); for (var j=0;j<subs.length;j++){ if (String(subs[j].pid)===String(pid) && subs[j].status==="Approved") return true; } }
+    return false;
+  }
+  function anboLineCategory(it, products){
+    var c = (it && (it.category || it.cat)) || "";
+    if (!c && products) { var pid = it ? (it.pid || it.product_id || it.productId || it.id) : null; if (pid) for (var i=0;i<products.length;i++){ if (String(products[i].id)===String(pid)) { c = products[i].cat || products[i].category || ""; break; } } }
+    return c;
+  }
+  function anboLinePrice(it, products){
+    var p = (it && it.price != null) ? Number(it.price) : (it && it.unitPrice != null ? Number(it.unitPrice) : NaN);
+    if (isNaN(p) && products) { var pid = it ? (it.pid || it.product_id || it.productId || it.id) : null; if (pid) for (var i=0;i<products.length;i++){ if (String(products[i].id)===String(pid)) { p = Number(products[i].price || 0); break; } } }
+    return isNaN(p) ? 0 : p;
+  }
+  function anboCanonicalShopMath(o){
+    var products = ownProducts();
+    var lines = (o.items || []).map(function(it){
+      var price = anboLinePrice(it, products);
+      var qty = Number((it && (it.qty || it.quantity)) || 1);
+      return { sub: price * qty, mega: anboLineIsMega(it, products), cat: anboLineCategory(it, products) };
+    });
+    var shopSubtotal = lines.reduce(function(a,l){ return a + l.sub; }, 0);
+    /* Shop coupon? Order-er promo code ei shop-er nijer coupon list-e
+       thakte hobe — platform code (e.g. ANBO10) kokhono seller theke
+       katbe na. ownCoupons() orders-er pore load hoy, tai ei hisab
+       render-time e (orderEarning/orderCommission diye) chole, map-time e noy. */
+    var shopDisc = 0, coupon = null;
+    var code = String((o && (o.couponCode || o.coupon || "")) || "").trim().toUpperCase();
+    if (code) { var cs = ownCoupons(); for (var ci=0; ci<cs.length; ci++) if (String(cs[ci].code || "").toUpperCase() === code) { coupon = cs[ci]; break; } }
+    var storedDisc = (o && typeof o._storedDiscount === "number") ? o._storedDiscount : 0;
+    if (coupon) {
+      var eligible = lines.filter(function(l){ return !l.mega; }).reduce(function(a,l){ return a + l.sub; }, 0);
+      var want = 0;
+      if (storedDisc > 0) want = storedDisc;
+      else if (coupon.type === "Flat") want = Math.min(Number(coupon.value || 0), eligible);
+      else want = Math.min(Math.round(eligible * Number(coupon.value || 0) / 100), Number(coupon.cap || 0) > 0 ? Number(coupon.cap) : Infinity);
+      /* Meta discount (single-shop order-i) checkout-time amount; kokhono
+         eligible non-Mega base-er beshi noy. */
+      if (storedDisc <= 0 && o && typeof o._metaDiscount === "number" && o._metaDiscount > 0) want = Math.min(o._metaDiscount, eligible);
+      shopDisc = Math.max(0, Math.min(want, eligible));
+    } else if (storedDisc > 0) { shopDisc = Math.min(storedDisc, shopSubtotal); }
+    var commission = 0;
+    var eligTot = lines.filter(function(l){ return !l.mega; }).reduce(function(a,l){ return a + l.sub; }, 0);
+    lines.forEach(function(l){
+      var alloc = 0;
+      if (shopDisc > 0 && !l.mega && eligTot > 0) alloc = shopDisc * l.sub / eligTot;
+      var netLine = Math.max(0, l.sub - alloc);
+      commission += Math.round(netLine * adminCatRate(l.cat) / 100);
+    });
+    return { shopSubtotal: shopSubtotal, shopDisc: Math.round(shopDisc), commission: commission, earning: Math.max(0, Math.round(shopSubtotal - shopDisc) - commission) };
+  }
+  function orderCommission(o){
+    if (o && typeof o._commission === "number") return o._commission;
+    if (o && typeof o._total === "number" && o._earning != null) return Math.max(0, Math.round(o._total - (o._shopDisc || 0) - o._earning));
+    if (!o || typeof o._total !== "number") return null;
+    return anboCanonicalShopMath(o).commission;
+  }
   function mapSubOrderRow(r, master, products){
     var m = master || {};
     var rawItems = Array.isArray(m.items) ? m.items : (Array.isArray(r.items) ? r.items : []);
@@ -1655,9 +1734,18 @@ function anboImageFileError(f){
       }
       effRate = adminCatRate(cat);
     }
-    var storedEarn = Number(r.seller_earning);
+    var storedEarn = (r.seller_earning != null && !isNaN(Number(r.seller_earning))) ? Number(r.seller_earning) : null;
     var storedComm = (r.commission_amount != null && !isNaN(Number(r.commission_amount))) ? Number(r.commission_amount) : null; /* P2-23: stored commission snapshot — orderEarning subtotal − commission hisab korte pare, ajker price na. */
-    var earning = storedEarn > 0 ? storedEarn : Math.max(0, subtotal - Math.round(subtotal * effRate / 100));
+    /* MON-H1 (2026-11-29): stored snapshot wins — 0-earning row-o stored.
+       Na thakle earning null — orderEarning() render-time e canonical
+       formula (per-line/per-category, shop coupon sudhu seller-er) diye
+       hisab korbe; map-time e coupon list ekhono load hoy ni. Stored
+       discount: sub_orders.discount column ekhono DB-te nei (SQL pore
+       asbe) — fetch select("*") bole column elei r.discount number hobe,
+       na ele 0 (explicit-column list noy, tai query vangbe na). */
+    var storedDisc = (typeof r.discount === "number" ? r.discount : 0);
+    var earning = storedEarn;
+    var couponCode = (m.promo_code || m.coupon || r.promo_code || "");
     var payMethod = m.payment_method || r.payment_method || "";
     var payStatus = String(m.payment_status || r.payment_status || "").toLowerCase();
     var payVis;
@@ -1666,7 +1754,7 @@ function anboImageFileError(f){
     else payVis = r.pay_visibility || "";
     var masterCancelled = String(m.status || "").toLowerCase().indexOf("cancel") > -1;
     var status = masterCancelled ? "Cancelled" : subOrderStatusLabel(r.status);
-    return { id: String(r.master_order_id || r.order_id || r.id), subId: String(r.id), shop_id: r.shop_id, localId: localId, date: r.created_at ? fmtDate(r.created_at) : (r.date || ""), time: r.time || "", customer: m.customer_name || r.customer_name || r.customer || "", phone: m.customer_phone || r.customer_phone || r.phone || "", district: m.district || r.district || "", shipAddress: m.address || m.ship_address || r.ship_address || r.address || "", items: items, status: status, masterStatus: m.status || "", commissionRate: effRate, trackingId: r.tracking_id || m.tracking_id || "", courier: r.courier || "", codCollect: r.cod_collect || null, payVisibility: payVis, payment: payMethod, paymentStatus: m.payment_status || "", _total: subtotal, _earning: earning, _commission: storedComm, deliveryFee: deliveryFee, discount: discountAmt, deliveredAt: r.delivered_at || null, settled: false, createdAt: r.created_at || m.created_at || null, txnId: m.transaction_id || r.transaction_id || "" };
+    return { id: String(r.master_order_id || r.order_id || r.id), subId: String(r.id), shop_id: r.shop_id, localId: localId, date: r.created_at ? fmtDate(r.created_at) : (r.date || ""), time: r.time || "", customer: m.customer_name || r.customer_name || r.customer || "", phone: m.customer_phone || r.customer_phone || r.phone || "", district: m.district || r.district || "", shipAddress: m.address || m.ship_address || r.ship_address || r.address || "", items: items, status: status, masterStatus: m.status || "", commissionRate: effRate, trackingId: r.tracking_id || m.tracking_id || "", courier: r.courier || "", codCollect: r.cod_collect || null, payVisibility: payVis, payment: payMethod, paymentStatus: m.payment_status || "", _total: subtotal, _earning: earning, _commission: storedComm, _storedDiscount: storedDisc, _metaDiscount: (!multiShop ? discountAmt : 0), _shopDisc: null, couponCode: String(couponCode || ""), deliveryFee: deliveryFee, discount: discountAmt, deliveredAt: r.delivered_at || null, settled: false, createdAt: r.created_at || m.created_at || null, txnId: m.transaction_id || r.transaction_id || "" };
   }
   function mapMegaRow(r){
     return { id: r.id, shop_id: r.shop_id, sellerId: r.shop_id, pid: r.product_id || r.pid, camp: r.campaign || r.camp || "Mega Sale", campPrice: Number(r.campaign_price || r.camp_price || 0), alloc: Number(r.allocated_stock || r.alloc || 0), status: (String(r.status || "pending").toLowerCase() === "approved" ? "Approved" : (String(r.status || "").toLowerCase() === "rejected" ? "Rejected" : (String(r.status || "").toLowerCase() === "withdrawn" ? "Withdrawn" : "Pending Approval"))), adminNote: r.admin_note || "Admin er review er opekkhay ache.", prevPrice: r.prev_price ?? null, prevOldPrice: r.prev_old_price ?? null, prevSaleStart: r.prev_sale_start || null, prevSaleEnd: r.prev_sale_end || null };
@@ -2157,7 +2245,7 @@ async function tryLoginInner(){
       for (var i=0;i<facs.length;i++){ var u = await supabase.auth.mfa.unenroll({ factorId: facs[i].id }); if (u.error) throw u.error; }
       sellerRefreshMfaStatus();
       toast("✓ 2FA remove hoyeche");
-    }catch(e){ toast("⚠ 2FA remove hoy ni — " + esc(e.message || "আবার চেষ্টা করুন")); }
+    }catch(e){ toast("⚠ 2FA remove hoy ni — " + (e.message || "আবার চেষ্টা করুন")); }
   }
   /* Login-time 2FA step-up: resolves true when no factor exists, or when
      the user verifies a code from their authenticator app. */
@@ -2420,6 +2508,22 @@ async function tryLoginInner(){
   $("pendLogoutBtn").addEventListener("click", doLogout);
   $("logoutBtn").addEventListener("click", doLogout);
 
+  /* COMP-M5 (2026-11-29): Shop Settings e override-er effective fee dekhao —
+     customer single-shop checkout e etai dekhbe (storefront
+     anboShopDeliveryOverride: shop delivery_fee null na hole base fee setai;
+     free_delivery_threshold null na hole threshold setai; multi-shop order e
+     platform default). */
+  function deliveryEffectiveNote(s){
+    if (!s) return "";
+    if (!s.hasDeliveryCols) return "Delivery settings ekhono database e chalu hoy ni (shops.delivery_fee / shops.free_delivery_threshold column nei) — save korle kaj korbe na.";
+    var parts = [];
+    if (s.deliveryFee != null) parts.push("Effective delivery fee: " + fmt(s.deliveryFee) + " — apnar shop-er single-shop order e customer checkout e ei fee-i dekhbe (platform default Dhaka ৳60 / baire ৳120 er bodle)");
+    else parts.push("Delivery fee: platform default cholbe — customer checkout e Dhaka ৳60 / baire ৳120 dekhbe");
+    if (s.freeDeliveryThreshold != null) parts.push("Free delivery: " + fmt(s.freeDeliveryThreshold) + "+ order e free — customer etai dekhbe");
+    else parts.push("Free delivery: platform default — Dhaka-y ৳2000+ free");
+    parts.push("Multi-shop order e platform default fee cholbe.");
+    return parts.join(" · ");
+  }
   function syncShopUI(){
     var s = me(); if (!s) return;
     $("shopNameLbl").textContent = s.shop;
@@ -2457,7 +2561,7 @@ async function tryLoginInner(){
     var spl = $("shopPublicLink"); if (spl) { spl.href = "/shop?id=" + encodeURIComponent(s.shopId || ""); spl.textContent = "/shop?id=" + encodeURIComponent(s.shopId || ""); }
     var df = $("setDeliveryFee"); if (df) df.value = (s.deliveryFee != null ? s.deliveryFee : "");
     var ft = $("setFreeDeliveryThreshold"); if (ft) ft.value = (s.freeDeliveryThreshold != null ? s.freeDeliveryThreshold : "");
-    var dn = $("deliveryNote"); if (dn) dn.textContent = s.hasDeliveryCols ? "" : "Delivery settings ekhono database e chalu hoy ni (shops.delivery_fee / shops.free_delivery_threshold column nei) — save korle kaj korbe na.";
+    var dn = $("deliveryNote"); if (dn) dn.textContent = deliveryEffectiveNote(s); /* COMP-M5 (2026-11-29): override-er effective fee + customer ki dekhbe */
     var ls = $("setLowStock"); if (ls) ls.value = lowStockThreshold();
     var ln = $("lowStockNote"); if (ln) ln.textContent = s.hasLowStockCol ? "" : "Low-stock threshold ekhono database e chalu hoy ni (shops.low_stock_threshold column nei) — save korle kaj korbe na.";
     renderNotifPrefs();
@@ -2658,9 +2762,9 @@ async function tryLoginInner(){
     var pendProd = products.filter(function(p){ return p.approval==="Pending Approval"; }).length;
     var stats = [
       { fin:true, lbl:"Total sales (amar shop)", val:fmt(totalSales), delta:'<span style="color:var(--muted)">Mot order: </span><b>' + liveOrders.length + '</b><span style="color:var(--muted)"> · items sold: </span><b>' + totalSold.toLocaleString("en-IN") + '</b>', bg:"var(--brand-soft)", ic:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>' },
-      { lbl:"Total sub-orders", val: liveOrders.length, delta:'<span style="color:var(--muted)">Sudhu amar shop-er sub-order — onno seller-er order ekhane nei</span>', bg:"var(--blue-soft)", ic:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><path d="M6 3h12l1 5H5L6 3z"/><path d="M5 8h14v13H5z"/></svg>' },
+      { lbl:"Total orders", val: liveOrders.length, /* CALC-L2 (2026-11-29): number-ta master-order count, tai label "Total sub-orders" vul chilo */ delta:'<span style="color:var(--muted)">Sudhu amar shop-er sub-order — onno seller-er order ekhane nei</span>', bg:"var(--blue-soft)", ic:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2"><path d="M6 3h12l1 5H5L6 3z"/><path d="M5 8h14v13H5z"/></svg>' },
       { lbl:"Ready to Ship (Admin confirmed)", val: readyToShipCount, delta:'<span style="color:var(--amber);font-weight:800">Pack kore dispatch korun</span> <span style="color:var(--muted)">· ' + awaiting + ' ta Admin confirmation er opekkhay</span>', bg:"var(--amber-soft)", ic:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>' },
-      { fin:true, lbl:"Wallet balance", val: fmt(s.balance), delta:'<span style="color:var(--muted)">Pending clearance: </span><b>' + fmt(s.pendingClearance) + '</b>', bg:"var(--violet-soft)", ic:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg>' },
+      { fin:true, lbl:"Wallet balance", val: fmt(s.balance), delta:'<span style="color:var(--muted)">Pending clearance: </span><b>' + fmt(s.pendingClearance) + '</b>' + (s.payoutPaidTotal > 0 ? '<span style="color:var(--muted)"> · of which </span><b>' + fmt(s.payoutPaidTotal) + '</b><span style="color:var(--muted)"> already paid out</span>' : ''), bg:"var(--violet-soft)", ic:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg>' },
       { lbl:"Total products", val: products.length, delta:'<span style="color:var(--muted)">Live: </span><b>' + liveProd + '</b><span style="color:var(--muted)"> · Pending Approval: </span><b>' + pendProd + '</b>', bg:"var(--brand-soft)", ic:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--brand)" stroke-width="2"><path d="M21 8l-9-5-9 5v8l9 5 9-5V8z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>' }
     ];
     /* P1-18: finance card (Total sales, Wallet balance) sudhu owner /
@@ -2890,7 +2994,7 @@ async function tryLoginInner(){
         + '<td><b>' + p.stock + '</b><div class="stockbar"><i class="' + cls + '" style="width:' + pct + '%"></i></div></td>'
         + '<td>' + (p.sold || 0).toLocaleString("en-IN") + '</td>'
         + '<td>' + adminCatRate(p.cat) + '%</td>'
-        + '<td><span class="status ' + statusClass(p.status) + '">' + p.status + '</span>' + (p.approval==="Pending Approval" ? '<div style="margin-top:.3rem"><span class="status st-pendingapproval">Pending Approval — Admin moderation</span><div class="psku">Live na, Admin approve korle storefront e jabe</div></div>' : '') + (p.approval==="Rejected" ? '<div style="margin-top:.3rem"><span class="status st-rejected">Rejected by Admin</span><div class="psku">Edit kore abar moderation e pathan</div></div>' : '') + '</td>'
+        + '<td>' + (p.approval==="Approved" ? '<span class="status st-active">Active</span>' : (p.approval==="Rejected" ? '<span class="status st-rejected">Rejected</span>' : '<span class="status st-pendingapproval">Pending Approval</span>')) /* CALC-L3 (2026-11-29): badge approval theke — pending/rejected product kokhono "Active" badge pabe na; dashboard Live count (7) er sathe mile */ + (p.approval==="Pending Approval" ? '<div style="margin-top:.3rem"><div class="psku">Live na, Admin approve korle storefront e jabe</div></div>' : '') + (p.approval==="Rejected" ? '<div style="margin-top:.3rem"><div class="psku">Edit kore abar moderation e pathan</div></div>' : '') + '</td>'
         + '<td><div class="row-actions">' + acts + '</div></td></tr>';
     }).join("");
     if (ownProducts().length && !list.length) {
@@ -2980,6 +3084,7 @@ async function tryLoginInner(){
     if (stockOpt) { stockOpt.hidden = !staffCanStock(); if (stockOpt.hidden && $("bulkAction").value === "stock") $("bulkAction").value = "price_pct"; }
   }
   function selectedProducts(){ return ownProducts().filter(function(p){ return bulkSelected[p.id]; }); }
+  var rpb = $("refreshProductsBtn"); if (rpb) rpb.addEventListener("click", function(){ refreshSellerProducts(); });
   $("prodSelectAll").addEventListener("change", function(){
     var checked = this.checked;
     currentProductList.forEach(function(p){ if (checked) bulkSelected[p.id] = true; else delete bulkSelected[p.id]; });
@@ -3522,10 +3627,13 @@ async function tryLoginInner(){
     if (o.status==="Cancelled") { toast("Ei order cancelled — pack/ship kora jabe na"); return; }
     if (o.status==="Awaiting Admin") { toast("Seller order confirm korte pare na — Admin confirm korlei apni ship korte parben"); return; }
     if (!NEXT_STATUS[o.status]) { toast("Ei order ekhon agano jabe na"); return; }
+    /* SHIP-DIALOG (2026-11-29): msub-e raw sub-order UUID (o.subId) noy —
+       #ANBO number (localId), na thakle UUID-er shesh 8 okkhor. Cancel
+       first-click fix = .overlay z-index 120 (drawer-wrap z-80, pore DOM-e). */
     if (o.status==="Packed" && !o.trackingId) {
       var couriers = await ensureCouriersLoaded();
       var courierOpts = couriers.map(function(c){ return '<option>' + esc(c) + '</option>'; }).join("") + '<option value="__other">Other — niche likhun</option>';
-      openModal('<h2>Ship — Courier ar Tracking ID din</h2><div class="msub">' + esc(o.subId || id) + ' courier e diye tracking ID ta likhun</div><div class="field"><label>Courier (Admin er platform courier list theke)</label><select id="trkCourier" aria-label="Courier">' + courierOpts + '</select></div><div class="field hidden" id="trkCourierOtherWrap"><label>Onno courier er nam</label><input id="trkCourierOther" placeholder="e.g. AJR Courier" /></div><div class="field"><label>Courier tracking ID</label><input id="trkId" placeholder="e.g. PTH-882910" /></div><p class="err" id="trkErr"></p><div style="display:flex;gap:.6rem;justify-content:flex-end"><button class="btn ghost" id="trkCancel" type="button">Cancel</button><button class="btn" id="trkGo" type="button">Confirm Shipped</button></div>', function(){
+      openModal('<h2>Ship — Courier ar Tracking ID din</h2><div class="msub">' + esc(o.localId || ("#" + String(o.subId || id).slice(-8))) + ' courier e diye tracking ID ta likhun</div><div class="field"><label>Courier (Admin er platform courier list theke)</label><select id="trkCourier" aria-label="Courier">' + courierOpts + '</select></div><div class="field hidden" id="trkCourierOtherWrap"><label>Onno courier er nam</label><input id="trkCourierOther" placeholder="e.g. AJR Courier" /></div><div class="field"><label>Courier tracking ID</label><input id="trkId" placeholder="e.g. PTH-882910" /></div><p class="err" id="trkErr"></p><div style="display:flex;gap:.6rem;justify-content:flex-end"><button class="btn ghost" id="trkCancel" type="button">Cancel</button><button class="btn" id="trkGo" type="button">Confirm Shipped</button></div>', function(){
         $("trkCourier").addEventListener("change", function(){ $("trkCourierOtherWrap").classList.toggle("hidden", this.value !== "__other"); });
         $("trkCancel").addEventListener("click", closeModal);
         $("trkGo").addEventListener("click", async function(){
@@ -3548,7 +3656,10 @@ async function tryLoginInner(){
     o.status = NEXT_STATUS[o.status];
     var extra = o.trackingId ? { tracking_id: o.trackingId } : null;
     if (o.trackingId && o.courier) { extra = extra || {}; extra.courier = o.courier; }
-    if (o.status === "Delivered") { o.deliveredAt = new Date().toISOString(); extra = extra || {}; extra.delivered_at = o.deliveredAt; }
+    /* SEC-H4 (2026-11-29): client NEVER writes delivered_at — DB trigger
+       Delivered transition-e set korbe (client-er backdatable value payout
+       clock shuru kore dito). Status advance sudhu; deliveredAt porer load
+       e DB theke asbe. */
     var saved = await sbUpdateSubOrder(o, extra);
     /* P3: save fail hole ager status e ferot — sbUpdateSubOrder nijei
        toast dekhay; ekhane success toast/log/propagate cholbe na. */
@@ -4254,6 +4365,109 @@ async function tryLoginInner(){
     }
   }
 
+  /* ================= MESSAGES (2026-11-29) ================= */
+  /* Customer messages — Admin path-er mirror (Admin sendAdminCustomerMessage
+     / loadCustomerMessages): table customer_messages, columns phone,
+     customer_name, sender, body, created_at; phone is the key; Admin sends
+     sender "admin" (customer reads via get_customer_messages RPC, Account →
+     Messages). Seller replies reuse the SAME columns + sender "admin" so
+     they render in the customer's Messages exactly like Admin messages.
+     No schema change, no read/unread column exists — the sidebar pill counts
+     threads whose latest message is from the customer ("reply baki"), not
+     true unread. */
+  var sellerMessages = [];
+  var sellerMsgLoaded = false;
+  var sellerMsgLoading = false;
+  var sellerMsgThread = "";
+  function anboNormPhone(v){ var d = String(v == null ? "" : v).replace(/\D/g, ""); if(d.length === 13 && d.slice(0,3) === "880") return "0" + d.slice(3); if(d.length === 12 && d.slice(0,2) === "88") return "0" + d.slice(2); return d; }
+  function sellerMsgThreads(){
+    var map = {};
+    sellerMessages.forEach(function(m){
+      var ph = m.phone || "";
+      if (!map[ph]) map[ph] = { phone: ph, name: m.customer_name || m.customer || "Customer", latest: m, count: 0 };
+      map[ph].count++;
+      if (m.created_at && (!map[ph].latest.created_at || m.created_at > map[ph].latest.created_at)) map[ph].latest = m;
+    });
+    var list = Object.keys(map).map(function(k){ return map[k]; });
+    list.sort(function(a,b){ return String(b.latest.created_at || "") < String(a.latest.created_at || "") ? -1 : 1; });
+    return list;
+  }
+  function sellerMsgReplyNeeded(){
+    var n = 0;
+    sellerMsgThreads().forEach(function(t){ if (t.latest && t.latest.sender === "customer") n++; });
+    return n;
+  }
+  async function loadSellerMessages(force){
+    var s = me(); if (!s) return;
+    if (sellerMsgLoading) return;
+    if (sellerMsgLoaded && !force) return;
+    if (!supabaseConnected || !supabase) { var st0 = $("msgStatus"); if (st0) st0.textContent = "Live connection nei — message dekhano jachhe na."; return; }
+    sellerMsgLoading = true;
+    try {
+      var phones = [];
+      ownOrders().forEach(function(o){ var ph = anboNormPhone(o.phone || ""); if (ph && phones.indexOf(ph) === -1) phones.push(ph); });
+      if (!phones.length) { sellerMessages = []; sellerMsgLoaded = true; renderMessages(); return; }
+      var r = await supabase.from("customer_messages").select("phone,customer_name,sender,body,created_at").in("phone", phones).order("created_at", { ascending: false }).limit(200);
+      if (r.error) { var st2 = $("msgStatus"); if (st2) st2.textContent = "Message load hoy ni — " + (r.error.message || "database error") + " (customer_messages policy check korun)."; return; }
+      sellerMessages = (r.data || []).map(function(m){ return { phone: anboNormPhone(m.phone || ""), customer_name: m.customer_name || "", customer: m.customer_name || "", sender: m.sender || "", body: m.body || "", created_at: m.created_at || "" }; });
+      sellerMsgLoaded = true;
+      renderMessages();
+    } catch(e){ var st3 = $("msgStatus"); if (st3) st3.textContent = "Message load hoy ni — network error."; }
+    finally { sellerMsgLoading = false; }
+  }
+  function renderMessages(){
+    var s = me(); if (!s) return;
+    var listEl = $("msgThreadList"); if (!listEl) return;
+    var threads = sellerMsgThreads();
+    var pill = $("msgPill"); if (pill) { var need = sellerMsgReplyNeeded(); pill.textContent = need; pill.classList.toggle("hidden", !need); pill.title = need ? need + " ta thread-e customer-er reply baki" : ""; }
+    var rf = $("msgRefreshBtn"); if (rf && !rf._wired) { rf._wired = true; rf.addEventListener("click", function(){ loadSellerMessages(true); }); }
+    var sb = $("msgSendBtn"); if (sb && !sb._wired) { sb._wired = true; sb.addEventListener("click", function(){ sendSellerCustomerMessage(); }); }
+    if (!sellerMsgLoaded) { listEl.innerHTML = '<p class="note">Message load hochhe…</p>'; }
+    else if (!threads.length) { listEl.innerHTML = '<div class="empty"><div class="et">Kono message nei</div><div>Customer message pathale ekhane thread hisebe dekhabe — reply dile customer Account → Messages e dekhte pabe.</div></div>'; }
+    else {
+      listEl.innerHTML = threads.map(function(t){
+        var lastFromCustomer = t.latest && t.latest.sender === "customer";
+        return '<div class="sub-card" data-msg-thread="' + esc(t.phone) + '" style="cursor:pointer;' + (sellerMsgThread === t.phone ? "border-color:var(--brand);" : "") + '"><div style="display:flex;gap:.8rem;align-items:flex-start"><span class="avatar" style="width:36px;height:36px;font-size:13px">' + esc(initials(t.name)) + '</span><div style="flex:1;min-width:0"><div style="font-weight:800">' + esc(t.name) + ' <span style="color:var(--muted);font-weight:500">· ' + esc(t.phone) + '</span></div><div style="font-size:.85rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(t.latest.body || "") + '</div><div style="font-size:.8rem;color:var(--muted)">' + esc(t.latest.created_at ? String(t.latest.created_at).slice(0,10) : "") + ' · ' + t.count + ' ta message' + (lastFromCustomer ? ' · <b style="color:var(--amber)">Reply baki</b>' : '') + '</div></div></div></div>';
+      }).join("");
+      listEl.querySelectorAll("[data-msg-thread]").forEach(function(el){ el.addEventListener("click", function(){ sellerMsgThread = el.getAttribute("data-msg-thread"); renderMessages(); }); });
+    }
+    renderMsgThread();
+  }
+  function renderMsgThread(){
+    var view = $("msgThreadView"); if (!view) return;
+    var title = $("msgThreadTitle");
+    var threads = sellerMsgThreads();
+    var t = threads.filter(function(x){ return x.phone === sellerMsgThread; })[0];
+    if (!t) { if (title) title.textContent = "Thread beche nin"; view.innerHTML = '<p class="note">Baam dik theke ekta customer beche nin — ager message ar reply box ekhane dekhabe.</p>'; var rb = $("msgReplyBox"); if (rb) rb.classList.add("hidden"); return; }
+    if (title) title.textContent = t.name + " · " + t.phone;
+    var msgs = sellerMessages.filter(function(m){ return m.phone === t.phone; }).slice().sort(function(a,b){ return String(a.created_at || "") < String(b.created_at || "") ? -1 : 1; });
+    view.innerHTML = msgs.map(function(m){
+      var who = m.sender === "customer" ? t.name : "AnboBD / " + (me() ? me().shop : "Shop");
+      return '<div class="kv"><span>' + esc(m.created_at ? String(m.created_at).slice(0,10) : "") + ' · ' + esc(who) + '</span><b style="text-align:right;max-width:70%;font-weight:500">' + esc(m.body || "") + '</b></div>';
+    }).join("");
+    var rb2 = $("msgReplyBox"); if (rb2) rb2.classList.remove("hidden");
+  }
+  async function sendSellerCustomerMessage(){
+    var s = me(); if (!s || !sellerMsgThread) return;
+    var tx = $("msgReplyText"); var text = tx ? tx.value.trim() : "";
+    var note = $("msgSendNote");
+    if (!text) { if (note) note.textContent = "⚠ Age message likhun."; return; }
+    if (!supabaseConnected || !supabase) { if (note) note.textContent = "⚠ Live connection nei — message save hobe na."; return; }
+    var t = sellerMsgThreads().filter(function(x){ return x.phone === sellerMsgThread; })[0];
+    var btn = $("msgSendBtn"); if (btn) btn.disabled = true;
+    try {
+      var r = await supabase.from("customer_messages").insert({ phone: sellerMsgThread, customer_name: (t && t.name) || "", sender: "admin", body: text }).select("id");
+      if (r.error) throw r.error;
+      if (!r.data || r.data.length !== 1) throw new Error("Message insert verify hoy ni — 0 row");
+      sellerMessages.unshift({ phone: sellerMsgThread, customer_name: (t && t.name) || "", customer: (t && t.name) || "", sender: "admin", body: text, created_at: new Date().toISOString() });
+      if (tx) tx.value = "";
+      if (note) note.textContent = "";
+      toast("✓ Message pathano hoyeche — customer Account → Messages e dekhte pabe");
+      renderMessages();
+    } catch(e){ if (note) note.textContent = "⚠ Message save hoy ni — " + (e.message || "database error") + " (customer_messages policy check korun)."; }
+    finally { if (btn) btn.disabled = false; }
+  }
+
   /* ================= PAYOUTS ================= */
   function renderPayouts(){
     var s = me(); if (!s) return;
@@ -4271,7 +4485,7 @@ async function tryLoginInner(){
     /* P1-21: static "7 din" label duto settings theke bharo — settings
        bodlale label-o bodlabe. */
     var swl = $("settleWindowLbl"); if (swl) swl.textContent = holdDays() + " diner return window";
-    var pcl = $("pendingClearanceLbl"); if (pcl) pcl.textContent = "Delivered + " + holdDays() + " din return window sesh hole settle hoy";
+    var pcl = $("pendingClearanceLbl"); if (pcl) pcl.textContent = "Delivered + " + holdDays() + " din return window sesh hole settle hoy" + (s.payoutPaidTotal > 0 ? " · er moddhe " + fmt(s.payoutPaidTotal) + " already paid out" : ""); /* CALC-L1 (2026-11-29) */
     $("payoutHistoryBody").innerHTML = s.payouts.length ? s.payouts.map(function(p){
       return '<tr><td>' + esc(p.date) + '</td><td>' + esc(p.method) + '</td><td>' + esc(p.account) + '</td><td><b>' + fmt(p.amount) + '</b></td><td><span class="status ' + statusClass(p.status) + '">' + p.status + '</span></td></tr>';
     }).join("") : '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:1.3rem">Ekhono kono payout hoy ni — prothom payout request ekhane dekhabe.</td></tr>';
@@ -4515,7 +4729,7 @@ async function tryLoginInner(){
           }
           s.staff.unshift(newStaff);
           closeModal(); renderTeam();
-          var doneMsg = name + " staff hisebe add hoyeche — role: " + role;
+          var doneMsg = esc(name) + " staff hisebe add hoyeche — role: " + esc(role);
           if (supabaseConnected && supabase) doneMsg += " — se ekhon ei email + password diye Seller Center e sign in korte parbe.";
           else doneMsg += " (offline — live site e abar add korle tobei login pabe)";
           toast(doneMsg);
