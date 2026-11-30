@@ -5096,21 +5096,33 @@ async function anboStartReturn(order){
     var note = String(document.getElementById("retNote").value || "").trim();
     var reason = reasonSel + (note ? " — " + note : "");
     errEl.textContent = "";
+    errEl.style.display = "none";
+    /* SEC guest-return (2026-11-30): .login-err is display:none — an error
+       written without display:block stays invisible, so past submits looked
+       dead. Every error write below un-hides it. */
+    function showRetErr(msg){ errEl.textContent = msg; errEl.style.display = "block"; }
     var calc = anboRetCalc();
-    if(calc.type === "partial" && !calc.picked.length){ errEl.textContent = t("retNoItems"); return; }
+    if(calc.type === "partial" && !calc.picked.length){ showRetErr(t("retNoItems")); return; }
     var sendLines = calc.type === "full"
       ? _retLines.map(function(it){ return { product_id: it.productId, qty: it.qty }; })
       : calc.picked.map(function(p){ return { product_id: p.it.productId, qty: p.qty }; });
     var payload = { order_id: supId, refund_amount: calc.refund, reason: reason, status: "requested", return_type: calc.type, return_lines: sendLines };
     if(shopId) payload.shop_id = shopId;
     try{
-      var r = await anboInsertReturn(sb, payload);
-      if(r.error){ console.warn("return insert rejected:", r.error); errEl.textContent = t("retFail", {m:(r.error.message || t("auErrTryAgain"))}); return; }
+      /* Guest Track Order: returns has NO anon INSERT policy, and guest
+         orders have customer_id NULL so the authenticated customer branch
+         cannot pass either — file via the phone-verified RPC instead.
+         Signed-in orders (My Orders) keep the direct insert, unchanged. */
+      var guestTrack = !order.userId && order.customer && String(order.customer.phone || "").trim() !== "";
+      var r = guestTrack
+        ? await sb.rpc("anbo_file_return", { p_local_id: order.id, p_phone: String(order.customer.phone), p_reason: reason, p_return_type: calc.type, p_return_lines: sendLines, p_refund: calc.refund })
+        : await anboInsertReturn(sb, payload);
+      if(r.error){ console.warn("return insert rejected:", r.error); showRetErr(t("retFail", {m:(r.error.message || t("auErrTryAgain"))})); return; }
       /* P1-8: insert verify — .select("id") na thakle 0-row return-o "success" dekhabe. */
-      if(!r.data || !r.data.length){ console.warn("return insert rejected: no row returned"); errEl.textContent = t("retFail", {m:t("auErrTryAgain")}); return; }
+      if(!r.data || !r.data.length){ console.warn("return insert rejected: no row returned"); showRetErr(t("retFail", {m:t("auErrTryAgain")})); return; }
       wrap.innerHTML = '<p style="color:var(--teal);font-weight:800">'+t("retOk") + escHtml(order.id) + '</p>';
       if(btn) btn.style.display = "none";
-    }catch(err){ console.warn("return insert failed:", err); errEl.textContent = t("retFailTry"); }
+    }catch(err){ console.warn("return insert failed:", err); showRetErr(t("retFailTry")); }
   });
 }
 
@@ -5175,12 +5187,23 @@ async function anboStartDispute(order){
     var note = String(document.getElementById("dispNote").value || "").trim();
     var reason = reasonSel + (note ? " — " + note : "");
     errEl.textContent = "";
+    errEl.style.display = "none";
+    /* SEC guest-dispute (2026-11-30): .login-err is display:none — see the
+       return handler above; every error write below un-hides it. */
+    function showDispErr(msg){ errEl.textContent = msg; errEl.style.display = "block"; }
     var u = window.__anboCurrentUser;
     var payload = { order_id: supId, reason: reason, status: "open" };
     if(shopId) payload.shop_id = shopId;
     if(u && anboIsUuid(u.id)) payload.customer_id = u.id;
     try{
-      var r = await sb.from("disputes").insert(payload).select("id");
+      /* Guest Track Order: disputes has NO anon INSERT policy — file via the
+         phone-verified RPC instead (reason + note are joined server-side
+         exactly as the client joins them above). Signed-in disputes keep
+         the direct insert, unchanged. */
+      var guestTrack = !order.userId && order.customer && String(order.customer.phone || "").trim() !== "";
+      var r = guestTrack
+        ? await sb.rpc("anbo_file_dispute", { p_local_id: order.id, p_phone: String(order.customer.phone), p_reason: reasonSel, p_details: note })
+        : await sb.from("disputes").insert(payload).select("id");
       if(r.error) throw r.error;
       /* P1-8: insert verify — 0-row return manei row toiri hoy ni. */
       if(!r.data || !r.data.length) throw new Error(t("auDbFail"));
@@ -5191,9 +5214,9 @@ async function anboStartDispute(order){
     }catch(err){
       var msg = (err && err.message) || String(err||"");
       if(/42P01|Could not find the table/i.test(msg)){
-        errEl.textContent = t("dispNotOn");
+        showDispErr(t("dispNotOn"));
       } else {
-        errEl.textContent = t("dispFail", {m:msg});
+        showDispErr(t("dispFail", {m:msg}));
       }
     }
   });
