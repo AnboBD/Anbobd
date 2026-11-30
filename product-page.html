@@ -867,10 +867,10 @@ async function loadProduct(){
        commission / owner_id) thake. View approved-only, tobuo status
        filter belt-and-braces — na pele fallback. */
     try{
-      var sh = await sb.from("public_shops").select("id,shop_name,slug,status,logo_url,banner_url,category,district,description,delivery_fee,free_delivery_threshold,owner_id,created_at").eq("id", p.sellerId).eq("status", "approved").maybeSingle();
+      var sh = await sb.from("public_shops").select("id,shop_name,slug,status,logo_url,banner_url,category,district,description,delivery_fee,free_delivery_threshold,owner_id,created_at,cod_enabled").eq("id", p.sellerId).eq("status", "approved").maybeSingle();
       if(!sh.error && sh.data){
         var r = sh.data;
-        PD.shop = { id:r.id, name:r.shop_name||r.name||"দোকান", logoUrl:r.logo_url||"", area:r.district||"বাংলাদেশ", rating:Number(r.rating||0), status:r.status||"approved" };
+        PD.shop = { id:r.id, name:r.shop_name||r.name||"দোকান", logoUrl:r.logo_url||"", area:r.district||"বাংলাদেশ", rating:Number(r.rating||0), status:r.status||"approved", codEnabled:(r.cod_enabled==null ? true : !!r.cod_enabled) };
       }
     }catch(e){}
     if(!PD.shop) PD.shop = { id:p.sellerId, name:"AnboBD Seller", area:"বাংলাদেশ", rating:0 };
@@ -948,7 +948,7 @@ function renderProduct(){
   /* Honest sold count shudhu — kokhono sold-% badge na. */
   document.getElementById("pdSoldTag").textContent = pdT("sold", {n:soldFmt(p.soldCount)});
   var meta = [];
-  meta.push("<span>COD</span>"); /* Batch C: 💵 glyph (P0-2) — homepage-er moto plain COD. */
+  if(!shop || shop.codEnabled !== false) meta.push("<span>COD</span>"); /* Batch C: 💵 glyph (P0-2) — homepage-er moto plain COD. COD-off shop-e badge lukay (2026-11-30); shop na ele defensive default-e dekhay. */
   /* FLY WEAVE (2026-11-30): custom delivery label thakle standard promise-er
      kono ongsho (free-delivery chip soho) dekhano hoy na — box-i defer kore. */
   if(p.price>=2000 && !pdDeliveryLabel(p)) meta.push("<span>" + pdT("metaFree") + "</span>");
