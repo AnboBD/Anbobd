@@ -5741,7 +5741,7 @@ function anboOrderFromTrackedRow(row, phone){
   var items = rawItems.map(function(it){
     var q = Number((it && it.qty) || 0) || 1;
     var up = Number((it && it.unitPrice) || 0) || 0;
-    return { name: (it && it.name) || "", qty: q, unitPrice: up, lineTotal: q * up };
+    return { name: (it && it.name) || "", qty: q, unitPrice: up, lineTotal: q * up, productId: (it && it.product_id) || (it && it.productId) || null };
   });
   var subTotal = items.reduce(function(s,it){ return s + (Number(it.lineTotal)||0); }, 0);
   var total = Number(row.total) || 0;
