@@ -4310,9 +4310,12 @@ function renderCampaigns(){
     if (!cur || cur.error || !cur.data){ toast("⚠ Product er asol dam porte pari ni — approve kora jabe na."); return; }
     var curPrice = Number(cur.data.price) || 0;
     var curOld = (cur.data.old_price != null ? Number(cur.data.old_price) : curPrice) || 0;
-    var curRegular = Math.max(curPrice, curOld);
-    if (!(m.megaPrice > 0) || m.megaPrice >= curRegular){ toast("⚠ Mega price asol dam er cheye kom hote hobe — approve kora jabe na."); return; }
-    var disc = Math.round((1 - m.megaPrice / curRegular) * 100);
+    /* 2026-11-30 mega approve fix: deal-er discount bortoman selling price
+       (curPrice) theke — old_price (curOld) theke na. curPrice-i regular dam;
+       old_price diye hisab korle badge −38% dekhay asol 20% deal-e, ar
+       minimum-er kom discount-o approve hoye jeto. */
+    if (!(m.megaPrice > 0) || m.megaPrice >= curPrice){ toast("⚠ Mega price asol dam er cheye kom hote hobe — approve kora jabe na."); return; }
+    var disc = Math.round((1 - m.megaPrice / curPrice) * 100);
     if (disc < (camp.minDiscount || 0)){ toast("⚠ Discount " + disc + "% — " + esc(camp.name) + " er minimum " + camp.minDiscount + "% lagbe. Approve kora jabe na."); return; }
     var ra;
     try { ra = await sb.from("mega_submissions").update({ status: "approved", prev_price: curPrice, prev_old_price: curOld, prev_sale_start: cur.data.sale_start || null, prev_sale_end: cur.data.sale_end || null }).eq("id", m.supabaseId || m.id).select("id"); }
@@ -4323,7 +4326,7 @@ function renderCampaigns(){
       return;
     }
     var rb;
-    try { rb = await sb.from("products").update({ price: m.megaPrice, old_price: curRegular, sale_start: saleStart, sale_end: saleEnd, mega_deal: true }).eq("id", prod.supabaseId || prod.id).select("id"); }
+    try { rb = await sb.from("products").update({ price: m.megaPrice, old_price: curPrice, sale_start: saleStart, sale_end: saleEnd, mega_deal: true }).eq("id", prod.supabaseId || prod.id).select("id"); }
     catch(e){ rb = { error: e }; }
     if (!rb || rb.error || !rb.data || rb.data.length !== 1){
       try { await sb.from("mega_submissions").update({ status: "pending", prev_price: null, prev_old_price: null, prev_sale_start: null, prev_sale_end: null }).eq("id", m.supabaseId || m.id); } catch(e){}
@@ -4332,8 +4335,8 @@ function renderCampaigns(){
     }
     m.status = "approved"; m.approvedOn = nowLabel();
     m.prevPrice = curPrice; m.prevOldPrice = curOld; m.prevSaleStart = cur.data.sale_start || null; m.prevSaleEnd = cur.data.sale_end || null;
-    prod.price = m.megaPrice; prod.old = curRegular; prod.saleStart = saleStart; prod.saleEnd = saleEnd;
-    logActivity("Approved Mega Sale submission: " + m.product + " (" + m.shop + ") — " + fmt(curRegular) + " → " + fmt(m.megaPrice));
+    prod.price = m.megaPrice; prod.old = curPrice; prod.saleStart = saleStart; prod.saleEnd = saleEnd;
+    logActivity("Approved Mega Sale submission: " + m.product + " (" + m.shop + ") — " + fmt(curPrice) + " → " + fmt(m.megaPrice));
     toast("<span class='lime'>⚡ Mega Sale live!</span> — " + esc(m.product) + " ekhon " + fmt(m.megaPrice) + " te storefront e");
     renderAll();
   }); });
