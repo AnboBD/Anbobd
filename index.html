@@ -3288,6 +3288,13 @@ function cardHTML(p, flash){
   /* Product page (2026-11-21): card-er chhobi + nam /product?id=<id>-e
      jay — alada product page. data-view modal ar khole na; #product-<id>
      hash link ekhono modal khole (openProductFromHash, backward compat). */
+  /* COD badge + ETA (2026-11-30): COD-off shop-er card-e COD badge dekhabo na;
+     delivery label thakle card-er date default 24h promise-er bodle label-i
+     dekhabe (cart/checkout-er moto). Seller na ele (load hoyni) ager motoi
+     COD dekhay — defensive default; RPC server-side-eo gate kore. */
+  var _cardShop = SL(p.sellerId);
+  var _cardCodOff = !!_cardShop && _cardShop.codEnabled === false;
+  var _cardDl = deliveryLabelOf(p);
   var h = '<article class="pcard">' +
     '<a class="pimg" href="/product?id='+encodeURIComponent(p.id)+'" aria-label="'+escHtml(p.name)+' — '+t("cardDetails")+'"><img loading="lazy" decoding="async" src="'+safeImgFor(p)+'"'+imgFallbackAttr(p)+' alt="'+escHtml(p.name)+' — '+escHtml(p.bn)+'">'+(offPct(p)>0?'<span class="badge">−'+offPct(p)+'%</span>':'')+'<span class="soldtag">'+t("cardSold", {n:soldFmt(p.soldCount)})+'</span></a>' +
     '<button class="wishbtn'+(wishlist[p.id]?' on':'')+'" data-wish="'+escHtml(p.id)+'" aria-label="'+(wishlist[p.id]?t("wishRemove"):t("wishAdd"))+'">'+(wishlist[p.id]?'❤️':'🤍')+'</button>' +
@@ -3296,9 +3303,9 @@ function cardHTML(p, flash){
     (packLabel(p)?'<div class="pmeta"><span>📦 '+escHtml(packLabel(p))+'</span></div>':'') +
     '<div>'+(p.isNew?' <span style="display:inline-flex;align-items:center;gap:4px;background:#fff3c4;color:#7a5b00;font-size:.7rem;font-weight:800;border-radius:99px;padding:2px 8px">NEW</span>':'')+'</div>' +
     '<div class="stars">'+(p.reviewCount>0 ? stars(p.rating)+' <span>• '+t("cardReviews", {n:p.reviewCount, s:(p.reviewCount===1?"":"s")})+'</span>' : t("modalNoReview"))+'</div>' +
-    '<div class="pmeta">'+(effPrice(p)>=2000?'<span>'+t("cardFreeDel")+'</span>':'')+'<span>'+t("cardCod")+'</span></div>' +
+    '<div class="pmeta">'+(effPrice(p)>=2000?'<span>'+t("cardFreeDel")+'</span>':'')+(_cardCodOff?'':'<span>'+t("cardCod")+'</span>')+'</div>' +
     stockLine(p) +
-    '<div class="deldate">🚚 '+etaText("dhaka")+'</div>' +
+    '<div class="deldate">'+(_cardDl ? t("etaLabel", {label: anboDelLabelText(_cardDl)}) : '🚚 '+etaText("dhaka"))+'</div>' +
     '<div class="price"><b>'+fmt(effPrice(p))+'</b>'+(effOldPrice(p)>effPrice(p)?'<s>'+fmt(effOldPrice(p))+'</s>':'')+'</div>';
   /* Honest sold %: shudhu asol sold/stock theke hisab; sold 0 hole badge-i dekhabe na (kokhono hardcoded % na). */
   if(flash){ var soldN=+p.soldCount||0, totalN=soldN+(+p.stockQty||0); if(soldN>0 && totalN>0){ var claimed=Math.round(soldN/totalN*100); h += '<div class="stockbar"><i style="width:'+claimed+'%"></i></div><div class="stocktxt">'+t("flashSoldPct", {n:claimed})+'</div>'; } }
@@ -5993,7 +6000,7 @@ var ANBOBD_DB = {
        public_shops VIEW থেকে পড়া হয়, raw shops table থেকে নয়. View-তে
        শুধু public column আছে (id, shop_name, slug, status, logo_url,
        banner_url, category, district, description, delivery_fee,
-       free_delivery_threshold, owner_id, created_at) — owner_phone / NID /
+       free_delivery_threshold, owner_id, created_at, cod_enabled) — owner_phone / NID /
        payout / bank / commission কোনোটাই এখানে আসে না. owner_id শুধুই
        shop owner-er profiles.id (plain UUID, PII নয়) — saveOrder এটা
        দিয়ে sub_orders.seller_id বসায়, তাই view-তেই থাকতে হয়; created_at
@@ -6005,7 +6012,7 @@ var ANBOBD_DB = {
        মান নষ্ট হয় না. Status filter belt-and-braces: view approved-only
        হলেও non-approved row এখানে ঢুকবে না. */
     (async function(){ try{
-      var shr = await sb.from('public_shops').select('id,shop_name,slug,status,logo_url,banner_url,category,district,description,delivery_fee,free_delivery_threshold,owner_id,created_at');
+      var shr = await sb.from('public_shops').select('id,shop_name,slug,status,logo_url,banner_url,category,district,description,delivery_fee,free_delivery_threshold,owner_id,created_at,cod_enabled');
       if(shr.error) throw shr.error;
       (shr.data||[]).forEach(function(r){
         if(r.id==null) return;
@@ -6015,14 +6022,12 @@ var ANBOBD_DB = {
         if(ex){ for(var k in entry) ex[k]=entry[k]; } else ANBOBD_STORE.sellers.push(entry);
       });
     }catch(e){ anboDbErr("দোকানের তালিকা অনলাইন থেকে লোড করা যায়নি", e); } })(),
-    /* COD toggle (2026-11-30): shops.cod_enabled is exposed via public_shops
-       once the view/SQL lands — until then this select fails and is ignored,
-       and every shop defaults to COD allowed (defensive default true). */
-    (async function(){ try{
-      var cr2 = await sb.from('public_shops').select('id,cod_enabled');
-      if(cr2.error) throw cr2.error;
-      (cr2.data||[]).forEach(function(r){ var ex = ANBOBD_STORE.sellers.filter(function(s){ return String(s.id)===String(r.id); })[0]; if(ex) ex.codEnabled = (r.cod_enabled==null ? true : !!r.cod_enabled); });
-    }catch(e){ /* view has no cod_enabled yet — COD stays allowed everywhere */ } })(),
+    /* COD toggle (2026-11-30): shops.cod_enabled now comes from the main
+       public_shops select above (the view exposes it) — no second fetch.
+       The old second fetch raced with the sellers load: it could finish
+       first, find no entries yet and silently no-op, leaving
+       codEnabled=true for every shop — so checkout kept showing COD for
+       COD-off shops even though the toggle was off. */
     /* products — DB row থাকলে hardcoded fallback-এর বদলে DB row-ই লাইভ ক্যাটালগ */
     (async function(){ try{
       var pr = await sb.from('products').select('*').eq('status', 'approved'); /* P0-2: only Admin-approved products ever reach the storefront. */
