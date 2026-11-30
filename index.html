@@ -4888,9 +4888,9 @@ function renderTracking(order){
 
 /* P1-13 — Return আবেদন: order number + phone diye track kora order (guest COD
    soho) theke. Delivery date sub_orders theke newa hoy (delivered_at thakle
-   seta, na thakle Delivered sub-order er updated_at, tarpor order er placedAt)
-   — delivered_at column er astitto live e unverified (Admin comment bole nei,
-   Seller code try kore), tai fallback chain. Insert: returns table er asol
+   seta, na thakle Delivered sub-order er created_at, tarpor order er placedAt)
+   — sub_orders-e updated_at column nei (2026-11-30: RPC 42703), tai chain-e
+   seta nei. Insert: returns table er asol
    column (Admin code theke jachai, Admin:604/984): order_id, shop_id,
    refund_amount, reason, status, created_at. status "requested" (Admin ei
    value ke "Requested" hisebe dekhay; memory onujayi DB default o 'requested').
@@ -4971,12 +4971,12 @@ async function anboStartReturn(order){
   /* Delivery date + shop ber kora (best effort — RLS fail hole fallback). */
   var shopId = null, deliveredAt = null;
   try{
-    var sr = await sb.from("sub_orders").select("shop_id,delivered_at,updated_at,created_at,status").eq("order_id", supId);
+    var sr = await sb.from("sub_orders").select("shop_id,delivered_at,created_at,status").eq("order_id", supId);
     if(!sr.error && sr.data && sr.data.length){
       var del = sr.data.filter(function(x){ return String(x.status||"").toLowerCase() === "delivered"; });
       var row = del[0] || sr.data[0];
       shopId = row.shop_id || null;
-      deliveredAt = row.delivered_at || row.updated_at || row.created_at || null;
+      deliveredAt = row.delivered_at || row.created_at || null;
     }
   }catch(e){ console.warn("return: sub_orders lookup failed", e); }
   if(!shopId){
