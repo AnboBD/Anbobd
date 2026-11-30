@@ -3993,9 +3993,16 @@ async function tryLoginInner(){
        DELETE korto; ekhon status "withdrawn" hoy, row theke jay.
        Abar join korte resubmit (status abar "pending" + Admin
        approval). Staff withdraw korle staff_activity te log hoy.
-       NOTE: mega_submissions.status e check constraint "withdrawn"
-       na manle update 23514 error dibe — tokhon honest toast asbe ar
-       kichu bodlabe na; constraint widen korar SQL report e ache. */
+       NOTE (2026-11-30 mega live-check fix — diagnosis only, code untouched):
+       mega_submissions_status_check does NOT allow 'withdrawn' — a live
+       withdraw of a pending submission failed with 23514 on the update
+       below. The status-based design is correct; the CHECK is too narrow
+       (it predates the P3 withdraw feature). Parent must widen it in SQL —
+       first confirm the current list with pg_get_constraintdef, then drop +
+       recreate the constraint with 'withdrawn' added alongside the existing
+       values (expected: 'pending','approved','rejected','withdrawn'). Do NOT
+       work around it by deleting the row: the Withdrawn row is the resubmit
+       + audit record, and the resubmit button depends on it. */
     $("campSubs").querySelectorAll("[data-sub-withdraw]").forEach(function(b){
       b.addEventListener("click", function(){
         var x = ownSubs().filter(function(y){ return String(y.id)===String(b.getAttribute("data-sub-withdraw")); })[0]; if (!x) return;
@@ -4053,7 +4060,7 @@ async function tryLoginInner(){
         function calc(){
           var cp = campTypeByName($("cpCamp").value), p = prodById($("cpProd").value), price = +$("cpPrice").value;
           $("cpHint").textContent = cp ? ("Minimum discount " + cp.minDisc + "% · Admin approval lagbe") : "";
-          if (p && price>0 && price<p.price) { var dRaw = (1 - price/p.price) * 100; var d = Math.round(dRaw); $("cpCalc").innerHTML = "Discount hobe: <span style='color:var(--red)'>" + d + "% OFF</span> · Normal " + fmt(p.price) + " → " + fmt(price) + (cp && dRaw<cp.minDisc ? " · <span style='color:var(--red)'>Ei campaign e kompokkhe " + cp.minDisc + "% lagbe</span>" : " · <span style='color:var(--brand)'>Minimum puron hoyeche</span>"); }
+          if (p && price>0 && price<p.price) { var dRaw = Math.round((1 - price/p.price) * 10000) / 100; var d = Math.round(dRaw); /* 2026-11-30 mega live-check fix: 2-decimal round — (1-400/500)*100 is 19.999999999999996 in float, so exactly-20% showed as below minimum. */ $("cpCalc").innerHTML = "Discount hobe: <span style='color:var(--red)'>" + d + "% OFF</span> · Normal " + fmt(p.price) + " → " + fmt(price) + (cp && dRaw<cp.minDisc ? " · <span style='color:var(--red)'>Ei campaign e kompokkhe " + cp.minDisc + "% lagbe</span>" : " · <span style='color:var(--brand)'>Minimum puron hoyeche</span>"); }
           else $("cpCalc").textContent = p ? "Normal price: " + fmt(p.price) + " — er cheye kom campaign price din" : "";
         }
         calc();
@@ -4062,15 +4069,15 @@ async function tryLoginInner(){
         $("cpCancel").addEventListener("click", closeModal);
         $("cpSave").addEventListener("click", async function(){
           var cp = campTypeByName($("cpCamp").value), p = prodById($("cpProd").value), price = +$("cpPrice").value, alloc = +$("cpAlloc").value;
-          if (!p || !(price>0) || price>=p.price) { $("cpErr").textContent = "Campaign price normal price er cheye kom hote hobe."; return; }
-          var dRaw = (1 - price/p.price) * 100; var d = Math.round(dRaw); /* P2-12: minimum check uses the unrounded discount — 19.6% must not pass a 20% minimum. */
-          if (cp && dRaw < cp.minDisc) { $("cpErr").textContent = cp.name + " er jonno kompokkhe " + cp.minDisc + "% discount lagbe (apni diyechen " + d + "%)."; return; }
-          if (!(alloc>0) || alloc>p.stock) { $("cpErr").textContent = "Allocated stock 1 theke apnar stock (" + (p ? p.stock : 0) + ") er moddhe hote hobe."; return; }
+          if (!p || !(price>0) || price>=p.price) { var m0 = "Campaign price normal price er cheye kom hote hobe."; $("cpErr").textContent = m0; toast("⚠ " + m0); return; }
+          var dRaw = Math.round((1 - price/p.price) * 10000) / 100; var d = Math.round(dRaw); /* 2026-11-30 mega live-check fix: round to 2 decimals BEFORE the minimum check — (1-400/500)*100 is 19.999999999999996 in float, so exactly-20% was rejected while 399 (20.2%) passed. P2-12 intent kept: 19.6% still rounds to 19.6 and fails a 20% minimum. */
+          if (cp && dRaw < cp.minDisc) { var m1 = cp.name + " er jonno kompokkhe " + cp.minDisc + "% discount lagbe (apni diyechen " + d + "%)."; $("cpErr").textContent = m1; toast("⚠ " + m1); return; }
+          if (!(alloc>0) || alloc>p.stock) { var m2 = "Allocated stock 1 theke apnar stock (" + (p ? p.stock : 0) + ") er moddhe hote hobe."; $("cpErr").textContent = m2; toast("⚠ " + m2); return; }
           if (supabaseConnected && supabase) {
             try {
-              if (existing && existing.id) { var upM = await supabase.from('mega_submissions').update({ campaign: cp.name, campaign_price: price, allocated_stock: alloc, status: "pending" }).eq('id', existing.id).eq('shop_id', s.shopId).select("id"); if (upM.error) { $("cpErr").textContent = upM.error.message; return; } if (!upM.data || !upM.data.length) { $("cpErr").textContent = "Submission save hoy ni — database e kono row update hoy ni."; return; } }
-              else { var insM = await supabase.from('mega_submissions').insert({ shop_id: s.shopId, product_id: p.id, campaign: cp.name, campaign_price: price, allocated_stock: alloc, status: "pending" }).select().single(); if (insM.error) { $("cpErr").textContent = insM.error.message; return; } if (!insM.data) { $("cpErr").textContent = "Submission save hoy ni — database e kono row toiri hoy ni."; return; } s.campSubs.unshift(mapMegaRow(insM.data)); closeModal(); renderAll(); showView("campaigns"); toast("Submit hoyeche — Admin approval er jonno pathano hoyeche"); return; }
-            } catch(e){ $("cpErr").textContent = "Submission save hoy ni — abar chesta korun."; return; }
+              if (existing && existing.id) { var upM = await supabase.from('mega_submissions').update({ campaign: cp.name, campaign_price: price, allocated_stock: alloc, status: "pending" }).eq('id', existing.id).eq('shop_id', s.shopId).select("id"); if (upM.error) { $("cpErr").textContent = upM.error.message; toast("⚠ Submission save hoy ni — " + upM.error.message); return; } if (!upM.data || !upM.data.length) { var m3 = "Submission save hoy ni — database e kono row update hoy ni."; $("cpErr").textContent = m3; toast("⚠ " + m3); return; } }
+              else { var insM = await supabase.from('mega_submissions').insert({ shop_id: s.shopId, product_id: p.id, campaign: cp.name, campaign_price: price, allocated_stock: alloc, status: "pending" }).select().single(); if (insM.error) { $("cpErr").textContent = insM.error.message; toast("⚠ Submission save hoy ni — " + insM.error.message); return; } if (!insM.data) { var m4 = "Submission save hoy ni — database e kono row toiri hoy ni."; $("cpErr").textContent = m4; toast("⚠ " + m4); return; } s.campSubs.unshift(mapMegaRow(insM.data)); closeModal(); renderAll(); showView("campaigns"); toast("Submit hoyeche — Admin approval er jonno pathano hoyeche"); return; }
+            } catch(e){ var m5 = "Submission save hoy ni — abar chesta korun."; $("cpErr").textContent = m5; toast("⚠ " + m5); return; }
           }
           if (existing) { existing.campPrice = price; existing.alloc = alloc; existing.camp = cp.name; existing.status = "Pending Approval"; existing.adminNote = "Abar submit kora hoyeche — Admin er review er opekkhay ache."; }
           else s.campSubs.unshift({ id: Date.now(), sellerId: s.shopId || s.id, pid: p.id, camp: cp.name, campPrice: price, alloc: alloc, status: "Pending Approval", adminNote: "Admin er review er opekkhay ache." });
