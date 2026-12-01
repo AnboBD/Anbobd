@@ -153,6 +153,22 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding:34px 0 110px;col
 @media (max-width:860px){ .bottomnav{display:block} }
 .totop{position:fixed;right:16px;bottom:86px;z-index:65;width:46px;height:46px;border-radius:50%;border:2px solid var(--ink);background:var(--lime);color:var(--lime-ink);font-size:1.15rem;font-weight:800;box-shadow:3px 3px 0 var(--ink);opacity:0;pointer-events:none;transition:opacity .25s}
 .totop.show{opacity:1;pointer-events:auto}
+/* ---------- Mobile fix (2026-12-01) ----------
+   The header row (logo + search + buttons) had no wrap rule, so at 390px
+   the search input collapsed to a ~36px sliver. On phones the search
+   takes its own full-width row, the header is static (bottom tab bar is
+   the navigation), and the tab-bar labels never wrap. */
+@media (max-width:640px){
+  header.site{position:static}
+  .nav{flex-wrap:wrap;gap:8px}
+  .searchbar{order:3;flex:1 1 100%}
+  .navbtns{margin-left:auto}
+  .iconbtn{width:42px;height:42px;border-radius:12px;font-size:1.05rem}
+  .iconbtn.langbtn{min-width:42px}
+  .bottomnav nav{grid-template-columns:repeat(5,auto);justify-content:space-between}
+  .bottomnav button,.bottomnav a{font-size:.62rem;white-space:nowrap;padding:6px 1px;min-width:0}
+  .bottomnav button span,.bottomnav a span{white-space:nowrap}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 </head>
