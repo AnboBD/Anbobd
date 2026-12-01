@@ -201,6 +201,33 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding:34px 0 110px;col
 .fbt .frow b{font-size:.86rem;display:block;line-height:1.3}
 .fbt .frow span{color:var(--teal);font-weight:800;font-size:.85rem}
 .fbt .frow button{margin-left:auto;border:0;background:var(--lime);color:var(--lime-ink);font-weight:800;border-radius:10px;padding:8px 13px;white-space:nowrap;cursor:pointer;font-family:inherit}
+/* ---------- Mobile fix (2026-12-01) ----------
+   The header row (logo + search + 5 buttons) had no wrap rule, so at
+   390px the search input collapsed to a ~36px sliver and the row
+   overflowed (~418px) with the cart icon cut off. On phones the search
+   takes its own full-width row, the header is static (bottom tab bar is
+   the navigation), the pills stay one swipeable row, and the tab-bar
+   labels never wrap. */
+@media (max-width:640px){
+  header.site{position:static}
+  .nav{flex-wrap:wrap;gap:8px}
+  .searchbar{order:3;flex:1 1 100%}
+  .navbtns{margin-left:auto}
+  .catnav{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+  .catnav::-webkit-scrollbar{display:none}
+  .catnav a{flex:0 0 auto;scroll-snap-align:start}
+  .bottomnav nav{grid-template-columns:repeat(6,auto);justify-content:space-between}
+  .bottomnav button,.bottomnav a{font-size:.62rem;white-space:nowrap;padding:6px 1px;min-width:0}
+  .bottomnav button span,.bottomnav a span{white-space:nowrap}
+}
+@media (max-width:560px){
+  /* Mirror the storefront: the header Track button hides on small
+     screens so logo + 4 buttons fit on one row. */
+  .iconbtn{width:42px;height:42px;border-radius:12px;font-size:1.05rem}
+  .iconbtn.langbtn{min-width:42px}
+  .navbtns .hideS{display:none}
+  .logo{font-size:1.3rem}
+}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js" integrity="sha384-A97u3Qnt9GZHURO9YJZRe7VQgGUeFzcv6I1oIGnUTxQrCxnpQMwR0/G8F2zt9abZ" crossorigin="anonymous"></script>
 </head>
@@ -221,7 +248,7 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding:34px 0 110px;col
         <button type="button" class="iconbtn langbtn" id="pdLangBtn" aria-label="ভাষা বদলান / Switch language">EN</button>
         <a class="iconbtn" id="pdAccountBtn" href="/index.html?auth=signin" aria-label="লগইন / সাইন আপ" data-i18n-aria="acctOut">👤</a>
         <!-- P3 (2026-11-23): header parity — homepage-er moto Track + Wishlist. -->
-        <a class="iconbtn" href="/index.html#track" aria-label="অর্ডার ট্র্যাক করুন" data-i18n-aria="trackAria">📦</a>
+        <a class="iconbtn hideS" href="/index.html#track" aria-label="অর্ডার ট্র্যাক করুন" data-i18n-aria="trackAria">📦</a>
         <a class="iconbtn" href="/index.html?wish=1" aria-label="উইশলিস্ট খুলুন" data-i18n-aria="wishAria">❤️<span class="cartcount lime" id="pdWishCountH">0</span></a>
         <a class="iconbtn" href="/index.html?checkout=1" aria-label="কার্ট খুলুন" data-i18n-aria="cartAria">🛒<span class="cartcount" id="pdCartCount">0</span></a>
       </div>
