@@ -941,6 +941,13 @@ section{ padding-top:56px }
 .compare-bar button{border:0;border-radius:999px;padding:9px 16px;font-weight:800;cursor:pointer;white-space:nowrap}
 .compare-bar .cgo{background:#a8e10c;color:#243b00}
 .compare-bar .cclear{background:transparent;color:#cfe8d6}
+@media (max-width:640px){
+  /* Mobile fix (2026-12-01): .bottomnav is ~57px + safe-area-inset-bottom
+     tall; float the bar a clear ~13px above it so it never covers a nav
+     label (e.g. "ফ্ল্যাশ সেল") on 360-430px screens, incl. phones with a
+     home-indicator safe area. Desktop bottom:78px unchanged. */
+  .compare-bar{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+}
 /* Batch D (2026-11-25): compare bar visible thakle page-er niche clearance
    dite hobe — na hole bar shesher card-row-er Add to cart / Buy now button
    dhেকে felto; ar toast bar-er upore uthbe jate Compare button na dhake. */
