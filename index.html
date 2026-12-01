@@ -306,6 +306,29 @@ section{padding:52px 0 8px}
 .seller ul{margin:0 0 20px;padding:0;list-style:none;display:grid;gap:7px;opacity:.92}
 .seller .cube3d{font-size:6.5rem;text-align:center;transform:perspective(600px) rotateX(12deg) rotateY(-18deg);filter:drop-shadow(0 24px 20px rgba(0,0,0,.4))}
 
+/* App download */
+.appdl{margin-top:52px;background:linear-gradient(120deg,#fffdf4,#eef6df);border:1px solid #e3e9d4;border-radius:28px;padding:34px;display:grid;grid-template-columns:1.15fr .85fr;gap:28px;align-items:center;box-shadow:var(--shadow-soft)}
+.appdl h2{margin:0 0 10px;font-size:clamp(1.5rem,3vw,2rem)}
+.appdl p{margin:0 0 18px;color:var(--muted);line-height:1.65;max-width:32rem}
+.appdl ul{margin:0 0 22px;padding:0;list-style:none;display:grid;gap:7px;color:var(--ink)}
+.appdl .dlbtn{display:inline-flex;align-items:center;gap:10px;background:var(--teal);color:#fff;font-weight:800;font-size:1.02rem;text-decoration:none;border-radius:14px;padding:14px 22px;box-shadow:0 12px 26px rgba(14,124,111,.35)}
+.appdl .dlbtn:hover{background:#0b6a5f}
+.appdl .dlbtn .dl-ic{font-size:1.35rem;line-height:1}
+.appdl .dl-meta{margin:14px 0 0;font-size:.88rem}
+.appdl .dl-ios{margin:6px 0 0;font-size:.9rem}
+.appdl .dl-ios b{color:var(--teal)}
+.appphone{width:216px;margin:0 auto;background:#10201c;border-radius:34px;padding:10px;box-shadow:0 24px 44px rgba(16,40,32,.28);transform:perspective(700px) rotateY(-10deg) rotateX(4deg)}
+.ap-screen{background:#f4f6f1;border-radius:26px;overflow:hidden;padding:14px 12px 16px}
+.ap-notch{width:64px;height:5px;border-radius:99px;background:#d5ddd2;margin:0 auto 12px}
+.ap-logo{text-align:center;margin-bottom:12px}
+.ap-logo .logo{font-size:1.25rem}
+.ap-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;gap:10px;align-items:center;margin-bottom:10px;text-align:left}
+.ap-thumb{width:44px;height:44px;border-radius:10px;flex:none;display:grid;place-items:center;font-size:1.3rem}
+.ap-name{font-weight:700;font-size:.85rem;color:var(--ink)}
+.ap-price{color:var(--teal);font-weight:800;font-size:.85rem}
+.ap-badge{display:inline-block;background:var(--lime);color:var(--lime-ink);font-size:.68rem;font-weight:800;border-radius:99px;padding:2px 8px;margin-left:4px}
+.ap-bar{background:var(--teal);color:#fff;font-weight:800;font-size:.88rem;text-align:center;border-radius:12px;padding:11px 10px}
+
 /* Footer */
 footer{margin-top:56px;border-top:1px solid var(--line);padding:34px 0 110px;color:var(--muted)}
 .foot{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:22px}
@@ -477,7 +500,8 @@ section[id]{scroll-margin-top:150px}
   .stage-item.sl4{top:52%;left:51%;right:auto;--r:-2.5deg}
   .chip.c1{left:2px}.chip.c2{right:2px}
   .foot{grid-template-columns:1fr 1fr}
-  .seller,.newsletter{grid-template-columns:1fr}
+  .seller,.newsletter,.appdl{grid-template-columns:1fr}
+  .appphone{transform:none}
   .modal-card{grid-template-columns:1fr}
   .bottomnav{display:block}
   .sortsel{margin-left:0}
@@ -1251,6 +1275,27 @@ body.cmpbar-on .toast:not(.show){transform:translate(-50%,250px)}
       </div>
       <div class="cube3d" aria-hidden="true">📦</div>
     </div>
+  <!-- APP DOWNLOAD -->
+  <section id="appdl">
+    <div class="appdl">
+      <div>
+        <h2 data-i18n="appTitle">AnboBD App ডাউনলোড করুন 📱</h2>
+        <p data-i18n="appSub">দ্রুত কেনাকাটা, অর্ডার ট্র্যাক, নোটিফিকেশন আর লয়্যালটি পয়েন্ট — সব এখন আপনার পকেটে।</p>
+        <ul><li data-i18n="appLi1">⚡ দ্রুত কেনাকাটা — পছন্দের পণ্য এক ট্যাপে</li><li data-i18n="appLi2">📦 অর্ডার ট্র্যাক আর ডেলিভারি নোটিফিকেশন</li><li data-i18n="appLi3">🎁 লয়্যালটি পয়েন্ট জমান আর ছাড় পান</li></ul>
+        <a class="dlbtn" href="https://github.com/AnboBD/Anbobd/releases/download/v1.2.0/AnboBD-v1.2.apk"><span class="dl-ic">🤖</span><span data-i18n="appBtn">Android App ডাউনলোড করুন</span></a>
+        <p class="dl-meta" data-i18n="appMeta">ভার্সন 1.2 · ~53 MB · Android</p>
+        <p class="dl-ios" data-i18n="appIos">iOS (App Store) আসছে শীঘ্রই</p>
+      </div>
+      <div class="appphone" aria-hidden="true">
+        <div class="ap-screen">
+          <div class="ap-notch"></div>
+          <div class="ap-logo"><span class="logo"><span class="an">An</span><span class="bo">bo</span><span class="bd"><span class="lb">B</span><span class="ld">D</span></span></span></div>
+          <div class="ap-card"><span class="ap-thumb" style="background:#fff3d6">🍯</span><span><span class="ap-name" data-i18n="appProd1">খাঁটি ফুলের মধু</span><br><span class="ap-price">৳500</span><span class="ap-badge" data-i18n="appBadge">ফ্ল্যাশ সেল</span></span></div>
+          <div class="ap-card"><span class="ap-thumb" style="background:#ffe9e2">👜</span><span><span class="ap-name" data-i18n="appProd2">লেদার হ্যান্ডব্যাগ</span><br><span class="ap-price">৳1,200</span></span></div>
+          <div class="ap-bar">🛒 <span data-i18n="appBar">কার্টে যোগ করুন</span></div>
+        </div>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -1263,7 +1308,7 @@ body.cmpbar-on .toast:not(.show){transform:translate(-50%,250px)}
       <div class="payrow"><span data-i18n="heroPayBkash">bKash (ম্যানুয়াল)</span><span data-i18n="heroPayNagad">Nagad (ম্যানুয়াল)</span><span data-i18n="heroPayRocket">Rocket (ম্যানুয়াল)</span><span>COD</span></div>
       <div class="socialrow"><a href="https://www.facebook.com/anbobdofficial" target="_blank" rel="noopener">Facebook</a><a href="https://www.youtube.com/channel/UCTye1ql6_6xRAYbptsYbPOQ" target="_blank" rel="noopener">YouTube</a></div>
     </div>
-    <div><b data-i18n="footShop">কেনাকাটা</b><a href="#flash" data-i18n="footFlash">ফ্ল্যাশ সেল</a><a href="#products" data-i18n="footAll">সব পণ্য</a><a href="#categories" data-i18n="footCats">ক্যাটাগরি</a><a href="/shop" data-i18n="footShops">🏪 সব দোকান</a><a href="#faq" data-i18n="footFaq">সাধারণ জিজ্ঞাসা</a><button class="flink" data-policy="track" data-i18n="footTrack">অর্ডার ট্র্যাক করুন</button></div>
+    <div><b data-i18n="footShop">কেনাকাটা</b><a href="#flash" data-i18n="footFlash">ফ্ল্যাশ সেল</a><a href="#products" data-i18n="footAll">সব পণ্য</a><a href="#categories" data-i18n="footCats">ক্যাটাগরি</a><a href="/shop" data-i18n="footShops">🏪 সব দোকান</a><a href="#faq" data-i18n="footFaq">সাধারণ জিজ্ঞাসা</a><a href="https://github.com/AnboBD/Anbobd/releases/download/v1.2.0/AnboBD-v1.2.apk" target="_blank" rel="noopener" data-i18n="footApp">📱 App ডাউনলোড</a><button class="flink" data-policy="track" data-i18n="footTrack">অর্ডার ট্র্যাক করুন</button></div>
     <div><b data-i18n="footCare">কাস্টমার কেয়ার</b><a href="/pages/help.html" data-i18n="footHelp">❓ সাহায্য কেন্দ্র (Help Center)</a><a href="/pages/return-refund" data-i18n="footReturn">রিটার্ন ও রিফান্ড পলিসি</a><a href="/pages/delivery" data-i18n="footDel">ডেলিভারি তথ্য</a><a href="/pages/warranty" data-i18n="footWarr">ওয়ারেন্টি পলিসি</a><a href="/pages/privacy" data-i18n="footPriv">প্রাইভেসি পলিসি</a><a href="/pages/contact" data-i18n="footContact">যোগাযোগ করুন</a></div>
     <div><b>AnboBD</b><a href="/pages/about" data-i18n="footAbout">আমাদের সম্পর্কে</a><button class="flink" data-policy="seller" data-i18n="footSeller">বিক্রেতা হোন</button><button class="flink" id="footSellerBtn" style="display:none" hidden>🏪 Seller Center</button><button class="flink" id="footAdminBtn" style="display:none" hidden>🛡️ Admin Panel</button><a href="/pages/terms" data-i18n="footTerms">শর্তাবলী</a><a href="/pages/career" data-i18n="footCareer">ক্যারিয়ার</a></div>
   </div>
@@ -1922,6 +1967,7 @@ newsTitle:"অফারের খবর সবার আগে পান 🎁", 
 sellTitle:"আপনার দোকানও AnboBD-তে খুলুন 🏪", sellSub:"বিক্রেতা হিসেবে জয়েন করুন — সারা দেশের ক্রেতার কাছে পৌঁছে যান, ডেলিভারি আর পেমেন্টের ঝামেলা আমাদের।",
 sellLi1:"✔ কোনো মাসিক ফি নেই — শুধু বিক্রিতে কমিশন", sellLi2:"✔ সারা দেশে আমাদের ডেলিভারি নেটওয়ার্ক", sellLi3:"✔ সাপ্তাহিক পেমেন্ট সেটেলমেন্ট (bKash/ব্যাংক)", sellLi4:"✔ নিজের দোকানের কুপন দিন — ওয়েবসাইটে লাইভ দেখাবে", sellLi5:"✔ Mega Sale-এ পণ্য দিন (Admin অনুমোদন সাপেক্ষে)",
 sellBtn:"বিক্রেতা হিসেবে আবেদন করুন →", sellLogin:"🏪 Seller Center-এ লগইন",
+appTitle:"AnboBD App ডাউনলোড করুন 📱", appSub:"দ্রুত কেনাকাটা, অর্ডার ট্র্যাক, নোটিফিকেশন আর লয়্যালটি পয়েন্ট — সব এখন আপনার পকেটে।", appLi1:"⚡ দ্রুত কেনাকাটা — পছন্দের পণ্য এক ট্যাপে", appLi2:"📦 অর্ডার ট্র্যাক আর ডেলিভারি নোটিফিকেশন", appLi3:"🎁 লয়্যালটি পয়েন্ট জমান আর ছাড় পান", appBtn:"Android App ডাউনলোড করুন", appMeta:"ভার্সন 1.2 · ~53 MB · Android", appIos:"iOS (App Store) আসছে শীঘ্রই", appProd1:"খাঁটি ফুলের মধু", appProd2:"লেদার হ্যান্ডব্যাগ", appBadge:"ফ্ল্যাশ সেল", appBar:"কার্টে যোগ করুন", footApp:"📱 App ডাউনলোড",
 footShop:"কেনাকাটা", footFlash:"ফ্ল্যাশ সেল", footAll:"সব পণ্য", footCats:"ক্যাটাগরি", footShops:"🏪 সব দোকান", footFaq:"সাধারণ জিজ্ঞাসা", footTrack:"অর্ডার ট্র্যাক করুন",
 footCare:"কাস্টমার কেয়ার", footHelp:"❓ সাহায্য কেন্দ্র (Help Center)", footReturn:"রিটার্ন ও রিফান্ড পলিসি", footDel:"ডেলিভারি তথ্য", footWarr:"ওয়ারেন্টি পলিসি", footPriv:"প্রাইভেসি পলিসি", footContact:"যোগাযোগ করুন",
 footAbout:"আমাদের সম্পর্কে", footSeller:"বিক্রেতা হোন", footTerms:"শর্তাবলী", footCareer:"ক্যারিয়ার",
@@ -2510,6 +2556,7 @@ newsTitle:"Get offer news first 🎁", newsSub:"New products, exclusive coupons 
 sellTitle:"Open your shop on AnboBD too 🏪", sellSub:"Join as a seller — reach customers across the country; we handle the delivery and payment hassle.",
 sellLi1:"✔ No monthly fee — only commission on sales", sellLi2:"✔ Our delivery network covers the whole country", sellLi3:"✔ Weekly payment settlement (bKash/bank)", sellLi4:"✔ Offer your shop's own coupons — shown live on the site", sellLi5:"✔ Put products in the Mega Sale (with Admin approval)",
 sellBtn:"Apply as a seller →", sellLogin:"🏪 Login to Seller Center",
+appTitle:"Download the AnboBD App 📱", appSub:"Shop faster, track orders, get notifications and earn loyalty points — all in your pocket.", appLi1:"⚡ Faster shopping — your favourite products in one tap", appLi2:"📦 Order tracking and delivery notifications", appLi3:"🎁 Earn loyalty points and get discounts", appBtn:"Download the Android App", appMeta:"Version 1.2 · ~53 MB · Android", appIos:"iOS (App Store) coming soon", appProd1:"Pure Flower Honey", appProd2:"Leather Handbag", appBadge:"Flash Sale", appBar:"Add to cart", footApp:"📱 Download the App",
 footShop:"Shopping", footFlash:"Flash Sale", footAll:"All products", footCats:"Categories", footShops:"🏪 All shops", footFaq:"FAQ", footTrack:"Track your order",
 footCare:"Customer Care", footHelp:"❓ Help Center", footReturn:"Return & Refund Policy", footDel:"Delivery info", footWarr:"Warranty Policy", footPriv:"Privacy Policy", footContact:"Contact us",
 footAbout:"About us", footSeller:"Become a seller", footTerms:"Terms", footCareer:"Careers",
