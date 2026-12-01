@@ -142,8 +142,12 @@ footer{margin-top:56px;border-top:1px solid var(--line);padding:34px 0 110px;col
 @media (max-width:860px){ .foot{grid-template-columns:1fr 1fr} .searchbar button{padding:0 14px} .logo{font-size:1.4rem} }
 
 /* ---------- Toast / mobile nav / to-top ---------- */
-.toast{position:fixed;left:50%;bottom:86px;pointer-events:none;transform:translate(-50%,90px);background:var(--ink);color:var(--bg);border-radius:999px;padding:13px 22px;font-weight:700;z-index:120;transition:transform .35s cubic-bezier(.2,.8,.25,1);box-shadow:0 16px 36px rgba(0,0,0,.3);max-width:92vw;text-align:center}
-.toast.show{transform:translate(-50%,0)}
+/* Mobile fix (2026-12-01): hidden toast must be fully off-screen AND invisible.
+   translateY(90px) only pushed its bottom edge 4px below the viewport, so the
+   empty toast's top ~26px peeked up as a black pill over the bottom nav.
+   Mirrors index.html (Batch D2): 140px slide + opacity/visibility hide. */
+.toast{position:fixed;left:50%;bottom:86px;pointer-events:none;transform:translate(-50%,140px);opacity:0;visibility:hidden;background:var(--ink);color:var(--bg);border-radius:999px;padding:13px 22px;font-weight:700;z-index:120;transition:transform .35s cubic-bezier(.2,.8,.25,1),opacity .35s,visibility 0s linear .35s;box-shadow:0 16px 36px rgba(0,0,0,.3);max-width:92vw;text-align:center}
+.toast.show{transform:translate(-50%,0);opacity:1;visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.25,1),opacity .35s,visibility 0s}
 .toast b{color:var(--lime)}
 .bottomnav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:70;background:color-mix(in srgb, var(--surface) 94%, transparent);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 .bottomnav nav{display:grid;grid-template-columns:repeat(5,1fr)}
