@@ -73,7 +73,8 @@ header.site{position:sticky;top:0;z-index:60;background:color-mix(in srgb, var(-
 /* Nav strip (2026-11-30, user decision): ALL 14 categories + Flash fit in
    ONE row at 1920px — the header wrap widens and the pills tighten, so
    nothing is cut off. Below 1500px the strip keeps its horizontal scroll
-   as a fallback (smaller screens keep the 640px wrap rule). */
+   as a fallback; on phones (640px rule below) the pills are one swipeable
+   row, never wrapped. */
 @media (min-width:1500px){ header.site .wrap{max-width:1760px} .catnav{gap:6px} .catnav button{padding:7px 12px;font-size:.85rem} }
 
 /* ---------- Hero 3D ---------- */
@@ -597,7 +598,31 @@ section[id]{scroll-margin-top:150px}
 .guestnote{background:#e2f4ee;color:#0a5c50;border-radius:12px;padding:10px 13px;font-size:.85rem;font-weight:600;line-height:1.55}
 @media (max-width:960px){.vouchers{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:520px){.vouchers{grid-template-columns:1fr}}
-@media (max-width:640px){ .catnav{flex-wrap:wrap;overflow-x:visible} }
+@media (max-width:640px){
+  /* Mobile fix (2026-12-01): the sticky header pinned a ~454px block
+     (logo + login + search + 7 rows of pills) over half the screen, and
+     section headings slid under it. Header is static on phones; the
+     bottom tab bar is the navigation. */
+  header.site{position:static}
+  /* Pills: one horizontal swipeable row (was flex-wrap:wrap = 7 rows
+     before any content). */
+  .catnav{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none}
+  .catnav::-webkit-scrollbar{display:none}
+  .catnav button{flex:0 0 auto;scroll-snap-align:start}
+  /* Hero 3D stage: the absolute 2-row layout clipped the 3rd card
+     half off-screen (unreachable — body has overflow-x:hidden). On
+     phones the cards become a swipeable row (~1.6 cards across); the
+     JS tilt is neutralised so it does not fight the swipe. The
+     fallback illustration keeps its natural height while loading.
+     Desktop 3D layout is untouched. */
+  .stage{touch-action:pan-x}
+  .stage-inner{min-height:0;transform:none!important}
+  .stage-img{position:static}
+  .stage-items.on{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;position:static;touch-action:pan-x;padding:12px 2px 18px}
+  .stage-items.on::-webkit-scrollbar{display:none}
+  .stage-items.on .stage-item{position:relative;top:auto;left:auto;right:auto;flex:0 0 62%;width:auto;max-width:230px;scroll-snap-align:start}
+  .chip{pointer-events:none}
+}
 @media (max-width:520px){
   .searchbar button{padding:0 13px}
   .logo{font-size:1.4rem}
@@ -797,8 +822,11 @@ body.panel-open .topstrip,body.panel-open header.site,body.panel-open .hero,body
 @media (max-width:700px){
   .navbtns{flex-wrap:wrap;justify-content:flex-end;row-gap:16px}
   .navbtns .hideS{display:none}
-  .bottomnav nav{grid-template-columns:repeat(8,minmax(0,1fr))}
-  .bottomnav button,.bottomnav a{min-width:0}
+  /* Mobile fix (2026-12-01): equal 1fr columns made "ফ্ল্যাশ সেল" wrap to
+     two lines. Auto-sized columns + nowrap let all 8 labels fit on one line. */
+  .bottomnav nav{grid-template-columns:repeat(8,auto);justify-content:space-between}
+  .bottomnav button,.bottomnav a{min-width:0;font-size:.62rem;white-space:nowrap;padding:6px 1px}
+  .bottomnav button span,.bottomnav a span{white-space:nowrap}
 }
 @media (max-width:560px){
   /* role buttons are role-gated inline; no blanket mobile hide */
